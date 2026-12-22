@@ -11,6 +11,12 @@ export function stick(value: number) {
 export function createInput(host: HTMLElement): Input {
   const keys = new Set<string>()
   const touches = new Map<number, string>()
+  let advance = false
+  let stop = false
+  function press(code: string) {
+    if (code === 'Space') stop = true
+    if (code === 'KeyW' || code === 'ArrowUp') advance = true
+  }
   const controller = new AbortController()
   const options = { signal: controller.signal }
   window.addEventListener('keydown', event => {
@@ -18,6 +24,8 @@ export function createInput(host: HTMLElement): Input {
     if (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable],dialog,[role=dialog]')) return
     if (event.code === 'Space' && event.target instanceof Element && event.target.closest('button,a,[role=button]')) return
     event.preventDefault()
+    if (event.repeat || document.querySelector('dialog[open]')) return
+    press(event.code)
     keys.add(event.code)
   }, options)
   window.addEventListener('keyup', event => keys.delete(event.code), options)
@@ -34,6 +42,7 @@ export function createInput(host: HTMLElement): Input {
     pad.onpointerdown = event => {
       event.preventDefault()
       pad.setPointerCapture(event.pointerId)
+      press(code)
       touches.set(event.pointerId, code)
       pad.style.background = '#df604b'
     }
@@ -44,14 +53,25 @@ export function createInput(host: HTMLElement): Input {
     if (navigator.maxTouchPoints || matchMedia('(any-pointer: coarse)').matches) host.append(pad)
     return pad
   })
-  window.addEventListener('blur', () => {
+  function reset() {
+    advance = stop = false
     keys.clear()
     touches.clear()
     pads.forEach(pad => pad.style.background = '#154544df')
-  }, options)
+  }
+  window.addEventListener('blur', reset, options)
+  document.addEventListener('visibilitychange', reset, options)
+  // The game stops sampling while a modal is open. Drop unsampled taps on entry.
+  const modal = new MutationObserver(records => {
+    if (records.some(record => record.target instanceof HTMLDialogElement && record.oldValue === null)) reset()
+  })
+  modal.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'], attributeOldValue: true })
   return {
     sample() {
       const active = new Set([...keys, ...touches.values()])
+      if (advance) active.add('ArrowUp')
+      if (stop) active.add('Space')
+      advance = stop = false
       const down = (arrow: string, key: string) => Number(active.has(arrow) || active.has(key))
       const gamepad = navigator.getGamepads?.().find(pad => pad?.connected)
       const trigger = (index: number) => gamepad?.buttons[index]?.value ?? 0
@@ -63,8 +83,11 @@ export function createInput(host: HTMLElement): Input {
       }
     },
     dispose() {
+      modal.disconnect()
       controller.abort()
       pads.forEach(pad => pad.remove())
     },
   }
 }
+
+
