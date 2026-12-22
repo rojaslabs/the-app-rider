@@ -98,9 +98,10 @@ renderer.setAnimationLoop(now => {
     }
     game.updatePose(driver.step(dt, controls, world))
   }
-  hud.render(game.state)
+  const feedback = hud.paused ? undefined : driver.feedback
+  hud.render(game.state, feedback)
   const { pose } = game.state
-  audio.update(hud.paused ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state)
+  audio.update(hud.paused ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, feedback)
   rig.follow(dt, pose)
   marker.face(rig.camera, now / 1000)
   renderer.render(scene, rig.camera)

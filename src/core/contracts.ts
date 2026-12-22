@@ -5,7 +5,10 @@ export type Vehicle = 'bike' | 'motorbike'
 export type Pose = Point & { readonly yaw: number; readonly speed: number }
 export type Controls = { throttle: number; steer: number; brake: boolean }
 export interface Input { sample(): Controls; dispose(): void }
+// Instantaneous drive effort (0..1) and brake state. Never persisted in saves.
+export type DriveFeedback = Readonly<{ effort: number; braking: boolean }>
 export interface Driver {
+  readonly feedback?: DriveFeedback
   model: Object3D
   step(dt: number, input: Controls, world: Terrain): Pose
 }
@@ -74,7 +77,7 @@ export interface Gameplay {
   dispatch(action: Action): void
   updatePose(pose: Pose): void
 }
-export interface HUD { render(state: GameState): void; dispose(): void }
+export interface HUD { render(state: GameState, feedback?: DriveFeedback): void; dispose(): void }
 export interface AudioPort { unlock(): Promise<void>; dispose(): void }
 export type Events = {
   action: Action

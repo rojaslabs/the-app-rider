@@ -1,5 +1,5 @@
 import type { Bus } from '../core/bus'
-import type { AudioPort, GameState } from '../core/contracts'
+import type { AudioPort, DriveFeedback, GameState } from '../core/contracts'
 
 function synth(context: AudioContext) {
   const master = context.createGain()
@@ -57,7 +57,7 @@ function synth(context: AudioContext) {
   }
 }
 
-export function createAudio(bus: Bus): AudioPort & { update(state: GameState): void } {
+export function createAudio(bus: Bus): AudioPort & { update(state: GameState, feedback?: DriveFeedback): void } {
   let context: AudioContext | undefined
   let sound: ReturnType<typeof synth> | undefined
   let muted = false
