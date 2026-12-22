@@ -6,6 +6,7 @@ import { es } from './es'
 import './style.css'
 
 type Data = {
+  replay(): void
   orders: readonly Order[]
   neighbors: readonly Neighbor[]
   dialogues: readonly Dialogue[]
@@ -113,7 +114,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       const place = (id: string) => escapeText(data.places.find(p => p.id === id)?.name)
       const option = (id: 'bike' | 'motorbike') =>
         `<button data-act="${id}" aria-pressed="${vehicle === id}">${icon(id)}${es[id]}</button>`
-      body = done ? `<p>${es.thanks}</p><small>${summary}</small>` :
+      body = done ? `<p>${es.thanks}</p><small>${summary}</small>${button('replay', es.replay)}` :
         `<small>${es.for} ${friend}</small>
         <p>${place(order.pickupId)} → ${place(order.destinationId)}</p>
         ${mission.phase === 'idle' ? `<small>${es.select}</small>
@@ -139,6 +140,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     if (!act || !state) return
     if (act === 'phone' || act === 'menu' || act === 'map') show(act)
     else if (act === 'back') show(null)
+    else if (act === 'replay' && state.completed.length) data.replay()
     else if (act === 'mute') {
       muted = !muted
       document.dispatchEvent(new CustomEvent('rider-mute', { detail: muted }))

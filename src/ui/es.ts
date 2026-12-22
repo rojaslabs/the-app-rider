@@ -6,6 +6,6 @@ export const es = {
   available: 'Un pedido nuevo', active: 'Pedido en curso',
   done: 'Entrega completada', thanks: '¡Gracias por acercarte al lago!',
   affinity: 'Afinidad', mute: 'Silenciar', sound: 'Activar sonido',
-  controls: 'WASD o flechas para conducir · P para el teléfono · E para interactuar',
-  resume: 'Continuar', meters: 'm', for: 'Para',
+  controls: 'WASD o flechas para conducir · Espacio para frenar · P para el teléfono · E para interactuar',
+  replay: 'Volver a jugar desde el inicio', resume: 'Continuar', meters: 'm', for: 'Para',
 }
