@@ -8,4 +8,4 @@ Cada entrega abre una conversación ramificada que cambia la relación con uno d
 
 El objetivo es un mundo low poly original hecho a mano, física propia, teclado, mando y controles táctiles. Metas de rendimiento de 60 fps en gráfica integrada y carga inferior a 15 MB. Quedan fuera backend, cuentas, compras, combate, multijugador y generación procedural.
 
-La fase 0 solo comprueba movimiento y renderizado con un cubo.
+La fase 1 abarca el primer pedido de la mañana en Villa Junco. La ruta va de Panadería Miga al embarcadero. La bici puede cruzar el sendero y la moto debe seguir la calle. Inés habla de su dibujo de una garza. La elección modifica la afinidad y la respuesta que guarda el juego. Al terminar se puede repetir el pedido desde el teléfono. Los demás pedidos, días y vecinos quedan para la fase 2.

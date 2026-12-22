@@ -1,5 +1,20 @@
-# Créditos
+# Créditos de App Rider
 
-El equipo de App Rider creó la composición, paleta, textos y estilos en src/main.ts, src/data/es.ts y src/style.css. Derechos reservados por sus autores. La escena usa primitivas de [Three.js](https://github.com/mrdoob/three.js) bajo licencia MIT (node_modules/three/LICENSE).
+## Recursos originales
 
-Sin modelos, fuentes, texturas ni sonidos externos. Para cada incorporación CC0 registra autor, URL original, archivo local y enlace a la declaración CC0.
+Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archivos fuente son parte del repositorio.
+
+| Recurso | Fuente |
+| --- | --- |
+| Villa Junco, casas, árboles, muelle, lago, montañas, cielo y paleta | `src/world/` |
+| Repartidor, bicicleta, moto y animación | `src/vehicles/model.ts` |
+| Marcador de objetivo | `src/waypoint.ts` |
+| Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
+| Brisa, motor y señales de entrega y choque sintetizados con Web Audio | `src/audio/index.ts` |
+| Inés, pedido, diálogo, nombres y textos | `src/data/`, `src/world/places.ts`, `src/ui/es.ts`, `src/input/data.ts` |
+
+El prototipo usa fuentes del sistema. No se han incorporado archivos de terceros de modelos, texturas, fuentes ni grabaciones.
+
+## Motor de renderizado
+
+[Three.js](https://github.com/mrdoob/three.js), incluidas las geometrías primitivas y RoundedBoxGeometry, bajo [licencia MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE). Copia local en `node_modules/three/LICENSE`.

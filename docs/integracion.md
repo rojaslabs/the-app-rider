@@ -1,6 +1,6 @@
 # Integración prevista
 
-Las firmas viven en src/core/contracts.ts y el bus síncrono en src/core/bus.ts. La escena de fase 0 es independiente. El coordinador inyecta un Bus compartido y las dependencias al construir los módulos.
+Las firmas viven en src/core/contracts.ts y el bus síncrono en src/core/bus.ts. La escena jugable se ensambla en src/main.ts. La fase 1 implementa un pedido, sin transición al día 2. El coordinador inyecta un Bus compartido y las dependencias al construir los módulos.
 
 ## Fotograma
 
@@ -14,7 +14,7 @@ Origen en el centro del pueblo. Una unidad equivale a un metro. +X este, +Z sur,
 
 C es dueño de Gameplay.state. D emite action desde controles y teléfono. El coordinador conecta action con dispatch. C valida interact por distancia al POI dentro de su radio, avanza de pickup a delivery y emite delivered al iniciar conversation. Al terminar el diálogo añade el pedido a completed y vuelve a idle o emite dayEnd al tercero. NextDay solo avanza hasta el día 3.
 
-C emite changed con la instantánea tras cada transición, sin emitir por cada movimiento. D renderiza el estado inicial y cada changed. D desbloquea audio con unlock desde el primer gesto y escucha collision, delivered y dayEnd. Guarda las bajas que devuelve on y ejecútalas en dispose.
+C emite changed con la instantánea tras cada transición, sin emitir por cada movimiento. D renderiza cada changed y actualiza posición y distancia en cada fotograma. El coordinador pausa la conducción con HUD.paused. El coordinador desbloquea el audio de D con unlock desde el primer gesto y escucha collision, delivered y dayEnd. Guarda las bajas que devuelve on y ejecútalas en dispose.
 
 C proporciona catálogos por ID estable. PickupId y destinationId referencian POI de B, neighborId y dialogueId apuntan a los catálogos de C. Size cuenta plazas de carga. Start y next son claves de nodes. Choose usa índice desde cero, affinity suma puntos al vecino desde cero y next nulo termina la charla. C valida referencias y guarda SaveV1 en localStorage bajo app-rider tras transiciones. Load devuelve null ante datos ausentes, inválidos o de versión desconocida.
 

@@ -1,17 +1,41 @@
-# App Rider · fase 0
+# App Rider · Villa Junco
 
-Con Node 24 y npm 11, desde la raíz:
+Prototipo de la fase 1. Hay un pedido en la mañana del día 1. Inés espera dos pancitos de anís en el embarcadero.
+
+## Jugar
+
+1. Abre el teléfono con **P**. Elige bici o moto y acepta el pedido.
+2. Sigue recto hasta el círculo frente a Panadería Miga. Frena con **Espacio** y recoge con **E**.
+3. Sigue la calle hasta el lago y gira a la derecha. La bici también puede tomar el sendero diagonal desde la panadería.
+4. Pulsa **E** en el círculo del embarcadero. Elige una respuesta y termina la conversación.
+5. Para probar la otra ruta o el otro vehículo, abre el teléfono y elige **Volver a jugar desde el inicio**. Esto reemplaza el guardado del prototipo.
+
+Conduce con WASD o las flechas. Puedes girar en el sitio. Esc abre o cierra el menú y el mapa se amplía al pulsarlo. La partida se guarda en el navegador en cada cambio de etapa. Vuelve a la misma dirección para retomarla. Si eliges la moto en el sendero, aparecerá en la calle más cercana.
+
+En pantallas táctiles usa los controles de abajo y toca los botones de la interfaz. En un mando estándar usa el stick izquierdo, Y para el teléfono, la cruceta para navegar, A para seleccionar o interactuar, B para volver y Start para el menú.
+
+## Desarrollo local
+
+Probado con Node 24 y npm 11. Desde la raíz del proyecto ejecuta estos comandos.
 
 ```sh
 npm ci
 npx playwright install chromium --only-shell
-npm run build
-npm run lint
-npm test
-npm run test:e2e
 npm run dev
 ```
 
-Abre la URL de Vite y mueve el cubo con WASD o flechas. Playwright inicia su propio servidor en 127.0.0.1 puerto 5179. Sirve dist/ desde la raíz de un servidor estático.
+Abre la dirección indicada por Vite. El navegador necesita WebGL 2.
 
-Consulta [diseño](docs/GDD.md), [contratos](docs/integracion.md) y [convenciones](AGENTS.md).
+## Comprobaciones y distribución
+
+```sh
+npm run build
+npm run lint
+npm test
+npm run test:e2e -- --workers=1
+npx vite preview --host 127.0.0.1 --port 5173
+```
+
+El build estático queda en `dist/`. Playwright arranca Vite en el puerto 5179 y guarda capturas de los recorridos en `test-results/`. Las pruebas de navegador incluyen los dos finales de conversación, persistencia, repetición, pantalla táctil y mando simulado.
+
+Consulta el [diseño](docs/GDD.md), los [contratos](docs/integracion.md), las [convenciones](AGENTS.md) y los [créditos](CREDITS.md).
