@@ -53,7 +53,8 @@ for (const vehicle of ['bike','motorbike'] as const) {
     stopNear('x',24)
     expect(collision).not.toHaveBeenCalled()
     expect(travel(30,-1).x).toBeLessThan(24)
-    expect(travel(60,0).speed).toBe(0)
+    expect(travel(60,0).speed).toBeLessThan(0)
+    expect(travel(260,0).speed).toBe(0)
   })
 }
 

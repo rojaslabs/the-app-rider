@@ -1,4 +1,5 @@
-﻿import {
+﻿import type { DriveFeedback } from '../core/contracts'
+import {
   BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial,
   SphereGeometry, TorusGeometry, Vector3,
 } from 'three'
@@ -87,6 +88,9 @@ export function createModel(bike: boolean) {
   box(cream, point(1.08,-.47), bike ? .1 : .23,.14,.13)
 
   // Rider and insulated courier bag
+  const upperBody = new Group()
+  body.add(upperBody)
+  const firstPart = body.children.length
   oval(ink, point(.99,.15), .18,.14,.16)
   box(ocean, point(1.25,.035), .4,.55,.29,.12).rotation.x = -.32
   oval(skin, point(1.63,-.105), .165,.196,.17)
@@ -103,6 +107,7 @@ export function createModel(bike: boolean) {
     box(brass, point(1.3,.535,side*.04), .105,.016,.012).rotation.z = side*.55
   }
 
+  upperBody.add(...body.children.slice(firstPart))
   const legs = [-1,1].map(side => {
     const rear = point(radius,.59,side*.095)
     rod(ocean, rear, crank, .019)
@@ -137,15 +142,21 @@ export function createModel(bike: boolean) {
       arm?.(crank, point(foot.y-.05,foot.z,foot.x))
     }
   })
-  let phase = .6
-  function animate(dt: number, speed: number, steer: number) {
-    phase += speed * dt * 1.4
+
+  function animate(dt: number, speed: number, steer: number, phase: number,
+    feedback: DriveFeedback, distance: number) {
     legs.forEach(move => move(phase))
-    wheels.forEach(wheel => wheel.rotation.x -= speed * dt / radius)
-    const blend = 1 - Math.exp(-12 * dt)
+    wheels.forEach(wheel => wheel.rotation.x -= distance / radius)
+    const blend = 1 - Math.exp(-(bike ? 13 : 9) * dt)
     fork.rotation.y += (-steer*.42 - fork.rotation.y) * blend
-    body.rotation.z += (-steer*Math.min(.21, Math.abs(speed)*.034) - body.rotation.z) * blend
+    const lean = -steer * Math.min(.31, Math.abs(speed) * .042)
+    body.rotation.z += (lean - body.rotation.z) * blend
+    const sway = bike ? Math.cos(phase) * feedback.effort : 0
+    upperBody.position.x = .035 * sway
+    upperBody.position.y = .018 * Math.abs(sway)
+    const pitch = feedback.braking ? -.048 * Math.min(1, Math.abs(speed)/3) : -.035 * feedback.effort
+    upperBody.rotation.x += (pitch - upperBody.rotation.x) * blend
   }
-  animate(0,0,0)
+  animate(0,0,0,.6,{ effort: 0, braking: false },0)
   return { model, animate }
 }
