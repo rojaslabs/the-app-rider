@@ -124,7 +124,7 @@
 .junco .vehicles { display: flex; gap: 10px }
 .junco .vehicles button { flex: 1 }
 .junco button[aria-pressed=true] { background: #ffb19a; box-shadow: inset 0 0 0 2px #bc4932 }
-@media (max-width: 600px), (max-height: 520px) {
+@media (max-width: 660px), (max-height: 520px) {
   .junco { font-size: 14px; --gap: 9px }
   .junco .ticket { padding: 10px; border-radius: 16px }
   .junco .drive { font-size: 11px; margin-top: 5px }
