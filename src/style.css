@@ -1,0 +1,15 @@
+body { margin: 0; font: 16px system-ui; color: #204942 }
+canvas { display: block }
+header {
+  position: fixed;
+  top: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: max-content;
+  background: #fff8e7eb;
+  border-radius: 18px;
+  padding: .8rem 1.5rem;
+  box-shadow: 0 6px 24px #37534314;
+}
+h1 { font-size: 1.4rem; margin: 0 0 .2rem; letter-spacing: -.04em }
