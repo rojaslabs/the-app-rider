@@ -1,0 +1,120 @@
+.junco {
+  --ink: #124c46;
+  --paper: #fff8e7;
+  --shadow: 0 4px 0 #144a4226, 0 8px 25px #143c3930;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: var(--ink);
+  font: 600 16px/1.35 system-ui, sans-serif;
+  --gap: clamp(12px, 2vw, 26px);
+}
+.junco [hidden] { display: none }
+.junco button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  padding: 9px 12px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  font-weight: 750;
+  border-radius: 15px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.junco button:hover { filter: brightness(.95) }
+.junco button:active { transform: translateY(2px) }
+.junco button:focus-visible { outline: 3px solid #e85338; outline-offset: 2px }
+.junco .ticket, .junco dialog {
+  background: var(--paper);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  color: inherit;
+}
+.junco .ticket, .junco .tools {
+  position: absolute;
+  top: max(var(--gap), env(safe-area-inset-top));
+}
+.junco .ticket {
+  left: max(var(--gap), env(safe-area-inset-left));
+  width: min(236px, 55vw);
+  box-sizing: border-box;
+}
+.junco small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 750 12px/1.4 system-ui;
+  letter-spacing: .025em;
+}
+.junco small svg, .junco .dot { color: #dc5339 }
+.junco strong { display: block; font-size: 18px; letter-spacing: -.03em; margin: 6px 0 }
+.junco strong svg { vertical-align: middle }
+.junco .distance { font-weight: 800; color: #aa3b27 }
+.junco .primary, .junco section > button:last-child {
+  background: var(--ink);
+  color: var(--paper);
+}
+.junco [data-act=phone] { margin-top: 9px; width: 100% }
+.junco [data-act=phone]::before {
+  content: '';
+  background: #ff8265;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.junco kbd { font: 700 12px system-ui; padding: 1px 6px; border: 1px solid; border-radius: 5px }
+.junco .tools { right: max(var(--gap), env(safe-area-inset-right)); display: flex; align-items: start; gap: 10px }
+.junco .tools button, .junco [data-act=interact] { box-shadow: var(--shadow) }
+.junco [data-act=map] { width: clamp(112px, 15vw, 164px); padding: 5px; border-radius: 22px }
+.junco [data-act=map] svg, .junco .atlas svg { display: block; width: 100%; border-radius: 17px }
+.junco [data-act=interact] {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  padding: 14px 22px;
+  border: 3px solid var(--paper);
+  background: #ff886b;
+  color: #35221c;
+}
+.junco dialog {
+  pointer-events: auto;
+  width: min(340px, 100vw - 80px);
+  max-height: 78dvh;
+  padding: 24px;
+  border: none;
+  overscroll-behavior: contain;
+}
+.junco dialog::backdrop { background: #093e395c }
+.junco dialog > button { position: absolute; right: 12px; top: 12px }
+.junco section { display: grid; gap: 12px }
+.junco h2 { margin: 0 36px 4px 0; font: bold 26px/1.1 Georgia, serif }
+.junco h2::before { content: ''; display: block; width: 42px; border-top: 4px dashed #ef7455; margin-bottom: 12px }
+.junco p { margin: 4px 0; font-weight: 500; line-height: 1.55 }
+.junco section button { background: #ebe8d3 }
+.junco .vehicles { display: flex; gap: 10px }
+.junco .vehicles button { flex: 1 }
+.junco button[aria-pressed=true] { background: #ffb19a; box-shadow: inset 0 0 0 2px #bc4932 }
+@media (max-width: 600px), (max-height: 520px) {
+  .junco { font-size: 14px; --gap: 9px }
+  .junco .ticket { padding: 10px; border-radius: 16px }
+  .junco small { font-size: 10px }
+  .junco strong { font-size: 15px }
+  .junco kbd { display: none }
+  .junco .tools { flex-direction: column-reverse; align-items: end; gap: 6px }
+  .junco [data-act=map] { width: 96px; padding: 4px }
+  .junco [data-act=interact] { padding: 9px; bottom: 32% }
+  .junco .vehicles button { padding: 6px }
+}
+@media (max-height: 480px) {
+  .junco .tools { flex-direction: row; align-items: start }
+  .junco .ticket { width: min(210px, 42vw) }
+  .junco [data-act=interact] { bottom: 10px }
+}
