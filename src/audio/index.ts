@@ -1,5 +1,6 @@
 import type { Bus } from '../core/bus'
 import type { AudioPort, DriveFeedback, GameState } from '../core/contracts'
+import { driveMix } from './mix'
 
 function synth(context: AudioContext) {
   const master = context.createGain()
@@ -27,18 +28,32 @@ function synth(context: AudioContext) {
   volume.gain.value = 0
   motor.connect(volume).connect(master)
   motor.start()
+  const chain = context.createBiquadFilter()
+  chain.type = 'bandpass'
+  chain.Q.value = 3
+  const wheel = context.createGain()
+  wheel.gain.value = 0
+  breeze.connect(chain).connect(wheel).connect(master)
   let lastSpeed = -1
+  let lastLoad = -1
+  let lastVehicle = ''
   return {
     mute(value: boolean) {
       master.gain.setTargetAtTime(value ? 0 : .22, context.currentTime, .02)
     },
-    update(state: GameState) {
+    update(state: GameState, feedback?: DriveFeedback) {
       const speed = Math.round(Math.abs(state.pose.speed) * 5) / 5
-      const engine = state.vehicle === 'motorbike' ? speed : 0
-      if (lastSpeed === engine) return
-      lastSpeed = engine
-      motor.frequency.setTargetAtTime(48 + engine * 6, context.currentTime, .1)
-      volume.gain.setTargetAtTime(Math.min(.16, engine * .05), context.currentTime, .12)
+      const load = feedback?.braking ? -1 : Math.round((feedback?.effort ?? 0) * 20) / 20
+      if (lastSpeed === speed && lastLoad === load && lastVehicle === state.vehicle) return
+      lastSpeed = speed
+      lastLoad = load
+      lastVehicle = state.vehicle
+      const mix = driveMix(state.vehicle, speed, feedback)
+      const now = context.currentTime
+      motor.frequency.setTargetAtTime(mix.pitch, now, .09)
+      volume.gain.setTargetAtTime(mix.engine, now, .07)
+      chain.frequency.setTargetAtTime(mix.band, now, .06)
+      wheel.gain.setTargetAtTime(mix.wheel, now, .05)
     },
     play(...notes: number[]) {
       notes.forEach((frequency, i) => {
@@ -82,7 +97,7 @@ export function createAudio(bus: Bus): AudioPort & { update(state: GameState, fe
       }
       if (context.state === 'suspended') await context.resume()
     },
-    update(state) { sound?.update(state) },
+    update(state, feedback) { sound?.update(state, feedback) },
     dispose() {
       disposed = true
       off.forEach(remove => remove())
