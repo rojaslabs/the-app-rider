@@ -7,5 +7,10 @@ export const es = {
   done: 'Entrega completada', thanks: '¡Gracias por acercarte al lago!',
   affinity: 'Afinidad', mute: 'Silenciar', sound: 'Activar sonido',
   controls: 'WASD o flechas para conducir · Espacio para frenar · P para el teléfono · E para interactuar',
+  bikeHelp: 'Toca para dar una pedalada o mantén para seguir pedaleando.',
+  motorHelp: 'Mantén para acelerar poco a poco.',
+  driveHelp: 'Usa W o ↑ en teclado, Avanzar en pantalla, RT o la palanca izquierda en mando. Suelta para rodar por inercia.',
+  pedal: 'Pedalear', accelerate: 'Acelerar', stroke: 'Pedalada', power: 'Acelerando',
+  braking: 'Frenando', coast: 'Inercia', speedUnit: 'km/h', keyboard: 'W / ↑', touch: '↑', pad: 'RT',
   replay: 'Volver a jugar desde el inicio', resume: 'Continuar', meters: 'm', for: 'Para',
 }

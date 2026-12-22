@@ -3,6 +3,7 @@ import type { Dialogue, GameState, HUD, Neighbor, Order, POI } from '../core/con
 import { chart, type Road } from './map'
 import { icon } from './icons'
 import { es } from './es'
+import { createMeter } from './drive'
 import './style.css'
 
 type Data = {
@@ -29,6 +30,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       <strong role="status"></strong>
       <span class="distance"></span>
       <button data-act="phone" class="primary">${icon('phone')}${es.phone}<kbd>P</kbd></button>
+      <div class="drive"><b></b> ${es.speedUnit}<span></span><i></i></div>
     </div>
     <div class="tools">
       <button data-act="menu" aria-label="${es.menu}">${icon('menu')}</button>
@@ -41,6 +43,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     return root.querySelector<T>(selector)!
   }
   const dialog = find<HTMLDialogElement>('dialog')
+  const meter = createMeter(find('.drive'))
   const section = find('section')
   const status = find('strong')
   const distance = find('.distance')
@@ -104,7 +107,8 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     let body = ''
     if (panel === 'menu') {
       title = es.menu
-      body = `<p>${es.controls}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
+      body = `<small>${es[vehicle]}</small><p>${vehicle === 'bike' ? es.bikeHelp : es.motorHelp} ${es.driveHelp}</p>
+        <p>${es.controls}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
     } else if (panel === 'map') {
       title = es.town
       body = `<div class="atlas">${find('[data-act="map"]').innerHTML}</div>
@@ -172,6 +176,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   }
   window.addEventListener('keydown', keydown)
   let held = 0
+  let hasPad = false
   let gamepadsAllowed = !!navigator.getGamepads
   function poll() {
     if (!gamepadsAllowed) return
@@ -183,6 +188,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       gamepadsAllowed = false
       return
     }
+    hasPad = !!pad
     let pressed = 0
     if (pad) for (let i = 0; i < 16; i++) {
       if (!pad.buttons[i]?.pressed) continue
@@ -200,7 +206,11 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   const off = bus.on('changed', render)
   return {
     get paused() { return panel !== null },
-    render(snapshot) { render(snapshot); poll() },
+    render(snapshot, feedback) {
+      render(snapshot)
+      poll()
+      if (!panel) meter(snapshot.vehicle, snapshot.pose.speed, feedback, hasPad)
+    },
     dispose() {
       off()
       window.removeEventListener('keydown', keydown)
