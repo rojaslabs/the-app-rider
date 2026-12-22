@@ -1,10 +1,12 @@
 ﻿import type { Bus } from '../core/bus'
 import type { Driver, Pose, Vehicle } from '../core/contracts'
+import { createMotion } from './motion'
 import { createModel } from './model'
 
 export function createDriver(vehicle: Vehicle, pose: Pose, bus: Bus): Driver {
   const bike = vehicle === 'bike'
-  const limit = bike ? 7 : 12
+  const motion = createMotion(vehicle)
+  let feedback = { effort: 0, braking: false }
   const { model, animate } = createModel(bike)
   let { x, z, yaw, speed } = pose
   let clearDistance = Infinity
@@ -12,15 +14,17 @@ export function createDriver(vehicle: Vehicle, pose: Pose, bus: Bus): Driver {
   model.rotation.y = -yaw
   return {
     model,
-    step(dt, { throttle, steer, brake }, world) {
-      const target = brake ? 0 : throttle * (throttle < 0 ? 2.5 : limit)
-      const rate = brake || target * speed < 0 ? 16 : !target ? 3 : bike ? 4 : 6
-      speed += Math.max(-rate * dt, Math.min(rate * dt, target - speed))
-      yaw += steer * dt * (2.45 - .075 * Math.abs(speed))
-      const dx = Math.sin(yaw) * speed * dt
-      const dz = -Math.cos(yaw) * speed * dt
+    get feedback() { return feedback },
+    step(dt, controls, world) {
+      const move = motion.advance(dt, speed, controls, world.surface({ x, z }) === 'trail')
+      feedback = { effort: move.effort, braking: move.braking }
+      speed = move.speed
+      const heading = yaw + move.turn / 2
+      yaw += move.turn
+      const dx = Math.sin(heading) * move.distance
+      const dz = -Math.cos(heading) * move.distance
       const from = { x, z }
-      if (speed && dt) {
+      if (move.distance) {
         let result = world.resolve(from, { x: x + dx, z: z + dz }, .45, vehicle)
         const blocked = result.blocked
         if (blocked) {
@@ -29,7 +33,7 @@ export function createDriver(vehicle: Vehicle, pose: Pose, bus: Bus): Driver {
             const axes = [{ x: x + dx, z }, { x, z: z + dz }]
             if (Math.abs(dz) > Math.abs(dx)) axes.reverse()
             for (const to of axes) {
-              if (Math.hypot(to.x - x, to.z - z) < .05 * Math.abs(speed * dt)) continue
+              if (Math.hypot(to.x - x, to.z - z) < .05 * Math.abs(move.distance)) continue
               const slide = world.resolve(from, to, .45, vehicle)
               if (!slide.blocked) {
                 result = slide
@@ -39,6 +43,8 @@ export function createDriver(vehicle: Vehicle, pose: Pose, bus: Bus): Driver {
           }
           const moved = Math.hypot(result.position.x - x, result.position.z - z)
           speed = moved < 1e-7 ? 0 : Math.sign(speed) * Math.min(2, Math.abs(speed))
+          motion.cutPower()
+          feedback = { effort: 0, braking: true }
           if (clearDistance >= .2) bus.emit('collision', result.position)
         }
         // Shorter steps after braking can inch closer to the same boundary.
@@ -48,9 +54,8 @@ export function createDriver(vehicle: Vehicle, pose: Pose, bus: Bus): Driver {
       }
       model.position.set(x, world.height({ x, z }), z)
       model.rotation.y = -yaw
-      animate(dt, speed, steer)
+      animate(dt, speed, move.steering, move.phase, feedback, (x - from.x) * Math.sin(heading) - (z - from.z) * Math.cos(heading))
       return { x, z, yaw, speed }
     },
   }
 }
-
