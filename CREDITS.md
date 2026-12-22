@@ -10,7 +10,7 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Repartidor, bicicleta, moto y animación | `src/vehicles/model.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
-| Brisa, motor y señales de entrega y choque sintetizados con Web Audio | `src/audio/index.ts` |
+| Brisa, motor, cadena, rodadura y señales de entrega y choque sintetizados con Web Audio | `src/audio/index.ts` |
 | Inés, pedido, diálogo, nombres y textos | `src/data/`, `src/world/places.ts`, `src/ui/es.ts`, `src/input/data.ts` |
 
 El prototipo usa fuentes del sistema. No se han incorporado archivos de terceros de modelos, texturas, fuentes ni grabaciones.

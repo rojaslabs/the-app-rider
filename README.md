@@ -10,7 +10,13 @@ Prototipo de la fase 1. Hay un pedido en la mañana del día 1. Inés espera dos
 4. Pulsa **E** en el círculo del embarcadero. Elige una respuesta y termina la conversación.
 5. Para probar la otra ruta o el otro vehículo, abre el teléfono y elige **Volver a jugar desde el inicio**. Esto reemplaza el guardado del prototipo.
 
-Conduce con WASD o las flechas. Puedes girar en el sitio. Esc abre o cierra el menú y el mapa se amplía al pulsarlo. La partida se guarda en el navegador en cada cambio de etapa. Vuelve a la misma dirección para retomarla. Si eliges la moto en el sendero, aparecerá en la calle más cercana.
+## Conducción
+
+- **Bici**. Toca W o ↑ para dar una pedalada. Mantén pulsado para seguir pedaleando. Al soltar, el ciclista termina la pedalada y las ruedas siguen girando. El sendero ofrece más resistencia y menos agarre.
+- **Moto**. Mantén W o ↑ para acelerar progresivamente. Con un mando puedes dosificar el acelerador con RT.
+- **Ambos vehículos**. Suelta para rodar por inercia, usa A/D o ←/→ para girar y Espacio para frenar. S o ↓ permite retroceder. El velocímetro indica la velocidad en km/h y la barra muestra el esfuerzo o el freno.
+
+Puedes girar en el sitio. Esc abre o cierra el menú y el mapa se amplía al pulsarlo. La partida se guarda en el navegador en cada cambio de etapa. Vuelve a la misma dirección para retomarla. Si eliges la moto en el sendero, aparecerá en la calle más cercana.
 
 En pantallas táctiles usa los controles de abajo y toca los botones de la interfaz. En un mando estándar usa el stick izquierdo, Y para el teléfono, la cruceta para navegar, A para seleccionar o interactuar, B para volver y Start para el menú.
 

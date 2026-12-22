@@ -7,7 +7,7 @@ Las firmas viven en src/core/contracts.ts y el bus síncrono en src/core/bus.ts.
 Origen en el centro del pueblo. Una unidad equivale a un metro. +X este, +Z sur, +Y arriba. Yaw cero mira al norte (−Z) y aumenta hacia el este en radianes. Velocidad en m/s, dt en segundos limitado a 0,05. El coordinador gestiona resize y añade World.root y Driver.model a la escena.
 
 1. A combina teclado, mando y táctil en Input.sample. Throttle y steer van de −1 a 1, positivo para avanzar y girar a la derecha. Brake indica frenado.
-2. Driver.step consulta Terrain. B devuelve altura en metros, superficie y posición permitida tras barrer un disco de radio en metros. Moto solo en street, bici en street y trail. Si blocked, A frena y emite collision con la posición al iniciar el contacto. A actualiza su modelo y devuelve Pose.
+2. Driver.step consulta Terrain. B devuelve altura en metros, superficie y posición permitida tras barrer un disco de radio en metros. Moto solo en street, bici en street y trail. Si blocked, A frena y emite collision con la posición al iniciar el contacto. A actualiza su modelo y devuelve Pose. La física integra en intervalos de hasta 1/120 s. Una pulsación breve en bici completa media vuelta de biela y sostener el control encadena pedaladas. En moto el acelerador aumenta gradualmente. DriveFeedback comunica al HUD y al audio el esfuerzo instantáneo de 0 a 1 y el estado de frenado. No se guarda entre sesiones.
 3. El coordinador pasa Pose a Gameplay.updatePose y CameraRig.follow. B recibe en setDaylight la fracción de entregas del día completadas entre 0 y 1. El coordinador dibuja la escena.
 
 ## Estado y eventos
