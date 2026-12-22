@@ -14,7 +14,11 @@ export function createInput(host: HTMLElement): Input {
   let advance = false
   let stop = false
   function press(code: string) {
-    if (code === 'Space') stop = true
+    if (code === 'Space') {
+      stop = true
+      advance = false
+    }
+    if (stop || keys.has('Space') || [...touches.values()].includes('Space')) return
     if (code === 'KeyW' || code === 'ArrowUp') advance = true
   }
   const controller = new AbortController()
@@ -89,5 +93,3 @@ export function createInput(host: HTMLElement): Input {
     },
   }
 }
-
-

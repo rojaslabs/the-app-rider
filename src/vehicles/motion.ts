@@ -70,4 +70,3 @@ export function createMotion(vehicle: Vehicle) {
   }
   return { advance, cutPower }
 }
-
