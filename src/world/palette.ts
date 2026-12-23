@@ -1,19 +1,22 @@
+import { height } from './relief'
 import {
-  BoxGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry,
+  BoxGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, OctahedronGeometry,
   Euler, Group, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3,
 } from 'three'
 
 export function painter(root: Group) {
   const shapes = {
     box: new BoxGeometry(),
+    tuft: new ConeGeometry(1, 1, 3, 1, true),
+    bud: new OctahedronGeometry(),
     leaf: new DodecahedronGeometry(1),
     cone: new ConeGeometry(1, 1, 8),
-    pole: new CylinderGeometry(1, 1, 1, 12),
+    pole: new CylinderGeometry(1, 1, 1, 8),
     gable: new CylinderGeometry(1, 1, 1, 3),
   }
   const batches = new Map<string, { mesh: keyof typeof shapes, shadow: boolean, items: [Matrix4, Color][] }>()
-  function brush(x0 = 0, z0 = 0, yaw = 0, shadow = true) {
-    const base = new Matrix4().makeRotationY(yaw).setPosition(x0, 0, z0)
+  function brush(x0 = 0, z0 = 0, yaw = 0, shadow = true, elevation = height({ x: x0, z: z0 })) {
+    const base = new Matrix4().makeRotationY(yaw).setPosition(x0, elevation, z0)
     return (mesh: keyof typeof shapes, color: string, x: number, y: number, z: number,
       w: number, h: number, d: number, ry = 0, rx = 0, rz = 0) => {
       const key = mesh + shadow
