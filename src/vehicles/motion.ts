@@ -1,4 +1,4 @@
-﻿import type { Controls, Vehicle } from '../core/contracts'
+﻿import type { Controls, Surface, Vehicle } from '../core/contracts'
 
 export function createMotion(vehicle: Vehicle) {
   const bike = vehicle === 'bike'
@@ -16,9 +16,11 @@ export function createMotion(vehicle: Vehicle) {
     engine = strength = stroke = 0
   }
 
-  function advance(dt: number, speed: number, controls: Controls, trail: boolean) {
+  function advance(dt: number, speed: number, controls: Controls, surface: Surface, grade = 0) {
     const { throttle, steer, brake } = controls
-    const grip = trail ? .81 : 1
+    const grip = surface === 'street' ? 1 : surface === 'trail' ? .84 : .76
+    const rolling = mass * (surface === 'street' ? .49 : surface === 'trail' ? .88 : 1.12)
+    const gravity = 9.81 * grade / Math.hypot(1, grade)
     let effort = 0
     let braking = brake
     let distance = 0
@@ -53,12 +55,14 @@ export function createMotion(vehicle: Vehicle) {
           engine = throttle ? engine + (throttle - engine) * (1 - Math.exp(-h / .32)) : 0
           effort = engine
         }
-        const rolling = mass * (trail ? .92 : .49)
+
         const resistance = rolling + drag * pace ** 2 + mass * .04 * pace * Math.abs(steering)
         const drive = throttle < 0 ? -.66 * force * effort : force * effort
-        const pushed = speed + h * grip * drive / mass
-        const magnitude = Math.max(0, Math.abs(pushed) - h * resistance / mass)
-        speed = magnitude === 0 ? 0 : Math.max(-2.5, Math.min(bike ? 7 : 12, Math.sign(pushed) * magnitude))
+        // Apply gravity along the current direction only. Static hold prevents rollback.
+        const direction = Math.sign(speed || drive)
+        const acceleration = (grip * Math.abs(drive) - resistance) / mass - direction * gravity
+        const magnitude = Math.max(0, pace + h * acceleration)
+        speed = !direction || !magnitude ? 0 : Math.max(-2.5, Math.min(bike ? 7 : 12, direction * magnitude))
       }
       // Direct steering at walking pace, with increasing inertia at road speed.
       const response = pace * mass / 18000
