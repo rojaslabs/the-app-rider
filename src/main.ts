@@ -11,6 +11,7 @@ import { createHUD } from './ui'
 import { createDriver } from './vehicles'
 import { createWaypoint, destination } from './waypoint'
 import { createWorld, roads } from './world'
+import { createVista } from './world/vista'
 import { parkingPose } from './parking'
 import './style.css'
 
@@ -22,8 +23,9 @@ renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
 const scene = new T.Scene()
 const world = createWorld(scene)
+const vista = createVista(scene)
 const marker = createWaypoint(world)
-scene.add(world.root, marker.root)
+scene.add(world.root, vista.root, marker.root)
 const rig = createCamera()
 const bus = new Bus()
 const storage = createStorage()
@@ -40,8 +42,14 @@ const hud = createHUD(document.querySelector('#hud')!, bus, {
 const input = createInput(document.querySelector('#controls')!)
 let vehicle = game.state.vehicle
 game.updatePose(parkingPose(world, vehicle, game.state.pose))
-let driver = createDriver(vehicle, game.state.pose, bus)
-scene.add(driver.model)
+function mountVehicle(state: GameState) {
+  const mounted = createDriver(state.vehicle, state.pose, bus)
+  // Align the wheels even if the phone or a saved conversation pauses the first frame.
+  mounted.step(0, { throttle: 0, steer: 0, brake: false }, world)
+  scene.add(mounted.model)
+  return mounted
+}
+let driver = mountVehicle(game.state)
 
 function sync(state: GameState) {
   if (state.vehicle !== vehicle) {
@@ -53,11 +61,12 @@ function sync(state: GameState) {
       }
     })
     vehicle = state.vehicle
-    driver = createDriver(vehicle, state.pose, bus)
-    scene.add(driver.model)
+    driver = mountVehicle(state)
   }
   marker.target(destination(state.mission, orders, world.places))
-  world.setDaylight(state.completed.length / 3)
+  const daylight = state.completed.length / 3
+  world.setDaylight(daylight)
+  vista.setDaylight(daylight)
 }
 bus.on('action', action => {
   if (action.type === 'vehicle' && action.vehicle !== vehicle && game.state.mission.phase === 'idle') {
@@ -104,6 +113,7 @@ renderer.setAnimationLoop(now => {
   audio.update(hud.paused ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, feedback)
   rig.follow(dt, pose, world)
   marker.face(rig.camera, now / 1000)
+  vista.update(now / 1000)
   renderer.render(scene, rig.camera)
   if (import.meta.env.DEV) {
     canvas.dataset.pose = JSON.stringify(pose)
