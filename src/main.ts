@@ -22,7 +22,7 @@ renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
 const scene = new T.Scene()
 const world = createWorld(scene)
-const marker = createWaypoint()
+const marker = createWaypoint(world)
 scene.add(world.root, marker.root)
 const rig = createCamera()
 const bus = new Bus()
@@ -30,7 +30,7 @@ const storage = createStorage()
 const game = createGameplay(bus, world.places, storage)
 const audio = createAudio(bus)
 const hud = createHUD(document.querySelector('#hud')!, bus, {
-  orders, neighbors, dialogues, places: world.places, roads,
+  orders, neighbors, dialogues, places: world.places, roads, terrain: world,
   replay() {
     const fresh = createGameplay(new Bus(), world.places, { load: () => null, save() {} })
     storage.save({ version: 1, state: fresh.state })
@@ -102,7 +102,7 @@ renderer.setAnimationLoop(now => {
   hud.render(game.state, feedback)
   const { pose } = game.state
   audio.update(hud.paused ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, feedback)
-  rig.follow(dt, pose)
+  rig.follow(dt, pose, world)
   marker.face(rig.camera, now / 1000)
   renderer.render(scene, rig.camera)
   if (import.meta.env.DEV) {

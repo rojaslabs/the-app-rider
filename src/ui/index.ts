@@ -1,5 +1,5 @@
 import type { Bus } from '../core/bus'
-import type { Dialogue, GameState, HUD, Neighbor, Order, POI } from '../core/contracts'
+import type { Dialogue, GameState, HUD, Neighbor, Order, POI, Terrain } from '../core/contracts'
 import { chart, type Road } from './map'
 import { icon } from './icons'
 import { es } from './es'
@@ -7,6 +7,7 @@ import { createMeter } from './drive'
 import './style.css'
 
 type Data = {
+  terrain?: Terrain
   replay(): void
   orders: readonly Order[]
   neighbors: readonly Neighbor[]

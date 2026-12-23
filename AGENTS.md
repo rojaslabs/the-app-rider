@@ -3,7 +3,7 @@
 TypeScript estricto, nombres de código en inglés y textos visibles en español en src/data. Mantén commits pequeños por propósito. Pide al coordinador aprobación previa para dependencias y solicita cualquier cambio de contratos antes de depender de él.
 
 - A mantiene src/vehicles, src/input y src/camera.
-- B mantiene src/world.
+- B mantiene src/world salvo src/world/vista, a cargo del worker de paisaje lejano.
 - C mantiene src/gameplay y src/data.
 - D mantiene src/ui y src/audio.
 - El coordinador mantiene src/core, ensamblado, HTML y configuración.

@@ -6,7 +6,13 @@ export type Pose = Point & { readonly yaw: number; readonly speed: number }
 export type Controls = { throttle: number; steer: number; brake: boolean }
 export interface Input { sample(): Controls; dispose(): void }
 // Instantaneous drive effort (0..1) and brake state. Never persisted in saves.
-export type DriveFeedback = Readonly<{ effort: number; braking: boolean }>
+export type Surface = 'street' | 'trail' | 'offroad'
+export type DriveFeedback = Readonly<{
+  effort: number
+  braking: boolean
+  surface?: Surface
+  grade?: number // rise per horizontal metre in the direction of the rider
+}>
 export interface Driver {
   readonly feedback?: DriveFeedback
   model: Object3D
@@ -14,11 +20,11 @@ export interface Driver {
 }
 export interface CameraRig {
   camera: PerspectiveCamera
-  follow(dt: number, pose: Pose): void
+  follow(dt: number, pose: Pose, terrain?: Terrain): void
 }
 export interface Terrain {
   height(p: Point): number
-  surface(p: Point): 'street' | 'trail' | 'offroad'
+  surface(p: Point): Surface
   resolve(from: Point, to: Point, radius: number, vehicle: Vehicle): {
     position: Point
     blocked: boolean
