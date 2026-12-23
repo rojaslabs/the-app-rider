@@ -13,6 +13,7 @@ import { createWaypoint, destination } from './waypoint'
 import { createWorld, roads } from './world'
 import { createVista } from './world/vista'
 import { parkingPose } from './parking'
+import { riderSightline } from './sightline'
 import './style.css'
 
 const canvas = document.querySelector('canvas')!
@@ -24,6 +25,8 @@ renderer.shadowMap.type = T.PCFShadowMap
 const scene = new T.Scene()
 const world = createWorld(scene)
 const vista = createVista(scene)
+renderer.localClippingEnabled = true
+const clearSight = riderSightline(world.root)
 const marker = createWaypoint(world)
 scene.add(world.root, vista.root, marker.root)
 const rig = createCamera()
@@ -112,6 +115,7 @@ renderer.setAnimationLoop(now => {
   const { pose } = game.state
   audio.update(hud.paused ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, feedback)
   rig.follow(dt, pose, world)
+  clearSight(rig.camera, driver.model.position)
   marker.face(rig.camera, now / 1000)
   vista.update(now / 1000)
   renderer.render(scene, rig.camera)
