@@ -37,6 +37,7 @@ function synth(context: AudioContext) {
   let lastSpeed = -1
   let lastLoad = -1
   let lastVehicle = ''
+  let lastSurface = ''
   return {
     mute(value: boolean) {
       master.gain.setTargetAtTime(value ? 0 : .22, context.currentTime, .02)
@@ -44,7 +45,9 @@ function synth(context: AudioContext) {
     update(state: GameState, feedback?: DriveFeedback) {
       const speed = Math.round(Math.abs(state.pose.speed) * 5) / 5
       const load = feedback?.braking ? -1 : Math.round((feedback?.effort ?? 0) * 20) / 20
-      if (lastSpeed === speed && lastLoad === load && lastVehicle === state.vehicle) return
+      const surface = feedback?.surface ?? 'street'
+      if (lastSpeed === speed && lastLoad === load && lastVehicle === state.vehicle && lastSurface === surface) return
+      lastSurface = surface
       lastSpeed = speed
       lastLoad = load
       lastVehicle = state.vehicle
