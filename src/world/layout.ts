@@ -40,6 +40,8 @@ for (const [x, z, yaw] of homes) {
   const side = yaw === Math.PI / 2
   obstacles.push({ x, z, w: side ? 3.4 : 2.95, d: side ? 2.95 : 3.4, r: .36 })
 }
+// Bakery counter projects past the front wall.
+obstacles.push({ x: -6.53, z: 6, w: .25, d: 2.8, r: .21 })
 for (const [x, z] of lamps) obstacles.push({ x, z, w: 0, d: 0, r: .21 })
 for (const [x, z, h] of trees) obstacles.push({ x, z, w: 0, d: 0, r: .04 * h })
 for (const [x, z, r] of rocks) obstacles.push({ x, z, w: 0, d: 0, r })

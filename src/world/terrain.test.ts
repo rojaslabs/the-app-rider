@@ -51,3 +51,17 @@ it('climbs over the bakery ridge and descends to the shore', () => {
   }
   expect(maxGrade).toBeLessThan(.225)
 })
+
+it('slides along a fence without crossing it', () => {
+  const hit = terrain.resolve({ x: 5, z: 18 }, { x: 9, z: 21 }, .45, 'bike')
+  expect(hit.blocked).toBe(true)
+  expect(hit.position.x).toBeCloseTo(7 - .16 - .45)
+  expect(hit.position.z).toBeCloseTo(21)
+})
+
+it('keeps the northern road dry and slopes below the lake beyond it', () => {
+  for (let x = -28; x <= 72; x++) {
+    expect(terrain.height({ x, z: -29 })).toBeGreaterThan(-.4)
+    expect(terrain.height({ x, z: -34 })).toBeLessThan(-.4)
+  }
+})
