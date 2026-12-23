@@ -1,3 +1,5 @@
+import { height } from './relief'
+import { obstacles } from './layout'
 import type { Point, Terrain } from '../core/contracts'
 
 export type Road = { points: readonly Point[], width: number, surface: 'street' | 'trail' }
@@ -23,13 +25,33 @@ export const segments = roads.flatMap(({ surface, width, points }) =>
     return { surface, width, a, b, length, offset }
   }))
 
+function projectBike(p: Point, radius: number): Point {
+  let x = Math.max(-28 + radius, Math.min(72 - radius, p.x))
+  let z = Math.max(-29 + radius, Math.min(65 - radius, p.z))
+  for (const o of obstacles) {
+    const limit = radius + o.r
+    if (Math.abs(x - o.x) >= o.w + limit || Math.abs(z - o.z) >= o.d + limit) continue
+    const dx = x - Math.max(o.x - o.w, Math.min(o.x + o.w, x))
+    const dz = z - Math.max(o.z - o.d, Math.min(o.z + o.d, z))
+    const distance = Math.hypot(dx, dz)
+    if (distance === 0) return { x: Infinity, z: Infinity }
+    if (distance < limit - 1e-8) {
+      x += dx * (limit / distance - 1)
+      z += dz * (limit / distance - 1)
+    }
+  }
+  return x === p.x && z === p.z ? p : { x, z }
+}
+
+const streets = segments.filter(s => s.surface === 'street')
+
 export const terrain: Terrain = {
-  height: () => 0,
+  height,
   surface: p => segments.find(s => s.offset(p).distance <= s.width / 2)?.surface ?? 'offroad',
   resolve(from, to, radius, vehicle) {
-    // Erode each road capsule by the disc radius. Scenery stays outside these corridors.
-    const lanes = segments.filter(s => vehicle === 'bike' || s.surface === 'street')
-    const valid = (p: Point) => lanes.some(s => s.offset(p).distance + radius <= s.width / 2 + 1e-8)
+    const bike = vehicle === 'bike'
+    const valid = (p: Point) => bike ? projectBike(p, radius) === p
+      : streets.some(s => s.offset(p).distance + radius <= s.width / 2 + 1e-8)
     if (!valid(from)) return { position: from, blocked: true }
     const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.1))
     const dx = (to.x - from.x) / steps, dz = (to.z - from.z) / steps
@@ -42,10 +64,16 @@ export const terrain: Terrain = {
         continue
       }
       blocked = true
+      if (bike) {
+        const slide = projectBike(next, radius)
+        if (!valid(slide) || Math.hypot(slide.x - position.x, slide.z - position.z) < 1e-9) break
+        position = slide
+        continue
+      }
       // Slide along the nearest edge that belongs to the current corridor.
       let best = Infinity
       let slide = position
-      for (const lane of lanes) {
+      for (const lane of streets) {
         const limit = lane.width / 2 - radius
         if (lane.offset(position).distance > limit + 1e-8) continue
         const { x, z, distance } = lane.offset(next)
