@@ -3,6 +3,18 @@ import { driveMix } from './mix'
 
 const push = { effort: .8, braking: false }
 
+it('contrasts gravel and grass while rolling, retaining the asphalt fallback', () => {
+  const roll = { effort: 0, braking: false }
+  const street = driveMix('bike', 2, roll)
+  const grass = driveMix('bike', 2, { ...roll, surface: 'offroad' })
+  const gravel = driveMix('bike', 2, { ...roll, surface: 'trail' })
+  expect(grass.band).toBeLessThan(street.band)
+  expect(gravel.band).toBeGreaterThan(street.band)
+  expect(gravel.wheel).toBeGreaterThan(street.wheel)
+  expect(driveMix('bike', 0, { ...roll, surface: 'offroad' }).wheel).toBe(0)
+  expect(driveMix('bike', 2, { ...roll, surface: 'street' })).toEqual(street)
+})
+
 it('lets the motor ease off at the same road speed', () => {
   const power = driveMix('motorbike', 6, push)
   const coast = driveMix('motorbike', 6)
