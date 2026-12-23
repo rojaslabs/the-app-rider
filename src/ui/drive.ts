@@ -1,6 +1,13 @@
 import type { DriveFeedback, Vehicle } from '../core/contracts'
 import { es } from './es'
 
+export function terrainLabel(feedback?: DriveFeedback) {
+  const grade = feedback?.grade ?? 0
+  const ground = feedback?.surface ? es[feedback.surface] : ''
+  if (Math.abs(grade) < .025) return ground
+  return `${ground} ${grade > 0 ? es.climb : es.descent} ${Math.round(Math.abs(grade) * 100)}%`.trim()
+}
+
 export function driveLabel(vehicle: Vehicle, speed: number, feedback?: DriveFeedback) {
   if (feedback?.braking) return es.braking
   if (feedback?.effort) return vehicle === 'bike' ? es.stroke : es.power

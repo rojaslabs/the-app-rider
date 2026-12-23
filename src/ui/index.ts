@@ -3,7 +3,7 @@ import type { Dialogue, GameState, HUD, Neighbor, Order, POI, Terrain } from '..
 import { chart, type Road } from './map'
 import { icon } from './icons'
 import { es } from './es'
-import { createMeter } from './drive'
+import { createMeter, terrainLabel } from './drive'
 import './style.css'
 
 type Data = {
@@ -22,14 +22,14 @@ function escapeText(text = '') {
 }
 
 export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { readonly paused: boolean } {
-  const map = chart(data.roads, data.places.map(place => place.position))
+  const map = chart(data.roads, data.places.map(place => place.position), data.terrain)
   const root = document.createElement('div')
   root.className = 'junco'
   root.innerHTML = `
     <div class="ticket">
       <small>${icon('sun')} ${es.town} · ${es.day}</small>
       <strong role="status"></strong>
-      <span class="distance"></span>
+      <div class="route"><span class="distance"></span><span class="ground"></span></div>
       <button data-act="phone" class="primary">${icon('phone')}${es.phone}<kbd>P</kbd></button>
       <div class="drive"><b></b> ${es.speedUnit}<span></span><i></i></div>
     </div>
@@ -48,6 +48,8 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   const section = find('section')
   const status = find('strong')
   const distance = find('.distance')
+  const ground = find('.ground')
+  let lastGround = ''
   const interact = find<HTMLButtonElement>('[data-act="interact"]')
   const player = find('.player')
   const goal = find('.goal')
@@ -106,6 +108,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     const button = (act: string, label: string) => `<button data-act="${act}">${label}</button>`
     let title = ''
     let body = ''
+    const access = vehicle === 'bike' ? es.bikeRange : es.motorRange
     if (panel === 'menu') {
       title = es.menu
       body = `<small>${es[vehicle]}</small><p>${vehicle === 'bike' ? es.bikeHelp : es.motorHelp} ${es.driveHelp}</p>
@@ -113,7 +116,8 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     } else if (panel === 'map') {
       title = es.town
       body = `<div class="atlas">${find('[data-act="map"]').innerHTML}</div>
-        <small>▲ ${es.you} ${target ? '<span class="dot">●</span>' + es.goal + ' · ' + escapeText(target.name) : ''}</small>`
+        <small>▲ ${es.you} ${target ? '<span class="dot">●</span>' + es.goal + ' · ' + escapeText(target.name) : ''}</small>
+        <small class="legend"><i></i>${es.street}<i></i>${es.shortcut}</small><small>${access}</small>`
     } else if (panel === 'phone' && order) {
       title = done ? es.done : escapeText(order.title)
       const place = (id: string) => escapeText(data.places.find(p => p.id === id)?.name)
@@ -124,6 +128,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
         <p>${place(order.pickupId)} → ${place(order.destinationId)}</p>
         ${mission.phase === 'idle' ? `<small>${es.select}</small>
           <div class="vehicles">${option('bike')}${option('motorbike')}</div>
+          <small>${access}</small>
           ${button('accept', es.accept)}` : `<small>${es.active}</small>${button('back', es.resume)}`}`
     } else if (talking) {
       const node = data.dialogues.find(d => d.id === order?.dialogueId)?.nodes[mission.nodeId]
@@ -210,7 +215,11 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     render(snapshot, feedback) {
       render(snapshot)
       poll()
-      if (!panel) meter(snapshot.vehicle, snapshot.pose.speed, feedback, hasPad)
+      if (!panel) {
+        meter(snapshot.vehicle, snapshot.pose.speed, feedback, hasPad)
+        const terrain = terrainLabel(feedback)
+        if (terrain !== lastGround) ground.textContent = lastGround = terrain
+      }
     },
     dispose() {
       off()

@@ -1,4 +1,8 @@
 export const es = {
+  street: 'Calle', trail: 'Grava', offroad: 'Pradera', climb: '↗', descent: '↘',
+  bikeRange: 'En bici puedes cruzar praderas y tomar el atajo de grava.',
+  motorRange: 'En moto circulas solo por las calles.',
+  shortcut: 'Atajo',
   town: 'Villa Junco', day: 'Día 1 · Mañana', phone: 'Teléfono', menu: 'Menú',
   map: 'Mapa', north: 'N', you: 'Tú', goal: 'Objetivo', back: 'Volver',
   pickup: 'Recoger', delivery: 'Entregar', accept: 'Aceptar pedido',
