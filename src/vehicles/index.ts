@@ -1,12 +1,13 @@
 ﻿import type { Bus } from '../core/bus'
-import type { Driver, Pose, Vehicle } from '../core/contracts'
+import type { DriveFeedback, Driver, Pose, Vehicle } from '../core/contracts'
+import { contact } from './contact'
 import { createMotion } from './motion'
 import { createModel } from './model'
 
 export function createDriver(vehicle: Vehicle, pose: Pose, bus: Bus): Driver {
   const bike = vehicle === 'bike'
   const motion = createMotion(vehicle)
-  let feedback = { effort: 0, braking: false }
+  let feedback: DriveFeedback = { effort: 0, braking: false }
   const { model, animate } = createModel(bike)
   let { x, z, yaw, speed } = pose
   let clearDistance = Infinity
@@ -16,7 +17,8 @@ export function createDriver(vehicle: Vehicle, pose: Pose, bus: Bus): Driver {
     model,
     get feedback() { return feedback },
     step(dt, controls, world) {
-      const move = motion.advance(dt, speed, controls, world.surface({ x, z }) === 'trail')
+      const start = contact(world, { x, z }, yaw)
+      const move = motion.advance(dt, speed, controls, world.surface({ x, z }), start.grade)
       feedback = { effort: move.effort, braking: move.braking }
       speed = move.speed
       const heading = yaw + move.turn / 2
@@ -52,8 +54,10 @@ export function createDriver(vehicle: Vehicle, pose: Pose, bus: Bus): Driver {
         x = result.position.x
         z = result.position.z
       }
-      model.position.set(x, world.height({ x, z }), z)
-      model.rotation.y = -yaw
+      const ground = move.distance || move.turn ? contact(world, { x, z }, yaw) : start
+      feedback = { ...feedback, surface: world.surface({ x, z }), grade: ground.grade }
+      model.position.set(x, ground.height, z)
+      model.rotation.set(ground.pitch, -yaw, ground.bank, 'YXZ')
       animate(dt, speed, move.steering, move.phase, feedback, (x - from.x) * Math.sin(heading) - (z - from.z) * Math.cos(heading))
       return { x, z, yaw, speed }
     },

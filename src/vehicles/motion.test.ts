@@ -25,7 +25,7 @@ it.each([20, 60, 144])('one frame of pedalling delivers a single stroke at %i fp
   expect(driver.feedback?.effort).toBeGreaterThan(0)
   const coast = frames(fps - 1, 0)
   expect(coast.z).toBeLessThan(-1)
-  expect(driver.feedback).toEqual({ effort: 0, braking: false })
+  expect(driver.feedback).toEqual({ effort: 0, braking: false, surface: 'street', grade: 0 })
   const held = ride('bike', fps).frames(fps, 1)
   expect(held.speed).toBeGreaterThan(coast.speed * 2)
   expect(frames(fps, 0, true).speed).toBe(0)
@@ -35,7 +35,7 @@ it('finishes a half revolution and leaves the cranks still while rolling', () =>
   const motion = createMotion('bike')
   let speed = 0
   function step(throttle: number) {
-    const result = motion.advance(.05, speed, { throttle, steer: 0, brake: false }, false)
+    const result = motion.advance(.05, speed, { throttle, steer: 0, brake: false }, 'street')
     speed = result.speed
     return result
   }
@@ -52,7 +52,7 @@ it('braking cancels a stroke and suppresses simultaneous acceleration', () => {
   const { frames, driver } = ride('bike', 20)
   frames(1, 1)
   frames(2, 1, true)
-  expect(driver.feedback).toEqual({ effort: 0, braking: true })
+  expect(driver.feedback).toEqual({ effort: 0, braking: true, surface: 'street', grade: 0 })
   expect(frames(10, 0).speed).toBe(0)
 })
 
@@ -77,7 +77,7 @@ it.each(['bike', 'motorbike'] as const)('keeps %s travel consistent across frame
 
 it('reduces bicycle grip and increases rolling resistance on the trail', () => {
   const move = (trail: boolean, throttle: number) =>
-    createMotion('bike').advance(.05, 5, { throttle, steer: 1, brake: false }, trail)
+    createMotion('bike').advance(.05, 5, { throttle, steer: 1, brake: false }, trail ? 'trail' : 'street')
   expect(move(true, 1).turn).toBeLessThan(move(false, 1).turn)
   expect(move(true, 0).speed).toBeLessThan(move(false, 0).speed)
 })
