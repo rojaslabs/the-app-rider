@@ -1,0 +1,49 @@
+const cream = '#f3debb', pine = '#365c5a', coral = '#ad4f37'
+export const homes = [
+  [-10, 6, 0, '#ebba7c', coral], [-11, 21, 0, '#9fbfb7', pine],
+  [-12, -10, 0, cream, '#974c39'], [12, 19, Math.PI, '#c88667', '#455c66'],
+  [13, 30, Math.PI, cream, coral], [35, 12, Math.PI, '#ebc990', pine],
+  [55, -6, Math.PI, cream, coral], [55, 25, Math.PI, '#93b3ad', pine],
+  [27, 51, Math.PI / 2, cream, coral], [6, 52, Math.PI / 2, '#e8ac7a', pine],
+] as const
+
+export const lamps = [[-6, 14], [6, 26], [-6, -3], [6, -16], [16, -30],
+  [30, -30], [38, -10], [38, 22], [24, 34], [-6, 33]] as const
+
+export const trees: [number, number, number][] = [
+  [-9, 15, 6], [9, 12, 7], [-10, 28, 8], [9, 25, 5], [-9, -1, 5],
+  [-10, -18, 8], [9, -17, 6], [16, -5, 5], [28, -13, 8], [36, -15, 6],
+  [34, 3, 5], [34, 21, 7], [21, 26, 8], [18, 14, 7], [24, 13, 6], [54, -19, 8],
+  [-22, 3, 9], [-18, 29, 6], [-15, 36, 8], [-8, 46, 7], [14, 48, 9],
+  [31, 56, 8], [41, 52, 7], [55, 40, 10], [61, 16, 8], [65, 4, 7],
+  [61, -12, 7], [10, 1, 5], [32, -4, 7], [26, 28, 6], [23, 30, 5],
+]
+for (let i = 0; i < 26; i++) {
+  trees.push([-26 - i % 4, i * 4 - 28, 7 + i % 6],
+    [70 + i % 5, i * 4 - 28, 7 + i % 7], [i * 4 - 28, 64 + i % 3, 8 + i % 5])
+}
+
+// Straight runs, measured from the first post.
+export const fences = [
+  [-6.8, 12, 0, 16], [7, 14, 0, 14], [-7, -21, 0, 15],
+  [7, -17, 0, 6], [12, -30.8, -Math.PI / 2, 14], [48, -30.8, -Math.PI / 2, 17],
+  [38, 0, 0, 27], [52, 4, 0, 12], [31, 33, -Math.PI / 2, 19],
+  [-28, -29, 0, 95], [72, -29, 0, 95], [72, 65, -Math.PI / 2, 101],
+] as const
+
+export const rocks = [[-15, 12, 1], [-16, 13, .6], [23, 18, 1.2], [25, 18, .7],
+  [58, 8, .9], [36, -13, .7], [12, -16, .9], [32, 57, 1.4], [-17, 41, 1.2]] as const
+
+// Rounded rectangles, also used for local ambient occlusion in the ground map.
+export const obstacles: { x: number, z: number, w: number, d: number, r: number }[] = []
+for (const [x, z, yaw] of homes) {
+  const side = yaw === Math.PI / 2
+  obstacles.push({ x, z, w: side ? 3.4 : 2.95, d: side ? 2.95 : 3.4, r: .36 })
+}
+for (const [x, z] of lamps) obstacles.push({ x, z, w: 0, d: 0, r: .21 })
+for (const [x, z, h] of trees) obstacles.push({ x, z, w: 0, d: 0, r: .04 * h })
+for (const [x, z, r] of rocks) obstacles.push({ x, z, w: 0, d: 0, r })
+for (const [x, z, yaw, length] of fences) {
+  const w = yaw ? (length - 1) / 2 : 0, d = yaw ? 0 : (length - 1) / 2
+  obstacles.push({ x: x - w, z: z + d, w, d, r: .16 })
+}
