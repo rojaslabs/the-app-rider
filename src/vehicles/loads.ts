@@ -17,7 +17,7 @@ export function createLoads(parcel: Object3D[], parent: Group) {
   const shape = (make: (draw: Sketch) => void) => { const draw = sketch(); make(draw); return draw.geometry() }
   const groups = new Map<CargoKind, Group>(), group = (kind: CargoKind) => {
     const made = new Group()
-    made.position.set(0, .6, .87)
+    made.position.set(0, .745, .76)
     made.visible = false
     parent.add(made)
     groups.set(kind, made)
