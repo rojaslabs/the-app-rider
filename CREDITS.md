@@ -26,7 +26,8 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Portones de los atajos, sus tablas, astillas y letrero | `src/world/shortcuts.ts`, `src/data/shortcuts.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
-| Brisa, cadena, rodadura, lluvia, grillos, timbre, bocinas, motor, cuerda, portones y señales de entrega y choque sintetizados con Web Audio | `src/audio/index.ts`, `src/audio/mix.ts` |
+| Brisa, cadena, lluvia, grillos, timbre, bocinas, motor, cuerda, portones y señales de entrega y choque sintetizados con Web Audio | `src/audio/synth.ts`, `src/audio/mix.ts` |
+| Sonido de los pisos: rodado, juntas, piedras, hojas, tallos, derrape y agua, sintetizados con Web Audio | `src/audio/floors.ts`, `src/audio/ground.ts`, `src/audio/noise.ts`, `src/audio/voices.ts` |
 | Pedido, nombres y textos | `src/data/`, `src/world/places.ts`, `src/ui/es.ts`, `src/input/data.ts` |
 
 El prototipo usa fuentes del sistema. Salvo lo indicado abajo, no se han incorporado archivos de terceros.

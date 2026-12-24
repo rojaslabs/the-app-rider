@@ -2,7 +2,7 @@ import * as T from 'three'
 import { createAudio, type Cue } from './audio'
 import { createCamera } from './camera'
 import { Bus } from './core/bus'
-import type { CargoKind, GameState, Order, Outcome } from './core/contracts'
+import type { CargoKind, DriveFeedback, GameState, Order, Outcome } from './core/contracts'
 import { isOpen, standing } from './core/orders'
 import { createSteady } from './core/steady'
 import { orders } from './data'
@@ -149,6 +149,9 @@ const bus = new Bus()
 const storage = createStorage()
 const game = createGameplay(bus, world.places, storage, () => arrival(driver.feedback?.cargo))
 const audio = createAudio(bus)
+// Every floor at the press of a button, only while developing.
+let lab: { hear(dt: number): { state: GameState, feedback: DriveFeedback, wet: number } | undefined } | undefined
+if (import.meta.env.DEV) void import('./audio/lab').then(({ createLab }) => { lab = createLab(document.body) })
 const journal = createDiscoveries(discoveries)
 // Before parking the bicycle, which must not stand in a closed gate.
 const shortcuts = createShortcuts(gateways), gates = createGates(world, shortcuts.open)
@@ -340,7 +343,9 @@ function tick(now: number) {
   const feedback = hud.paused ? undefined : driver.feedback
   hud.render(game.state, feedback)
   const { pose } = game.state
-  audio.update(hud.paused ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, feedback)
+  const trial = lab?.hear(passed)
+  if (trial) audio.update(trial.state, trial.feedback, trial.wet)
+  else audio.update(hud.paused ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, feedback, almanac.now.wet)
   if (bell) {
     audio.cue('bell')
     const answer = traffic.hail(driver.focus)

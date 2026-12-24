@@ -1,18 +1,22 @@
 import { expect, it } from 'vitest'
+import { floorSounds, rolling, type FloorKey } from './floors'
 import { driveMix } from './mix'
 
 const push = { effort: .8, braking: false }
 
-it('contrasts gravel and grass while rolling, retaining the asphalt fallback', () => {
-  const roll = { effort: 0, braking: false }
-  const street = driveMix(2, roll)
-  const grass = driveMix(2, { ...roll, surface: 'offroad' })
-  const gravel = driveMix(2, { ...roll, surface: 'trail' })
-  expect(grass.band).toBeLessThan(street.band)
-  expect(gravel.band).toBeGreaterThan(street.band)
-  expect(gravel.wheel).toBeGreaterThan(street.wheel)
-  expect(driveMix(0, { ...roll, surface: 'offroad' }).wheel).toBe(0)
-  expect(driveMix(2, { ...roll, surface: 'street' })).toEqual(street)
+it('contrasts gravel and grass while rolling', () => {
+  // The brightest band that carries weight tells one floor from another.
+  const roll = (key: FloorKey, speed = 2) => rolling(floorSounds[key], speed).bands[0]!
+  const street = roll('asphalt'), grass = roll('grass'), gravel = roll('gravel')
+  expect(grass.hz).toBeGreaterThan(street.hz)
+  expect(gravel.hz).toBeGreaterThan(grass.hz * 2)
+  expect(gravel.gain).toBeGreaterThan(grass.gain)
+  expect(roll('grass', 0).gain).toBe(0)
+})
+
+it('leaves the ground out of the bicycle itself', () => {
+  const pedal = { effort: .5, braking: false }
+  expect(driveMix(2, { ...pedal, surface: 'offroad' })).toEqual(driveMix(2, { ...pedal, surface: 'street' }))
 })
 
 it('softens the bike when coasting and silences drive sounds on pause', () => {

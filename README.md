@@ -66,6 +66,10 @@ Frena mientras giras para derrapar y salir apuntando a otro lado. Si vas directo
 
 Al recoger un pedido, su carga va atrás y cambia la conducción. En modo desarrollo (`npm run dev`), con **C** puedes elegir cualquiera. Cada carga cambia algo distinto: normal, delicada, pesada, liviana, viva, líquida, ancha y alta. El panel explica qué hace cada una, sus valores y qué conviene probar.
 
+## Sonido de los pisos
+
+Cada piso suena distinto: asfalto, vereda, sendero, grava, pasto, hojas secas, arena, cultivos, muelle, puente colgante, puente de piedra y agua. La lluvia los cambia. En modo desarrollo, con **O** se abre un panel para oírlos a 2, 5 y 10 m/s, seco y mojado, sin moverte del lugar.
+
 ## Conducción
 
 - Toca W o ↑ para dar una pedalada. Mantén pulsado para seguir pedaleando. Al soltar, el ciclista termina la pedalada y las ruedas siguen girando. La grava y el pasto ofrecen más resistencia y menos agarre que la calle.
