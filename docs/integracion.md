@@ -40,7 +40,7 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 `src/world/growth.ts` reparte la vegetación: `patches` da manchas irregulares y `thicket` guarda distancia entre troncos. `src/world/flora.ts` da una forma propia a cada árbol según su altura y semilla.
 
-`src/world/vista/mirror.ts` dibuja en baja resolución lo que reflejan el lago, la laguna y los charcos, cada uno con su capa (`lakeLayer`, `pondLayer`, `puddleLayer`). Solo aparece lo marcado con `reflected(objeto, filtro, capa)`; cielo y cerros los calcula el sombreador del agua.
+`src/world/vista/mirror.ts` dibuja en baja resolución lo que reflejan el lago, la laguna y los charcos, cada uno con su capa (`lakeLayer`, `pondLayer`, `puddleLayer`). Solo aparece lo marcado con `reflected(objeto, filtro, capa)`; cielo y cerros los calcula el sombreador del agua. Cada reflejo se redibuja un cuadro de cada tres.
 
 `movers` de `src/world/terrain.ts` es la lista de cuerpos circulares en movimiento. `createTraffic(fijos, errantes)` agrega ahí sus autos y resolve los trata como obstáculos. Los fijos dan vueltas a la circunvalación; los errantes recorren las calles del valle y reaparecen lejos del repartidor cuando los deja atrás.
 
@@ -53,6 +53,8 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 Los valores para ajustar jugando están al inicio de `src/vehicles/tow.ts` (alcance, distancia, vaivén, resorte y cuándo se suelta), de `src/world/traffic.ts` (oído, aparición, adelantamiento) y en `tow` de cada fila de `fleet`.
 
 El arranque muestra primero el HUD y compila los sombreadores en paralelo (`compileAsync`); el bucle parte cuando terminan. Sin tarjeta gráfica (`software` en `src/main.ts`) se quitan suavizado de bordes, pasto, reflejos del lago, luces móviles y parte del tráfico y la lluvia. Las pruebas e2e corren en ese modo.
+
+Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros y baja o sube los píxeles del dibujo sin cambiar el lienzo: el juego ocupa una esquina y la página la estira. Las luces de noche no existen de día, y sus sombreadores se compilan aparte. La bicicleta y el repartidor son una sola malla (`src/vehicles/weld.ts`). Lo que se dibuja con piezas repetidas y cantidad variable usa `createSlots` (`src/world/slots.ts`), y el ruido del suelo mojado sale de una textura (`dotAt` en `src/world/climate.ts` da los mismos valores en TypeScript).
 
 `climate` de `src/world/climate.ts` reúne los uniforms de lluvia, humedad, noche y tiempo que comparten los materiales.
 

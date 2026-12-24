@@ -4,6 +4,7 @@ import { createCamera } from './camera'
 import { Bus } from './core/bus'
 import type { CargoKind, GameState, Order, Outcome } from './core/contracts'
 import { isOpen, standing } from './core/orders'
+import { createSteady } from './core/steady'
 import { orders } from './data'
 import { cargoList } from './data/cargo'
 import { es } from './data/es'
@@ -65,6 +66,8 @@ function softwareOnly() {
 const software = softwareOnly()
 const renderer = new T.WebGLRenderer({ canvas, antialias: !software })
 renderer.shadowMap.enabled = true
+// Asking about errors makes the page wait for each shader the first time that it is used.
+renderer.debug.checkShaderErrors = import.meta.env.DEV
 renderer.shadowMap.type = T.PCFShadowMap
 const scene = new T.Scene()
 // The country around the villa comes and goes with the rider: every new piece gets what the rest has.
@@ -237,11 +240,21 @@ function unlock() {
 window.addEventListener('keydown', unlock)
 window.addEventListener('pointerdown', unlock)
 
+const sharpness = createSteady()
 function resize() {
   rig.camera.aspect = innerWidth / innerHeight
   rig.camera.updateProjectionMatrix()
   renderer.setPixelRatio(Math.min(devicePixelRatio, software ? 1 : 1.5))
   renderer.setSize(innerWidth, innerHeight)
+  soften()
+}
+// Fewer pixels without a new canvas, which would stop everything for some frames: the picture takes
+// only a corner of it, and the page stretches that corner over the whole window.
+function soften() {
+  const { scale } = sharpness
+  renderer.setViewport(0, 0, innerWidth * scale, innerHeight * scale)
+  canvas.style.transformOrigin = '0 100%'
+  canvas.style.transform = scale < 1 ? `scale(${1 / scale})` : ''
 }
 window.addEventListener('resize', resize)
 resize()
@@ -253,7 +266,11 @@ const grip = driver.model.getObjectByName('grip')!, hand = new T.Vector3()
 const taillight = driver.model.getObjectByName('taillight')!, rear = new T.Vector3()
 let frame = 0
 let previous = performance.now()
+// Time that the last frames took to prepare, without counting what gets built on the way.
+let busy = 8
 function tick(now: number) {
+  const began = performance.now()
+  if (!software && sharpness.frame(now - previous)) soften()
   const dt = Math.min(.05, Math.max(0, (now - previous) / 1000))
   previous = now
   let bell = false
@@ -341,7 +358,10 @@ function tick(now: number) {
   const sky = skyAt(hour, front)
   climate.seconds.value = now / 1000
   world.setSky(sky, driver.focus, wet)
-  world.explore(driver.focus, software ? 3 : 4)
+  // Whatever is left of the frame goes to the country ahead: less when it is already full.
+  const building = performance.now()
+  world.explore(driver.focus, software ? 3 : Math.max(1.2, Math.min(4, 13 - busy)))
+  const built = performance.now() - building
   vista.paint(sky)
   driver.light(sky.night)
   waterfalls.update(now / 1000, 1 - .75 * sky.night)
@@ -402,6 +422,7 @@ function tick(now: number) {
   if (software && frame++ % 6 === 0) renderer.shadowMap.needsUpdate = true
   puddles?.update(renderer, scene, rig.camera, { ...driver.focus, yaw: pose.yaw }, wet, dt)
   renderer.render(scene, rig.camera)
+  busy += (Math.min(20, performance.now() - began - built) - busy) * .05
   if (import.meta.env.DEV) {
     canvas.dataset.pose = JSON.stringify(pose)
   }
@@ -425,8 +446,15 @@ function prepare(target: T.WebGLRenderTarget | null) {
   return renderer.compileAsync(scene, rig.camera)
 }
 const offscreen = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType })
-const ready = Promise.all(software ? [prepare(null)] : [prepare(offscreen), prepare(null)])
+// With the lamps on and off, or the first evening would stop for a moment. The other one is not waited for.
+const dark = skyAt(almanac.now.hour, almanac.now.front).night > .01
+function prepareAll(lit: boolean) {
+  lighting.root.visible = lit
+  return Promise.all([prepare(offscreen), prepare(null)])
+}
+const ready = software ? prepare(null) : prepareAll(dark)
 void ready.catch(() => { /* The first frame builds whatever is missing. */ }).then(() => {
   previous = performance.now()
+  if (!software) void prepareAll(!dark).catch(() => { /* It will be built when it gets dark. */ })
   renderer.setAnimationLoop(tick)
 })
