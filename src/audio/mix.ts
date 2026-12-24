@@ -13,6 +13,9 @@ export function driveMix(vehicle: Vehicle, speed: number, feedback?: DriveFeedba
   const bike = vehicle === 'bike'
   const texture = textures[feedback?.surface ?? 'street']
   return {
+    wind: Math.min(1, speed / 10) ** 2 * .3,
+    // Freewheel clicks per second while the bike coasts.
+    ticks: bike && !effort && !feedback?.braking && speed > .8 ? speed * 3.5 : 0,
     pitch: 48 + speed * 3.5 + effort * 38,
     engine: bike ? 0 : rolling * .045 + effort * .115,
     band: texture.band + speed * 80 + effort * 420,

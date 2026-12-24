@@ -19,8 +19,8 @@ export function createWaypoint(ground?: Pick<Terrain, 'height'>) {
   ring.rotation.x = -Math.PI / 2
   ring.position.y = .06
   const pin = new T.Group()
-  const top = new T.Mesh(new T.SphereGeometry(.47, 16, 12), coral)
-  const tip = new T.Mesh(new T.ConeGeometry(.405, .75, 16), coral)
+  const top = new T.Mesh(new T.IcosahedronGeometry(.47, 1), coral)
+  const tip = new T.Mesh(new T.ConeGeometry(.405, .75, 8), coral)
   tip.rotation.x = Math.PI
   tip.position.y = -.605
   const dot = new T.Mesh(new T.SphereGeometry(.21, 12, 8), cream)
@@ -49,7 +49,9 @@ export function createWaypoint(ground?: Pick<Terrain, 'height'>) {
     },
     face(camera: T.Camera, seconds: number) {
       if (!root.visible) return
-      pin.position.y = 3.4 + .1 * Math.sin(seconds * 2)
+      const scale = T.MathUtils.clamp(camera.position.distanceTo(root.position) / 16, .4, 1)
+      pin.scale.setScalar(scale)
+      pin.position.y = 2.42 + .98 * scale + .1 * Math.sin(seconds * 2)
       pin.rotation.y = Math.atan2(camera.position.x - root.position.x, camera.position.z - root.position.z)
     },
   }

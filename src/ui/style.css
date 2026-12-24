@@ -1,6 +1,6 @@
 .junco {
-  --ink: #124c46;
-  --paper: #fff8e7;
+  --ink: #163c4b;
+  --paper: #fff2d6;
   --shadow: 0 4px 0 #144a4226, 0 8px 25px #143c3930;
   position: fixed;
   inset: 0;
@@ -43,7 +43,13 @@
 }
 .junco .ticket {
   left: max(var(--gap), env(safe-area-inset-left));
-  width: min(236px, 55vw);
+  width: min(232px, 55vw);
+  padding: 12px 15px;
+  color: #fff8e6;
+  background: linear-gradient(145deg, #173748f5 0 64%, #1a4354ef 64% 78%, #205064ed 78%);
+  border: 1px solid #ffffff38;
+  border-left: 4px solid #ffab4d;
+  border-radius: 5px 16px 5px 16px;
   box-sizing: border-box;
 }
 .junco small {
@@ -53,40 +59,28 @@
   font: 750 12px/1.4 system-ui;
   letter-spacing: .025em;
 }
+.junco .ticket > small { letter-spacing: 0; font-size: 11px }
 .junco small svg, .junco .dot { color: #dc5339 }
-.junco strong { display: block; font-size: 18px; letter-spacing: -.03em; margin: 6px 0 }
+.junco strong { display: block; font: bold 19px/1.2 Georgia, serif; letter-spacing: -.03em; margin: 6px 0 }
 .junco strong svg { vertical-align: middle }
 .junco .distance { font-weight: 800; color: #aa3b27 }
-.junco .route { display: flex; align-items: center; justify-content: space-between }
-.junco .ground { font-size: 12px; font-variant-numeric: tabular-nums }
-.junco .distance:empty { display: none }
-.junco .drive {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 3px;
-  margin-top: 8px;
-  padding-bottom: 6px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.junco .drive b { font-size: 16px; font-variant-numeric: tabular-nums }
-.junco .drive span { margin-left: auto }
-.junco .drive.braking { color: #aa3b27 }
-.junco .drive::after, .junco .drive i {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  border-radius: 4px;
-  background: #124c4620;
-}
-.junco .drive i { background: #eb7155; transform-origin: left; transform: scaleX(0) }
+.junco .route { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 10px }
+.junco .ground, .junco .speed { font-size: 12px; font-variant-numeric: tabular-nums }
+.junco .distance:empty, .junco .hint:empty { display: none }
+.junco .hint { font-size: 12px; font-weight: 700 }
 .junco .primary, .junco section > button:last-child {
   background: var(--ink);
   color: var(--paper);
 }
-.junco [data-act=phone] { margin-top: 9px; width: 100% }
+.junco .ticket small, .junco .ticket small svg, .junco .ticket .distance { color: #ffce87 }
+.junco .ticket [data-act=phone] {
+  margin-top: 7px;
+  width: 100%;
+  color: #fff9ec;
+  background: #317475;
+  border: 1px solid #ffffff38;
+  border-radius: 9px;
+}
 .junco [data-act=phone]::before {
   content: '';
   background: #ff8265;
@@ -97,8 +91,8 @@
 .junco kbd { font: 700 12px system-ui; padding: 1px 6px; border: 1px solid; border-radius: 5px }
 .junco .tools { right: max(var(--gap), env(safe-area-inset-right)); display: flex; align-items: start; gap: 10px }
 .junco .tools button, .junco [data-act=interact] { box-shadow: var(--shadow) }
-.junco [data-act=map] { width: clamp(112px, 15vw, 164px); padding: 5px; border-radius: 22px }
-.junco [data-act=map] svg, .junco .atlas svg { display: block; width: 100%; border-radius: 17px }
+.junco [data-act=map] { width: clamp(112px, 15vw, 164px); padding: 5px; background: #173748; border-radius: 18px 5px }
+.junco [data-act=map] svg, .junco .atlas svg { display: block; width: 100%; border-radius: 13px 3px }
 .junco [data-act=interact] {
   position: absolute;
   left: 50%;
@@ -106,7 +100,7 @@
   bottom: max(24px, env(safe-area-inset-bottom));
   padding: 14px 22px;
   border: 3px solid var(--paper);
-  background: #ff886b;
+  background: #ffae4c;
   color: #35221c;
 }
 .junco dialog {
@@ -126,27 +120,63 @@
 .junco section button { background: #ebe8d3 }
 .junco .vehicles { display: flex; gap: 10px }
 .junco .vehicles button { flex: 1 }
+.junco .sky span { display: contents }
+.junco .sky svg { width: 17px; height: 17px }
+.junco time { font-variant-numeric: tabular-nums }
+.junco .chips { display: flex; flex-wrap: wrap; gap: 6px }
+.junco .chips button { flex: 1 1 auto; min-height: 38px; padding: 6px 9px; border-radius: 11px; font-size: 13px }
+.junco .sight circle { fill: #f6ead0; stroke: #6b7f78; stroke-width: 1 }
+.junco .sight path { fill: #9aa8a2 }
+.junco .sight.known circle { fill: #ffb347; stroke: #8a4b1d }
+.junco .sight.known path { fill: #fff8e4 }
+.junco .found {
+  position: absolute;
+  left: 50%;
+  top: max(var(--gap), env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(330px, 78vw);
+  padding: 12px 18px 12px 14px;
+  background: linear-gradient(145deg, #173748f5, #205064f2);
+  border: 1px solid #ffffff38;
+  border-bottom: 3px solid #ffab4d;
+  border-radius: 16px 5px;
+  box-shadow: var(--shadow);
+  color: #fff8e6;
+  font-size: 13px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -26px);
+  transition: opacity .35s, transform .45s cubic-bezier(.2, 1.4, .4, 1), visibility 0s .4s;
+}
+.junco .found.shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s }
+.junco .found svg { flex: none; width: 30px; height: 30px; color: #ffbf5c; fill: #ffbf5c }
+.junco .found small { color: #ffce87; font-size: 11px }
+.junco .found b { display: block; font: bold 19px/1.2 Georgia, serif }
+@media (prefers-reduced-motion: reduce) { .junco .found { transition: none } }
 .junco .legend i { width: 26px; border-top: 5px solid var(--paper); outline: 1px solid #adc39d }
 .junco .legend i + i { margin-left: 10px; border-top: 4px dotted #86502b; outline: 0 }
 @media (max-height: 700px) and (min-width: 450px) {
   .junco dialog:has(.atlas) { width: min(600px, 100vw - 72px); padding: 16px }
   .junco section:has(.atlas) { grid-template-columns: min(73dvh, 45vw, 340px) 1fr; align-items: center }
-  .junco .atlas { grid-column: 1; grid-row: 1 / 5 }
+  .junco .atlas { grid-column: 1; grid-row: 1 / 6 }
 }
 .junco button[aria-pressed=true] { background: #ffb19a; box-shadow: inset 0 0 0 2px #bc4932 }
 @media (max-width: 660px), (max-height: 520px) {
   .junco { font-size: 14px; --gap: 9px }
   .junco .ticket { padding: 10px; border-radius: 16px }
-  .junco .ground { font-size: 11px }
-  .junco .drive { font-size: 11px; margin-top: 5px }
+  .junco .ground, .junco .speed { font-size: 11px }
   .junco small { font-size: 10px }
   .junco strong { font-size: 15px }
   .junco kbd { display: none }
+  .junco .found { top: 190px }
   .junco .tools { flex-direction: column-reverse; align-items: end; gap: 6px }
   .junco [data-act=map] { width: 96px; padding: 4px }
   .junco [data-act=interact] { padding: 9px; bottom: calc(80px + max(18px, env(safe-area-inset-bottom))) }
   .junco .vehicles button { padding: 6px }
 }
+@media (max-height: 520px) and (min-width: 560px) { .junco .found { top: auto; bottom: 12px } }
 @media (max-height: 480px) {
   .junco .tools { flex-direction: row; align-items: start }
   .junco .ticket { width: min(210px, 42vw) }

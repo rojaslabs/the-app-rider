@@ -52,6 +52,9 @@ it('captures taps once and clears pending propulsion on brake, blur and pause', 
     tap()
     paused = false
     expect(input.sample().throttle).toBe(0)
+    key('KeyQ', true)
+    expect(input.sample().bell).toBe(true)
+    expect(input.sample().bell).toBe(false)
     input.dispose()
   } finally {
     vi.unstubAllGlobals()

@@ -32,3 +32,20 @@ it('tracks elevated terrain, clears ridges and eases back after obstruction', ()
   rig.follow(.05, { ...pose, z: 30 }, terrain)
   expect(position.y).toBeGreaterThan(terrain.height(position) + 1)
 })
+
+it('glides over a kerb', () => {
+  const rig = createCamera()
+  const kerb: import('../core/contracts').Terrain = {
+    height: p => p.z < 0 ? .14 : 0, surface: () => 'street',
+    resolve: (_, position) => ({ position, blocked: false }),
+  }
+  const heights: number[] = [], pitches: number[] = []
+  for (let i = 0; i < 180; i++) {
+    rig.follow(1 / 60, { x: 0, z: 10 - 7 * i / 60, yaw: 0, speed: 7 }, kerb)
+    heights.push(rig.camera.position.y)
+    pitches.push(rig.camera.rotation.x)
+  }
+  const largest = (values: number[]) => Math.max(...values.slice(1).map((v, i) => Math.abs(v - values[i]!)))
+  expect(largest(heights.slice(60))).toBeLessThan(.015)
+  expect(largest(pitches.slice(60))).toBeLessThan(.006)
+})

@@ -8,10 +8,7 @@ const places = [
 ]
 afterEach(() => { vi.unstubAllGlobals() })
 
-it.each([
-  ['bike', 0, 'name', 2],
-  ['motorbike', 1, 'glasses', 1],
-] as const)('finishes once with %s across reloads', (vehicle, index, nodeId, score) => {
+it.each(['bike', 'motorbike'] as const)('finishes once with %s across reloads', vehicle => {
   const memory = new Map<string, string>()
   vi.stubGlobal('localStorage', { getItem: memory.get.bind(memory), setItem: memory.set.bind(memory) })
   const bus = new Bus()
@@ -43,21 +40,13 @@ it.each([
   expect(game.state.mission.phase).toBe('delivery')
   interact(24, -24)
   game = reload()
-  expect(game.state.completed).toEqual([])
   game.dispatch({ type: 'interact' })
-  game.dispatch({ type: 'choose', index: -1 })
-  game.dispatch({ type: 'choose', index })
-  game = reload()
-  expect(game.state.mission).toMatchObject({ phase: 'conversation', nodeId })
-  expect(game.state.affinity).toEqual({ ines: score })
-  game.dispatch({ type: 'choose', index: 0 })
-  game = reload()
   game.dispatch(accept)
   game.dispatch({ type: 'nextDay' })
   expect(game.state).toMatchObject({
-    day: 1, mission: { phase: 'idle' }, completed: ['rolls'], affinity: { ines: score },
+    day: 1, mission: { phase: 'idle' }, completed: ['rolls'],
   })
-  expect(changed).toHaveBeenCalledTimes(4)
+  expect(changed).toHaveBeenCalledTimes(2)
   expect(delivered).toHaveBeenCalledTimes(1)
 })
 
@@ -70,13 +59,24 @@ it('rejects corrupt, incompatible and unreachable snapshots', () => {
     ...[
       { pose: {} }, { day: 2 }, { vehicle: 'car' }, { completed: ['rolls', 'rolls'] },
       { mission: { phase: 'pickup', orderId: 'missing' } },
-      { mission: { phase: 'conversation', orderId: 'rolls', nodeId: 'constructor' } },
-      { affinity: { ines: 42 } },
+      { mission: { phase: 'conversation', orderId: 'missing', nodeId: 'bird' } },
     ].map(patch => JSON.stringify({ ...snapshot, state: { ...state, ...patch } })),
   ]) {
     vi.stubGlobal('localStorage', { getItem: () => raw })
     expect(storage.load()).toBeNull()
   }
+})
+
+it('keeps the progress of saves made when deliveries ended in a conversation', () => {
+  const base = { day: 1, vehicle: 'bike', pose: { x: 24, z: -24, yaw: 0, speed: 0 } }
+  const load = (state: object) => {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ version: 1, state: { ...base, ...state } }) })
+    return createStorage().load()?.state
+  }
+  const done = { ...base, mission: { phase: 'idle' }, completed: ['rolls'] }
+  expect(load({ mission: { phase: 'idle' }, completed: ['rolls'], affinity: { ines: 2 } })).toEqual(done)
+  expect(load({ mission: { phase: 'conversation', orderId: 'rolls', nodeId: 'name' }, completed: [], affinity: { ines: 2 } }))
+    .toEqual(done)
 })
 
 it('continues when browser storage is blocked', () => {

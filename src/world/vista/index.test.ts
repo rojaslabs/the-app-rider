@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Mesh, Scene, ShaderMaterial, Vector3 } from 'three'
+import { skyAt } from '../sky'
 import { createVista } from './index'
 
 describe('lake vista', () => {
@@ -8,22 +9,24 @@ describe('lake vista', () => {
     const { root } = createVista(scene)
     expect(scene.children).toHaveLength(0)
     const lake = root.children.find(child => child instanceof Mesh && child.geometry.type === 'PlaneGeometry')!
-    const edge = lake.localToWorld(new Vector3(0,-160,0))
+    const edge = lake.localToWorld(new Vector3(0,320,0).negate())
     expect(edge.y).toBeCloseTo(-.4)
     expect(edge.z).toBeCloseTo(-30)
   })
 
   it('shares absolute animation time and daylight without rebuilding meshes', () => {
-    const { root, update, setDaylight } = createVista(new Scene())
+    const { root, update, paint } = createVista(new Scene())
     const children = [...root.children]
     update(4)
     update(9)
-    setDaylight(1)
+    const dusk = skyAt(18.6, 'cloudy')
+    paint(dusk)
     expect(root.children).toEqual(children)
     for (const child of children) {
       const { uniforms } = (child as Mesh).material as ShaderMaterial
-      expect(uniforms.day!.value).toBe(1)
-      expect(uniforms.sun!.value).toEqual(new Vector3(-42,22,27).normalize())
+      expect(uniforms.sun!.value).toEqual(dusk.sun)
+      expect(uniforms.mist!.value).toEqual(dusk.mist)
+      expect(uniforms.cover!.value).toBe(dusk.cover)
       if (uniforms.clockTime) expect(uniforms.clockTime.value).toBe(9)
     }
   })

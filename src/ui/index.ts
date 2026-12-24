@@ -1,55 +1,82 @@
 import type { Bus } from '../core/bus'
-import type { Dialogue, GameState, HUD, Neighbor, Order, POI, Terrain } from '../core/contracts'
+import type { GameState, HUD, Order, POI, Point, Terrain } from '../core/contracts'
 import { chart, type Road } from './map'
 import { icon } from './icons'
 import { es } from './es'
-import { createMeter, terrainLabel } from './drive'
+import { skyTexts } from '../data/sky'
+import { ridingHelp } from '../data/riding'
+import { createSpeedometer, footHint, terrainLabel } from './drive'
 import './style.css'
 
 type Data = {
   terrain?: Terrain
   replay(): void
   orders: readonly Order[]
-  neighbors: readonly Neighbor[]
-  dialogues: readonly Dialogue[]
   places: readonly POI[]
   roads: readonly Road[]
+  waters?: readonly (readonly Point[])[]
+  almanac?: Almanac
+  journal?: { all: readonly (Point & { id: string, name: string })[], found: ReadonlySet<string> }
 }
-type Panel = 'phone' | 'menu' | 'map' | 'conversation' | null
+// Clock and weather, as the menu sees them.
+type Almanac = {
+  readonly now: { hour: number, weather: keyof typeof skyTexts.names }
+  readonly chosen: string | undefined
+  readonly still: boolean
+  setHour(hour?: number): void
+  setWeather(weather?: keyof typeof skyTexts.names): void
+}
+type Panel = 'phone' | 'menu' | 'map' | null
 
 function escapeText(text = '') {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
 
-export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { readonly paused: boolean } {
-  const map = chart(data.roads, data.places.map(place => place.position), data.terrain)
+export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { readonly paused: boolean, announce(name: string, note: string): void } {
+  const map = chart(data.roads, data.places.map(place => place.position), data.terrain, data.journal?.all, data.waters)
   const root = document.createElement('div')
   root.className = 'junco'
   root.innerHTML = `
     <div class="ticket">
-      <small>${icon('sun')} ${es.town} · ${es.day}</small>
+      <small class="sky"><span></span>${es.town} · <time></time></small>
       <strong role="status"></strong>
-      <div class="route"><span class="distance"></span><span class="ground"></span></div>
+      <div class="route"><span class="distance"></span><span class="ground"></span><span class="speed"></span><span class="hint"></span></div>
       <button data-act="phone" class="primary">${icon('phone')}${es.phone}<kbd>P</kbd></button>
-      <div class="drive"><b></b> ${es.speedUnit}<span></span><i></i></div>
     </div>
     <div class="tools">
       <button data-act="menu" aria-label="${es.menu}">${icon('menu')}</button>
       <button data-act="map" aria-label="${es.map}">${map.svg}</button>
     </div>
     <button data-act="interact" class="primary" hidden></button>
+    <div class="found" role="alert"></div>
     <dialog><button data-act="back" aria-label="${es.back}">${icon('close')}</button><section></section></dialog>`
   host.append(root)
   function find<T extends Element = HTMLElement>(selector: string) {
     return root.querySelector<T>(selector)!
   }
   const dialog = find<HTMLDialogElement>('dialog')
-  const meter = createMeter(find('.drive'))
+  const speedometer = createSpeedometer(find('.speed'))
   const section = find('section')
   const status = find('strong')
+  const mini = find('[data-act="map"] svg')
+  const clock = find('time'), skyIcon = find('.sky span'), found = find('.found')
+  let lastClock = '', hideFound = 0
+  let lastIcon: '' | 'cloudy' | 'rain' | 'moon' | 'sun' = ''
+  function sky() {
+    if (!data.almanac) return
+    const { hour, weather } = data.almanac.now
+    // Five-minute steps are easier to read than a running clock.
+    const minutes = Math.floor(hour * 12) * 5 % 1440
+    const text = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
+    if (text !== lastClock) clock.textContent = lastClock = text
+    const name = weather !== 'sunny' ? weather : hour < 6 || hour > 19.5 ? 'moon' : 'sun'
+    if (name !== lastIcon) skyIcon.innerHTML = icon(lastIcon = name)
+  }
   const distance = find('.distance')
   const ground = find('.ground')
   let lastGround = ''
+  const hint = find('.hint')
+  let lastHint = ''
   const interact = find<HTMLButtonElement>('[data-act="interact"]')
   const player = find('.player')
   const goal = find('.goal')
@@ -62,16 +89,13 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   let previousDistance = ''
 
   function show(next: Panel) {
-    if (!state || (state.mission.phase === 'conversation' && next !== 'conversation')) return
+    if (!state) return
     panel = next
     render(state)
   }
 
   function render(snapshot: GameState) {
-    const { mission, pose, vehicle, completed, affinity } = state = snapshot
-    const talking = mission.phase === 'conversation'
-    if (talking) panel = 'conversation'
-    else if (panel === 'conversation') panel = null
+    const { mission, pose, vehicle, completed } = state = snapshot
     const order = 'orderId' in mission ? data.orders.find(item => item.id === mission.orderId) : data.orders[0]
     const done = !!order && completed.includes(order.id)
     const pickup = mission.phase === 'pickup'
@@ -79,76 +103,88 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       ? data.places.find(place => place.id === (pickup ? order?.pickupId : order?.destinationId))
       : undefined
     const arrow = map.player(pose)
-    if (arrow !== previousArrow) player.setAttribute('transform', previousArrow = arrow)
+    if (arrow !== previousArrow) {
+      player.setAttribute('transform', previousArrow = arrow)
+      // The small map follows the rider; the big one shows the whole valley.
+      const [x, z] = map.at(pose), side = 92
+      const from = (at: number) => Math.max(0, Math.min(200 - side, at - side / 2)).toFixed(1)
+      mini.setAttribute('viewBox', `${from(x)} ${from(z)} ${side} ${side}`)
+    }
     const meters = target ? Math.hypot(pose.x - target.position.x, pose.z - target.position.z) : Infinity
     const near = !!target && meters <= target.radius
     const range = target ? `${Math.ceil(meters)} ${es.meters}` : ''
     if (range !== previousDistance) distance.textContent = previousDistance = range
     if (interact.hidden === near) interact.hidden = !near
 
-    const neighbor = data.neighbors.find(n => n.id === order?.neighborId)
-    const score = affinity[neighbor?.id ?? ''] ?? 0
-    const key = [mission.phase, order?.id, talking && mission.nodeId, done, vehicle, score, panel, muted].join('|')
+    const sights = data.journal?.found.size ?? 0
+    const key = [mission.phase, order?.id, done, vehicle, panel, muted, sights, data.almanac?.still && data.almanac.now.hour, data.almanac?.chosen].join('|')
     if (signature === key) return
     signature = key
     goal.setAttribute('visibility', target ? 'visible' : 'hidden')
     if (target) goal.setAttribute('transform', map.marker(target.position))
     const verb = pickup ? es.pickup : es.delivery
-    const friend = escapeText(neighbor?.name)
-    const summary = `${es.affinity} · ${friend} ♥ ${score}`
-    status.textContent = target ? `${verb} · ${target.name}` : done || talking ? es.done : es.available
-    if (done) status.innerHTML = `${icon('check')} ${es.done}<small>${summary}</small>`
+    for (const pin of root.querySelectorAll<SVGElement>('[data-sight]')) pin.classList.toggle('known', !!data.journal?.found.has(pin.dataset.sight!))
+    status.textContent = target ? `${verb} · ${target.name}` : done ? es.done : es.available
+    if (done) status.innerHTML = `${icon('check')} ${es.done}`
     interact.innerHTML = `${icon('box')}${verb}<kbd>E</kbd>`
     if (!panel) {
       if (dialog.open) dialog.close()
       return
     }
     const focus = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.act : undefined
-    back.hidden = talking
     const button = (act: string, label: string) => `<button data-act="${act}">${label}</button>`
     let title = ''
     let body = ''
+    const chip = (act: string, label: string, pressed: boolean) => `<button data-act="${act}" aria-pressed="${pressed}">${label}</button>`
+    const skyMenu = () => {
+      const { almanac } = data
+      if (!almanac) return ''
+      return `<small>${skyTexts.hour}</small><div class="chips">${chip('hour:', skyTexts.auto, !almanac.still)}${skyTexts.hours
+        .map(([label, hour]) => chip('hour:' + hour, label, almanac.still && almanac.now.hour === hour)).join('')}</div>
+        <small>${skyTexts.weather}</small><div class="chips">${chip('sky:', skyTexts.auto, !almanac.chosen)}${skyTexts.weathers
+        .map(([label, id]) => chip('sky:' + id, label, almanac.chosen === id)).join('')}</div>`
+    }
     const access = vehicle === 'bike' ? es.bikeRange : es.motorRange
     if (panel === 'menu') {
       title = es.menu
-      body = `<small>${es[vehicle]}</small><p>${vehicle === 'bike' ? es.bikeHelp : es.motorHelp} ${es.driveHelp}</p>
-        <p>${es.controls}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
+      body = `${skyMenu()}<small>${es[vehicle]}</small><p>${vehicle === 'bike' ? es.bikeHelp : es.motorHelp} ${es.driveHelp}</p>
+        <p>${es.controls} ${ridingHelp[vehicle]}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
     } else if (panel === 'map') {
       title = es.town
-      body = `<div class="atlas">${find('[data-act="map"]').innerHTML}</div>
+      body = `<div class="atlas">${find('[data-act="map"]').innerHTML.replace(/viewBox="[^"]*"/, 'viewBox="0 0 200 200"')}</div>
         <small>▲ ${es.you} ${target ? '<span class="dot">●</span>' + es.goal + ' · ' + escapeText(target.name) : ''}</small>
-        <small class="legend"><i></i>${es.street}<i></i>${es.shortcut}</small><small>${access}</small>`
+        <small class="legend"><i></i>${es.street}<i></i>${es.shortcut}</small>${data.journal ? `<small class="sights">${icon('star')}${skyTexts.places} ${sights}/${data.journal.all.length}</small>` : ''}<small>${access}</small>`
     } else if (panel === 'phone' && order) {
       title = done ? es.done : escapeText(order.title)
       const place = (id: string) => escapeText(data.places.find(p => p.id === id)?.name)
       const option = (id: 'bike' | 'motorbike') =>
         `<button data-act="${id}" aria-pressed="${vehicle === id}">${icon(id)}${es[id]}</button>`
-      body = done ? `<p>${es.thanks}</p><small>${summary}</small>${button('replay', es.replay)}` :
-        `<small>${es.for} ${friend}</small>
-        <p>${place(order.pickupId)} → ${place(order.destinationId)}</p>
+      body = done ? `<p>${es.thanks}</p>${button('replay', es.replay)}` :
+        `<p>${place(order.pickupId)} → ${place(order.destinationId)}</p>
         ${mission.phase === 'idle' ? `<small>${es.select}</small>
           <div class="vehicles">${option('bike')}${option('motorbike')}</div>
           <small>${access}</small>
           ${button('accept', es.accept)}` : `<small>${es.active}</small>${button('back', es.resume)}`}`
-    } else if (talking) {
-      const node = data.dialogues.find(d => d.id === order?.dialogueId)?.nodes[mission.nodeId]
-      title = friend
-      body = `<small>${es.affinity} ♥ ${score}</small><p>${escapeText(node?.text)}</p>
-        ${node?.choices.map((choice, i) => button(String(i), escapeText(choice.label))).join('') ?? ''}`
     }
     section.innerHTML = `<h2>${title}</h2>${body}`
     dialog.setAttribute('aria-label', title)
     const opening = !dialog.open
     if (opening) dialog.showModal()
     const buttons = Array.from(section.querySelectorAll('button'))
-    const selected = !opening && !talking ? buttons.find(b => b.dataset.act === focus) : undefined
+    const selected = !opening ? buttons.find(b => b.dataset.act === focus) : undefined
     ;(selected ?? buttons[0] ?? back).focus()
   }
 
   root.onclick = event => {
     const act = (event.target as Element).closest('button')?.dataset.act
     if (!act || !state) return
-    if (act === 'phone' || act === 'menu' || act === 'map') show(act)
+    if (act.startsWith('hour:')) {
+      data.almanac?.setHour(act.length > 5 ? Number(act.slice(5)) : undefined)
+      render(state)
+    } else if (act.startsWith('sky:')) {
+      data.almanac?.setWeather(skyTexts.weathers.find(([, id]) => id === act.slice(4))?.[1])
+      render(state)
+    } else if (act === 'phone' || act === 'menu' || act === 'map') show(act)
     else if (act === 'back') show(null)
     else if (act === 'replay' && state.completed.length) data.replay()
     else if (act === 'mute') {
@@ -160,7 +196,6 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       show(null)
       bus.emit('action', { type: 'accept', orderId: data.orders[0].id })
     } else if (act === 'interact') bus.emit('action', { type: 'interact' })
-    else if (/^\d+$/.test(act)) bus.emit('action', { type: 'choose', index: Number(act) })
   }
   dialog.oncancel = event => {
     event.preventDefault()
@@ -182,7 +217,6 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   }
   window.addEventListener('keydown', keydown)
   let held = 0
-  let hasPad = false
   let gamepadsAllowed = !!navigator.getGamepads
   function poll() {
     if (!gamepadsAllowed) return
@@ -194,7 +228,6 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       gamepadsAllowed = false
       return
     }
-    hasPad = !!pad
     let pressed = 0
     if (pad) for (let i = 0; i < 16; i++) {
       if (!pad.buttons[i]?.pressed) continue
@@ -212,17 +245,27 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   const off = bus.on('changed', render)
   return {
     get paused() { return panel !== null },
+    announce(name, note) {
+      found.innerHTML = `${icon('star')}<span><small>${skyTexts.found} · ${data.journal?.found.size}/${data.journal?.all.length}</small><b>${escapeText(name)}</b>${escapeText(note)}</span>`
+      found.classList.add('shown')
+      clearTimeout(hideFound)
+      hideFound = window.setTimeout(() => found.classList.remove('shown'), 5200)
+    },
     render(snapshot, feedback) {
       render(snapshot)
+      sky()
       poll()
       if (!panel) {
-        meter(snapshot.vehicle, snapshot.pose.speed, feedback, hasPad)
+        speedometer(snapshot.pose.speed)
+        const action = snapshot.vehicle === 'bike' ? '' : footHint(snapshot.pose.speed, feedback)
+        if (action !== lastHint) hint.textContent = lastHint = action
         const terrain = terrainLabel(feedback)
         if (terrain !== lastGround) ground.textContent = lastGround = terrain
       }
     },
     dispose() {
       off()
+      clearTimeout(hideFound)
       window.removeEventListener('keydown', keydown)
       root.remove()
     },

@@ -1,4 +1,4 @@
-import type { DriveFeedback, Vehicle } from '../core/contracts'
+import type { DriveFeedback } from '../core/contracts'
 import { es } from './es'
 
 export function terrainLabel(feedback?: DriveFeedback) {
@@ -8,35 +8,15 @@ export function terrainLabel(feedback?: DriveFeedback) {
   return `${ground} ${grade > 0 ? es.climb : es.descent} ${Math.round(Math.abs(grade) * 100)}%`.trim()
 }
 
-export function driveLabel(vehicle: Vehicle, speed: number, feedback?: DriveFeedback) {
-  if (feedback?.braking) return es.braking
-  if (feedback?.effort) return vehicle === 'bike' ? es.stroke : es.power
-  if (Math.abs(speed) >= .1) return es.coast
-  return vehicle === 'bike' ? es.pedal : es.accelerate
+export function footHint(speed: number, feedback?: DriveFeedback) {
+  if (feedback?.foot) return feedback.foot === 'near' ? es.getOn : es.sprint
+  return Math.abs(speed) < .1 ? es.getOff : ''
 }
 
-export function createMeter(element: HTMLElement) {
-  const speed = element.querySelector('b')!
-  const label = element.querySelector('span')!
-  const bar = element.querySelector('i')!
-  let lastSpeed = -1
-  let lastLabel = ''
-  let lastLevel = -1
-  return (vehicle: Vehicle, velocity: number, feedback: DriveFeedback | undefined, pad: boolean) => {
+export function createSpeedometer(element: HTMLElement) {
+  let last = -1
+  return (velocity: number) => {
     const kmh = Math.round(Math.abs(velocity) * 3.6)
-    if (kmh !== lastSpeed) speed.textContent = String(lastSpeed = kmh)
-    let text = driveLabel(vehicle, velocity, feedback)
-    if (text === es.pedal || text === es.accelerate) {
-      text = (pad ? es.pad : navigator.maxTouchPoints ? es.touch : es.keyboard) + ' · ' + text
-    }
-    if (text !== lastLabel) {
-      label.textContent = lastLabel = text
-      element.classList.toggle('braking', !!feedback?.braking)
-    }
-    const level = feedback?.braking ? 10 : Math.round((feedback?.effort ?? 0) * 10)
-    if (level !== lastLevel) {
-      lastLevel = level
-      bar.style.transform = `scaleX(${level / 10})`
-    }
+    if (kmh !== last) element.textContent = `${last = kmh} ${es.speedUnit}`
   }
 }

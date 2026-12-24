@@ -1,11 +1,13 @@
 # App Rider
 
-Repartes pedidos en un pueblo idílico junto al lago. El ritmo es cálido, sin reloj de cuenta atrás ni castigos. Un choque solo frena.
+Repartes pedidos en un pueblo idílico junto al lago. El ritmo es cálido, sin reloj de cuenta atrás ni castigos. Un choque solo frena, y los bordes se avisan con un derrape en vez de una parada en seco.
 
 Cada mañana eliges un pedido en el teléfono, recoges el paquete y trazas tu recorrido entre centro, barrio residencial, orilla y bosque. La bici es lenta y silenciosa y permite atajos por senderos y praderas. El terreno cambia el agarre y la resistencia al avance. Las cuestas moderan la subida y permiten rodar por inercia en bajada. La moto tiene más capacidad y velocidad y solo circula por calles.
 
-Cada entrega abre una conversación ramificada que cambia la relación con uno de cinco vecinos. Hay tres días de tres entregas. La luz pasa de mañana a atardecer según el progreso. Tras la tercera conversación cierras el día. El progreso se guarda automáticamente en el dispositivo.
+Una circunvalación con puente sobre el lago rodea la villa. Tres avenidas, cinco senderos y tres entradas cortas (café, granja y molino) la conectan con el centro y con once lugares para descubrir. Visitarlos es optativo y solo deja una marca en el mapa. El suroeste es montañoso: la carretera trepa en cornisa entre farallones y la bajada hacia el sur es el premio. Todo elemento debe tener sentido en su lugar: el agua nace en la roca y termina en el lago, los letreros apuntan a lo que nombran y cada edificio visitable tiene un camino hasta su puerta. El tráfico de la circunvalación siempre cede ante el repartidor.
+
+Hay tres días de tres entregas. La hora avanza sola, unos 14 minutos por día, y el clima alterna sol, nubes y lluvia. Ambos son ambientales y no cambian la conducción. Tras la tercera entrega cierras el día. El progreso se guarda automáticamente en el dispositivo.
 
 El objetivo es un mundo low poly original hecho a mano, física propia, teclado, mando y controles táctiles. Metas de rendimiento de 60 fps en gráfica integrada y carga inferior a 15 MB. Quedan fuera backend, cuentas, compras, combate, multijugador y generación procedural.
 
-La fase 1 abarca el primer pedido de la mañana en Villa Junco. La ruta va de Panadería Miga al embarcadero. La bici puede cruzar el sendero y la moto debe seguir la calle. Inés habla de su dibujo de una garza. La elección modifica la afinidad y la respuesta que guarda el juego. Al terminar se puede repetir el pedido desde el teléfono. Los demás pedidos, días y vecinos quedan para la fase 2.
+La fase 1 abarca el primer pedido de la mañana en Villa Junco. La ruta va de Panadería Miga al embarcadero. La bici puede cruzar el sendero y la moto debe seguir la calle. Al terminar se puede repetir el pedido desde el teléfono. Los demás pedidos y días quedan para la fase 2.

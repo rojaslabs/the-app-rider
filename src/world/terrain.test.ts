@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 import { terrain, roads } from './terrain'
 import { places } from './places'
+import { nearWater } from './pools'
+import { height } from './relief'
 
 it.each(['bike', 'motorbike'] as const)('runs the entire loop and visits both places by %s', vehicle => {
   let from = { x: 0, z: 24 }
@@ -43,13 +45,20 @@ it('climbs over the bakery ridge and descends to the shore', () => {
   const y = (z: number) => terrain.height({ x: 0, z })
   expect(y(13)).toBeGreaterThan(y(24) + 1)
   expect(y(13)).toBeGreaterThan(y(-24) + 3)
-  let maxGrade = 0
-  for (let x = -28; x < 72; x++) for (let z = -29; z < 65; z++) {
-    const h = terrain.height({ x, z })
-    maxGrade = Math.max(maxGrade, Math.hypot(
-      terrain.height({ x: x + 1, z }) - h, terrain.height({ x, z: z + 1 }) - h))
+  const steepest = (west: number, east: number, south: number) => {
+    let maxGrade = 0
+    for (let x = west; x < east; x++) for (let z = -29; z < south; z++) {
+      // The brook on the western edge runs in its own small ravine.
+      if (nearWater({ x, z }, 9)) continue
+      const h = height({ x, z })
+      maxGrade = Math.max(maxGrade, Math.hypot(
+        height({ x: x + 1, z }) - h, height({ x, z: z + 1 }) - h))
+    }
+    return maxGrade
   }
-  expect(maxGrade).toBeLessThan(.225)
+  expect(steepest(-14, 47, 38)).toBeLessThan(.225)
+  // The avenues leaving town cut deeper banks into the hills.
+  expect(steepest(-28, 72, 65)).toBeLessThan(.42)
 })
 
 it('slides along a fence without crossing it', () => {
@@ -64,4 +73,20 @@ it('keeps the northern road dry and slopes below the lake beyond it', () => {
     expect(terrain.height({ x, z: -29 })).toBeGreaterThan(-.4)
     expect(terrain.height({ x, z: -34 })).toBeLessThan(-.4)
   }
+})
+
+it('sees walls, railings and the shore ahead, but not what a rider can dodge', () => {
+  const ahead = terrain.ahead!
+  const shore = ahead({ x: 14, z: -24 }, 0, 0, 8, 'bike')!
+  expect(shore.distance).toBeGreaterThan(4)
+  expect(shore.distance).toBeLessThan(4.7)
+  expect(Math.abs(shore.turn)).toBeGreaterThan(1.2)
+  // Almost parallel to the water, a small turn is enough.
+  expect(Math.abs(ahead({ x: 14, z: -28 }, 1.4, 0, 8, 'bike')!.turn)).toBeLessThan(.3)
+  // Curving away in time clears it.
+  expect(ahead({ x: 14, z: -20 }, 0, .4, 8, 'bike')).toBeUndefined()
+  // Down the middle of a street there is nothing to avoid; a scooter also minds its kerbs.
+  expect(ahead({ x: 0, z: 30 }, 0, 0, 8, 'bike')).toBeUndefined()
+  expect(ahead({ x: 0, z: 30 }, 0, 0, 8, 'motorbike')).toBeUndefined()
+  expect(ahead({ x: 0, z: 10 }, Math.PI / 2, 0, 8, 'motorbike')!.distance).toBeCloseTo(4.55, 1)
 })

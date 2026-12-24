@@ -15,15 +15,18 @@ function ride(grade: number, speed: number, surface: Surface = 'street') {
   return { driver, terrain, step }
 }
 
-it('places both tyres on the grade and banks with the cross slope', () => {
+it('places both tyres on the grade and leans only a little with the cross slope', () => {
   const { driver, terrain, step } = ride(.2, 0, 'offroad')
   step()
   expect(driver.feedback?.surface).toBe('offroad')
   expect(driver.feedback?.grade).toBeCloseTo(.2)
-  for (const point of [new Vector3(0,0,.59), new Vector3(0,0,-.59), new Vector3(.4,0,0)]) {
+  for (const point of [new Vector3(0,0,.59), new Vector3(0,0,-.59)]) {
     driver.model.localToWorld(point)
     expect(point.y).toBeCloseTo(terrain.height(point), 5)
   }
+  const slope = Math.atan(.12)
+  expect(Math.abs(driver.model.rotation.z)).toBeGreaterThan(slope * .15)
+  expect(Math.abs(driver.model.rotation.z)).toBeLessThan(slope * .5)
 })
 
 it('gains speed downhill, brakes to a stop and holds without rolling back', () => {

@@ -3,15 +3,35 @@ import { createAudio } from './audio'
 import { createCamera } from './camera'
 import { Bus } from './core/bus'
 import type { GameState } from './core/contracts'
-import { dialogues, neighbors, orders } from './data'
+import { orders } from './data'
 import { es } from './data/es'
 import { createGameplay, createStorage } from './gameplay'
 import { createInput } from './input'
+import { rumble } from './input/rumble'
 import { createHUD } from './ui'
 import { createDriver } from './vehicles'
 import { createWaypoint, destination } from './waypoint'
 import { createWorld, roads } from './world'
+import { beds } from './world/pools'
+import { sweepView } from './world/blockers'
+import { FoliageMaterial, GrassMaterial, StreetMaterial } from './world/materials'
+import { createPigeons } from './world/pigeons'
+import { createProps } from './world/props'
+import { createWake } from './world/wake'
+import { lakeGulls } from './world/gulls'
 import { createVista } from './world/vista'
+import { reflected } from './world/vista/mirror'
+import { createAttractions } from './world/attractions'
+import { climate } from './world/climate'
+import { createLighting } from './world/lighting'
+import { lanterns } from './world/outskirts'
+import { createRainfall } from './world/rainfall'
+import { createAlmanac, skyAt } from './world/sky'
+import { createTraffic } from './world/traffic'
+import { createSplash } from './world/splash'
+import { createWaterfalls } from './world/waterfalls'
+import { discoveries } from './data/discoveries'
+import { createDiscoveries } from './gameplay/discoveries'
 import { parkingPose } from './parking'
 import { riderSightline } from './sightline'
 import './style.css'
@@ -19,37 +39,86 @@ import './style.css'
 const canvas = document.querySelector('canvas')!
 document.title = es.title
 canvas.setAttribute('aria-label', es.scene)
-const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+// Without a graphics card every pixel is worked out on the CPU: ask before choosing the quality.
+function softwareOnly() {
+  const gl = document.createElement('canvas').getContext('webgl2')
+  const info = gl?.getExtension('WEBGL_debug_renderer_info')
+  const name: unknown = info && gl?.getParameter(info.UNMASKED_RENDERER_WEBGL)
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  return typeof name === 'string' && /swiftshader|llvmpipe|software/i.test(name)
+}
+const software = softwareOnly()
+const renderer = new T.WebGLRenderer({ canvas, antialias: !software })
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
 const scene = new T.Scene()
 const world = createWorld(scene)
-const vista = createVista(scene)
-renderer.localClippingEnabled = true
+const fine = new Set(['tuft', 'bud', 'litter', 'leaf'])
+// Shadow texels cost the same as the ones on screen, and every blade of grass counts.
+if (software) {
+  renderer.shadowMap.autoUpdate = false
+  world.root.traverse(node => {
+    if (node instanceof T.DirectionalLight) node.shadow.mapSize.set(1024, 1024)
+    if (node instanceof T.InstancedMesh && node.name !== 'leaf' && fine.has(node.name)) node.visible = false
+  })
+}
+const streets = new Set<StreetMaterial>()
+world.root.traverse(node => {
+  if (node instanceof T.Mesh && node.material instanceof StreetMaterial) streets.add(node.material)
+})
+const meadow: GrassMaterial[] = []
+const foliage: FoliageMaterial[] = []
+world.root.traverse(node => {
+  if (node instanceof T.Mesh && node.material instanceof GrassMaterial) meadow.push(node.material)
+  if (node instanceof T.Mesh && node.material instanceof FoliageMaterial) foliage.push(node.material)
+})
+const wake = createWake(world.root, world)
+const pigeons = createPigeons(world)
+const props = createProps(world)
+const vista = createVista(scene, { mirror: !software })
 const clearSight = riderSightline(world.root)
 const marker = createWaypoint(world)
-scene.add(world.root, vista.root, marker.root)
+const gulls = lakeGulls()
+const attractions = createAttractions()
+const waterfalls = createWaterfalls()
+const splash = createSplash()
+const traffic = createTraffic(software ? 2 : 6)
+const rainfall = createRainfall(software ? 500 : 2600)
+const lighting = createLighting(lanterns, attractions.fire)
+if (!software) scene.add(lighting.root)
+const almanac = createAlmanac()
+scene.add(attractions.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, wake.root, props.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
+// The lake mirrors the north shore, the bridge and whatever moves near them.
+const northern = new T.Box3()
+reflected(world.root, node => node instanceof T.Light || (node instanceof T.Mesh && !fine.has(node.name)
+  && !node.name.startsWith('road-') && northern.setFromObject(node).min.z < -12))
+for (const { root } of [attractions, traffic]) reflected(root)
 const rig = createCamera()
+const view = { ...world, resolve: sweepView }
 const bus = new Bus()
 const storage = createStorage()
 const game = createGameplay(bus, world.places, storage)
 const audio = createAudio(bus)
+const journal = createDiscoveries(discoveries)
 const hud = createHUD(document.querySelector('#hud')!, bus, {
-  orders, neighbors, dialogues, places: world.places, roads, terrain: world,
+  orders, places: world.places, roads, waters: beds.map(bed => bed.line), terrain: world, almanac, journal,
   replay() {
     const fresh = createGameplay(new Bus(), world.places, { load: () => null, save() {} })
     storage.save({ version: 1, state: fresh.state })
     location.reload()
   },
 })
-const input = createInput(document.querySelector('#controls')!)
+const controlsHost = document.querySelector<HTMLElement>('#controls')!
+const input = createInput(controlsHost)
 let vehicle = game.state.vehicle
 game.updatePose(parkingPose(world, vehicle, game.state.pose))
 function mountVehicle(state: GameState) {
+  controlsHost.dataset.vehicle = state.vehicle
   const mounted = createDriver(state.vehicle, state.pose, bus)
-  // Align the wheels even if the phone or a saved conversation pauses the first frame.
+  // Align the wheels even if the phone pauses the first frame.
   mounted.step(0, { throttle: 0, steer: 0, brake: false }, world)
   scene.add(mounted.model)
+  reflected(mounted.model)
   return mounted
 }
 let driver = mountVehicle(game.state)
@@ -67,9 +136,6 @@ function sync(state: GameState) {
     driver = mountVehicle(state)
   }
   marker.target(destination(state.mission, orders, world.places))
-  const daylight = state.completed.length / 3
-  world.setDaylight(daylight)
-  vista.setDaylight(daylight)
 }
 bus.on('action', action => {
   if (action.type === 'vehicle' && action.vehicle !== vehicle && game.state.mission.phase === 'idle') {
@@ -77,6 +143,12 @@ bus.on('action', action => {
   }
   game.dispatch(action)
   if (!hud.paused) canvas.focus({ preventScroll: true })
+})
+bus.on('collision', at => {
+  const trunk = wake.knock(at)
+  if (!trunk) return
+  audio.cue('rustle', 7)
+  for (const leaves of foliage) leaves.shake.set(trunk.x, trunk.z, 1)
 })
 bus.on('changed', sync)
 sync(game.state)
@@ -92,34 +164,117 @@ window.addEventListener('pointerdown', unlock)
 function resize() {
   rig.camera.aspect = innerWidth / innerHeight
   rig.camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
+  renderer.setPixelRatio(Math.min(devicePixelRatio, software ? 1 : 1.5))
   renderer.setSize(innerWidth, innerHeight)
 }
 window.addEventListener('resize', resize)
 resize()
 
+const velocity = new T.Vector3(), trodden = driver.focus.clone()
+let stride = 0, nextWade = 0
+let frame = 0
 let previous = performance.now()
-renderer.setAnimationLoop(now => {
+function tick(now: number) {
   const dt = Math.min(.05, Math.max(0, (now - previous) / 1000))
   previous = now
-  if (!hud.paused && game.state.mission.phase !== 'conversation') {
+  let bell = false
+  if (!hud.paused) {
     const controls = input.sample()
     // Return focus to the road when driving after a phone or map click.
     if ((controls.throttle || controls.steer) && document.activeElement !== canvas) {
       canvas.focus({ preventScroll: true })
     }
     game.updatePose(driver.step(dt, controls, world))
+    bell = !!controls.bell && vehicle === 'bike'
   }
   const feedback = hud.paused ? undefined : driver.feedback
   hud.render(game.state, feedback)
   const { pose } = game.state
-  audio.update(hud.paused ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, feedback)
-  rig.follow(dt, pose, world)
-  clearSight(rig.camera, driver.model.position)
+  // Vehicle sounds stop while walking.
+  const silent = hud.paused || driver.onFoot
+  audio.update(silent ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, silent ? undefined : feedback)
+  if (bell) audio.cue('bell')
+  if (!hud.paused) {
+    const { position, rotation } = driver.model
+    const { skid = 0, bump = 0, surface = 'street' } = feedback ?? {}
+    const speed = silent ? 0 : pose.speed
+    const { focus, onFoot } = driver
+    if (dt) stride += (Math.hypot(focus.x - trodden.x, focus.z - trodden.z) / dt - stride) * Math.min(1, dt * 12)
+    trodden.copy(focus)
+    const water = splash.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed: onFoot ? Math.min(5, stride) : pose.speed, wet: almanac.now.wet, onFoot, shower: waterfalls.under(focus) })
+    waterfalls.wader.set(focus.x, focus.z, water.inside ? .35 + .65 * water.wading : 0, 0)
+    if (water.entered) {
+      audio.cue('splash', water.entered)
+      rumble(water.entered * .5, 120)
+    } else if (water.wading > .1 && now > nextWade) {
+      audio.cue('wade', water.wading)
+      nextWade = now + 210 - 90 * water.wading
+    }
+    const kicked = wake.update(dt, { x: position.x, z: position.z, yaw: -rotation.y, speed, surface, skid, bump, wet: almanac.now.wet, soaked: water.soaked, afloat: water.inside })
+    if (kicked) audio.cue('rustle', kicked)
+    const struck = props.update(dt, { x: position.x, z: position.z, yaw: -rotation.y, speed })
+    if (struck) {
+      audio.cue('clatter', struck)
+      rumble(struck * .6, 70)
+    }
+    for (const leaves of foliage) {
+      leaves.rider.set(driver.focus.x, driver.focus.z, Math.min(1, Math.abs(pose.speed) / 5), driver.focus.y)
+      leaves.shake.z *= Math.exp(-2.4 * dt)
+    }
+    if (pigeons.update(dt, now / 1000, driver.focus, pose.speed, bell)) audio.cue('flutter')
+    if (bump || skid) rumble(Math.max(bump, skid * .35), bump ? 90 : 40)
+    for (const grass of meadow) grass.rider.set(driver.focus.x, driver.focus.z, 1)
+  }
+  // Time, weather and everything that moves on its own stop with the menu open.
+  if (!hud.paused) almanac.update(dt)
+  const { now: { hour, front, wet } } = almanac
+  const sky = skyAt(hour, front)
+  climate.seconds.value = now / 1000
+  world.setSky(sky, driver.focus, wet)
+  vista.paint(sky)
+  waterfalls.update(now / 1000, 1 - .75 * sky.night)
+  // Falling water sounds much like a heavy shower.
+  audio.ambience(hud.paused ? 0 : Math.max(sky.rain, .9 * waterfalls.near(driver.focus) ** 2), sky.night)
+  if (!hud.paused) {
+    if (traffic.update(dt, driver.focus, sky.night)) audio.cue('honk')
+    attractions.update(now / 1000, dt, sky.night)
+    if (!software) lighting.update(dt, now / 1000, sky.night, pose, driver.model.position.y)
+    const place = journal.visit(driver.focus)
+    if (place) {
+      hud.announce(place.name, place.note)
+      audio.cue('found')
+    }
+  }
+  rig.follow(dt, pose, view, driver.onFoot)
+  velocity.set(Math.sin(pose.yaw) * pose.speed, 0, -Math.cos(pose.yaw) * pose.speed)
+  rainfall.update(rig.camera, velocity)
+  clearSight(rig.camera, driver.focus, dt)
   marker.face(rig.camera, now / 1000)
+  gulls.fly(now / 1000)
   vista.update(now / 1000)
+  for (const material of streets) {
+    const { position, rotation } = driver.model
+    material.axle.set(position.x, position.z, Math.sin(rotation.y), Math.cos(rotation.y))
+    material.pedestrian.set(driver.focus.x, driver.focus.z, driver.onFoot ? 1 : 0)
+  }
+  if (software && frame++ % 6 === 0) renderer.shadowMap.needsUpdate = true
   renderer.render(scene, rig.camera)
   if (import.meta.env.DEV) {
     canvas.dataset.pose = JSON.stringify(pose)
   }
+}
+
+// Shaders build in parallel, with the panel already on screen, before anything has to wait for them.
+hud.render(game.state)
+{
+  const { pose } = game.state, { now: { hour, front, wet } } = almanac, sky = skyAt(hour, front)
+  world.setSky(sky, driver.focus, wet)
+  vista.paint(sky)
+  rig.follow(0, pose, view, driver.onFoot)
+  renderer.setClearColor('#a9cbd6')
+  renderer.clear()
+}
+void renderer.compileAsync(scene, rig.camera).catch(() => { /* The first frame builds whatever is missing. */ }).then(() => {
+  previous = performance.now()
+  renderer.setAnimationLoop(tick)
 })

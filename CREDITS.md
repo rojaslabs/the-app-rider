@@ -6,16 +6,29 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 
 | Recurso | Fuente |
 | --- | --- |
-| Villa Junco, casas, árboles, muelle, colinas, texturas de pasto y grava | `src/world/` |
-| Perfiles de montañas, nieve, bosque lejano, nubes, lago y reflejos animados | `src/world/vista/` |
-| Repartidor, bicicleta, moto y animación | `src/vehicles/model.ts` |
+| Araucarias, álamos, abetos, lupinos, hojas de otoño y techumbres de Villa Junco | `src/world/landscape.ts`, `src/world/palette.ts`, `src/world/village.ts` |
+| Texturas de árboles y áridos de la versión anterior, fuera del juego compilado | `src/world/textures/` |
+| Letreros esmaltados, materiales de fachadas y gaviotas animadas | `src/data/shops.ts`, `src/world/shops.ts`, `src/world/materials.ts`, `src/world/gulls.ts` |
+| Villa Junco, fachadas, veredas, postes, faroles, autos, árboles, muelle, colinas, texturas de pasto y grava | `src/world/` |
+| Perfiles de montañas, nieve, bosque lejano, nubes, lago y reflejos animados. La técnica de reflejo plano, ondas cruzadas y Fresnel sigue el ejemplo [webgpu_ocean](https://threejs.org/examples/#webgpu_ocean) de three.js (MIT), con código propio | `src/world/vista/` |
+| Modelo articulado de baja poligonización, mochila, bicicleta, moto y pedaleo | `src/vehicles/model.ts`, `src/vehicles/rider.ts`, `src/vehicles/foot.ts` |
+| Circunvalación, puente colgante, señalética, faro, granja, molino, camping, café, arco, cultivos y bosques | `src/world/roads.ts`, `src/world/roadmesh.ts`, `src/world/bridge.ts`, `src/world/outskirts.ts`, `src/world/signs.ts`, `src/data/signs.ts` |
+| Farallones, pretil, cascadas, arroyos, alcantarillas, puente de piedra y salpicaduras | `src/world/landform.ts`, `src/world/cliffs.ts`, `src/world/parapet.ts`, `src/world/waterfalls.ts`, `src/world/water.ts`, `src/world/waterworks.ts`, `src/world/splash.ts` |
+| Cielo, hora, clima, lluvia, luces nocturnas, tráfico, globos, turbinas y fogata | `src/world/sky.ts`, `src/world/climate.ts`, `src/world/rainfall.ts`, `src/world/lighting.ts`, `src/world/traffic.ts`, `src/world/attractions.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
-| Brisa, motor, cadena, rodadura y señales de entrega y choque sintetizados con Web Audio | `src/audio/index.ts`, `src/audio/mix.ts` |
-| Inés, pedido, diálogo, nombres y textos | `src/data/`, `src/world/places.ts`, `src/ui/es.ts`, `src/input/data.ts` |
+| Brisa, motor, cadena, rodadura, lluvia, grillos, timbre, bocina y señales de entrega y choque sintetizados con Web Audio | `src/audio/index.ts`, `src/audio/mix.ts` |
+| Pedido, nombres y textos | `src/data/`, `src/world/places.ts`, `src/ui/es.ts`, `src/input/data.ts` |
 
-El prototipo usa fuentes del sistema. No se han incorporado archivos de terceros de modelos, texturas, fuentes ni grabaciones.
+El prototipo usa fuentes del sistema. Salvo lo indicado abajo, no se han incorporado archivos de terceros.
+
+## Recursos de terceros
+
+| Recurso | Archivo | Fuente y licencia |
+| --- | --- | --- |
+| Personaje anterior de MPFB 2.0.18 (MakeHuman), conservado fuera del juego compilado | `src/vehicles/courier.glb` | [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Movimiento de reposo, caminata y carrera extraído del personaje CC0 de Quaternius | `src/vehicles/gait.ts` | [Poly Pizza](https://poly.pizza/m/gKLBoRsyKe), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 ## Motor de renderizado
 
-[Three.js](https://github.com/mrdoob/three.js), incluidas las geometrías primitivas y RoundedBoxGeometry, bajo [licencia MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE). Copia local en `node_modules/three/LICENSE`.
+[Three.js](https://github.com/mrdoob/three.js), incluidas las geometrías primitivas, RoundedBoxGeometry y BufferGeometryUtils, bajo [licencia MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE). Copia local en `node_modules/three/LICENSE`.

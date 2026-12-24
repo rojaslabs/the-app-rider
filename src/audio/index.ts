@@ -2,6 +2,8 @@ import type { Bus } from '../core/bus'
 import type { AudioPort, DriveFeedback, GameState } from '../core/contracts'
 import { driveMix } from './mix'
 
+export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade'
+
 function synth(context: AudioContext) {
   const master = context.createGain()
   master.connect(context.destination)
@@ -34,6 +36,55 @@ function synth(context: AudioContext) {
   const wheel = context.createGain()
   wheel.gain.value = 0
   breeze.connect(chain).connect(wheel).connect(master)
+  const air = context.createBiquadFilter()
+  air.type = 'highpass'
+  air.frequency.value = 900
+  const wind = context.createGain()
+  wind.gain.value = 0
+  breeze.connect(air).connect(wind).connect(master)
+  function blip(frequency: number, gain: number, length: number, delay = 0) {
+    const start = context.currentTime + delay
+    const tone = context.createOscillator()
+    tone.frequency.value = frequency
+    const envelope = context.createGain()
+    envelope.gain.setValueAtTime(gain, start)
+    envelope.gain.exponentialRampToValueAtTime(.001, start + length)
+    tone.connect(envelope).connect(master)
+    tone.start(start)
+    tone.stop(start + length)
+  }
+  // Locked tyre: rough noise, brighter on asphalt than on loose ground.
+  const grit = context.createBiquadFilter()
+  grit.type = 'bandpass'
+  grit.Q.value = 1.6
+  const scrape = context.createGain()
+  scrape.gain.value = 0
+  breeze.connect(grit).connect(scrape).connect(master)
+  function hiss(frequency: number, gain: number, length: number, delay = 0) {
+    const start = context.currentTime + delay
+    const source = context.createBufferSource()
+    source.buffer = buffer
+    const band = context.createBiquadFilter()
+    band.type = 'bandpass'
+    band.frequency.value = frequency
+    const envelope = context.createGain()
+    envelope.gain.setValueAtTime(.0001, start)
+    envelope.gain.linearRampToValueAtTime(gain, start + length * .2)
+    envelope.gain.exponentialRampToValueAtTime(.001, start + length)
+    source.connect(band).connect(envelope).connect(master)
+    source.start(start, Math.random() * 3, length)
+  }
+  // Rain: a soft wash plus the patter of single drops.
+  const wash = context.createBiquadFilter()
+  wash.type = 'highpass'
+  wash.frequency.value = 1700
+  const shower = context.createGain()
+  shower.gain.value = 0
+  breeze.connect(wash).connect(shower).connect(master)
+  let nextDrop = 0, nextChirp = 0
+  let quiet = 0
+  let nextTick = 0
+  let lastFlow = 0
   let lastSpeed = -1
   let lastLoad = -1
   let lastVehicle = ''
@@ -46,17 +97,69 @@ function synth(context: AudioContext) {
       const speed = Math.round(Math.abs(state.pose.speed) * 5) / 5
       const load = feedback?.braking ? -1 : Math.round((feedback?.effort ?? 0) * 20) / 20
       const surface = feedback?.surface ?? 'street'
+      const mix = driveMix(state.vehicle, speed, feedback)
+      const now = context.currentTime
+      if (mix.ticks && state.pose.speed > 0 && now >= nextTick) {
+        blip(2400, .045, .018)
+        nextTick = now + 1 / mix.ticks
+      }
+      const skid = feedback?.skid ?? 0
+      grit.frequency.setTargetAtTime(surface === 'street' ? 1500 + 900 * skid : 620, now, .03)
+      scrape.gain.setTargetAtTime(skid * (surface === 'street' ? .5 : .75), now, .02)
+      if (feedback?.bump && now > quiet) {
+        // A dull knock from the frame plus the rattle of the parcel.
+        blip(74, .2 + .5 * feedback.bump, .13)
+        hiss(1900, .16 * feedback.bump, .07, .02)
+        quiet = now + .14
+      }
+      const flow = feedback?.flow ?? 0
+      if (flow > lastFlow) blip(520 + flow * 130, .12, .18)
+      lastFlow = flow
       if (lastSpeed === speed && lastLoad === load && lastVehicle === state.vehicle && lastSurface === surface) return
       lastSurface = surface
       lastSpeed = speed
       lastLoad = load
       lastVehicle = state.vehicle
-      const mix = driveMix(state.vehicle, speed, feedback)
-      const now = context.currentTime
+      wind.gain.setTargetAtTime(mix.wind, now, .12)
       motor.frequency.setTargetAtTime(mix.pitch, now, .09)
       volume.gain.setTargetAtTime(mix.engine, now, .07)
       chain.frequency.setTargetAtTime(mix.band, now, .06)
       wheel.gain.setTargetAtTime(mix.wheel, now, .05)
+    },
+    // Rain and the crickets of a dry night.
+    ambience(rain: number, night: number) {
+      const now = context.currentTime
+      shower.gain.setTargetAtTime(rain * .34, now, .6)
+      if (rain > .15 && now > nextDrop) {
+        blip(900 + Math.random() * 1700, .03 * rain, .03)
+        nextDrop = now + (.05 + Math.random() * .16) / rain
+      }
+      if (night > .6 && rain < .1 && now > nextChirp) {
+        const pitch = 4100 + Math.random() * 500
+        for (let i = 0; i < 4; i++) blip(pitch, .02, .035, i * .055)
+        nextChirp = now + .7 + Math.random() * 1.3
+      }
+    },
+    cue(kind: Cue, strength: number) {
+      if (kind === 'bell') for (const [delay, level] of [[0, .3], [.13, .22]] as const) {
+        for (const [ratio, share, length] of [[1, 1, 1.1], [2.76, .42, .6], [5.4, .18, .25]] as const)
+          blip(1865 * ratio, level * share, length, delay)
+      }
+      else if (kind === 'rustle') hiss(3400 + Math.random() * 1500, Math.min(.42, .07 + strength * .05), .2)
+      else if (kind === 'clatter') for (const [i, delay] of [0, .16, .27].entries()) {
+        blip(210 - i * 24, .34 * strength / (i + 1), .07, delay)
+        hiss(1300, .3 * strength / (i + 1), .06, delay)
+      }
+      else if (kind === 'splash') {
+        // The plunge, then the drops coming back down.
+        hiss(620, .75 * strength, .3)
+        hiss(2300, .5 * strength, .42, .03)
+        for (let i = 0; i < 5; i++) blip(700 + Math.random() * 1300, .05 * strength, .05, .16 + i * .055)
+      }
+      else if (kind === 'wade') hiss(800 + Math.random() * 900, .1 + .26 * strength, .2)
+      else if (kind === 'honk') for (const delay of [0, .2]) for (const pitch of [392, 494]) blip(pitch, .13, .16, delay)
+      else if (kind === 'found') for (const [i, pitch] of [587, 740, 880, 1175].entries()) blip(pitch, .2, .5, i * .09)
+      else for (let i = 0; i < 9; i++) hiss(900 + i * 70, .34 - i * .032, .06, i * .075)
     },
     play(...notes: number[]) {
       notes.forEach((frequency, i) => {
@@ -75,7 +178,11 @@ function synth(context: AudioContext) {
   }
 }
 
-export function createAudio(bus: Bus): AudioPort & { update(state: GameState, feedback?: DriveFeedback): void } {
+export function createAudio(bus: Bus): AudioPort & {
+  update(state: GameState, feedback?: DriveFeedback): void
+  cue(kind: Cue, strength?: number): void
+  ambience(rain: number, night: number): void
+} {
   let context: AudioContext | undefined
   let sound: ReturnType<typeof synth> | undefined
   let muted = false
@@ -101,6 +208,8 @@ export function createAudio(bus: Bus): AudioPort & { update(state: GameState, fe
       if (context.state === 'suspended') await context.resume()
     },
     update(state, feedback) { sound?.update(state, feedback) },
+    ambience(rain, night) { sound?.ambience(rain, night) },
+    cue(kind, strength = 1) { sound?.cue(kind, strength) },
     dispose() {
       disposed = true
       off.forEach(remove => remove())
