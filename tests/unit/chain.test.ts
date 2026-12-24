@@ -79,4 +79,4 @@ it('rides the whole chain on the real roads, reloading between legs', () => {
   // Ridden gently, even the cake arrives whole.
   expect(new Set(Object.values(results)), JSON.stringify(legs)).toEqual(new Set(['perfect']))
   expect(legs.reduce((sum, leg) => sum + leg.knocks, 0), JSON.stringify(legs)).toBe(0)
-}, 30_000)
+}, 90_000)

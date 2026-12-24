@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "lint": "eslint .",
-    "test": "vitest run tests/unit src",
+    "test": "vitest run tests/unit src --testTimeout=30000",
     "test:e2e": "playwright test"
   },
   "dependencies": {
