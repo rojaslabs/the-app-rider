@@ -21,6 +21,8 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
   root.name = 'encounter'
   let host: { id: string, person: Person, post: (typeof posts)[string], x: number, z: number, yaw: number, inside: boolean, done: boolean } | undefined
   let wanted: { person: string, place: string } | undefined
+  // Modelled as soon as the order is taken, since it takes longer than a frame.
+  let ready: { id: string, person: Person } | undefined
   let scene: { t: number, meet: Point, load: Object3D, from: Vector3, spin: number, taken: boolean, shot: Shot, view: Shot | undefined } | undefined
   let held: Object3D | undefined, after = 0
 
@@ -29,13 +31,15 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
     held?.removeFromParent()
     held = undefined
     host.person.root.removeFromParent()
-    host.person.dispose()
+    if (host.id === wanted?.person) ready = { id: host.id, person: host.person }
+    else host.person.dispose()
     host = undefined
   }
   function arrive() {
     const post = wanted && posts[wanted.place], look = wanted && looks[wanted.person]
     if (!wanted || !post || !look) return
-    const person = createPerson(look), { x, z } = post.door ?? post.wait
+    const person = ready?.person ?? createPerson(look), { x, z } = post.door ?? post.wait
+    ready = undefined
     root.add(person.root)
     host = { id: wanted.person, person, post, x, z, yaw: 0, inside: !!post.door, done: false }
   }
@@ -43,6 +47,9 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
   // Who should be waiting, and where; nobody when no delivery is under way.
   function expect(person?: string, place?: string) {
     wanted = person && place ? { person, place } : undefined
+    if (ready && ready.id !== wanted?.person) { ready.person.dispose(); ready = undefined }
+    const look = wanted && looks[wanted.person]
+    if (wanted && look && !ready && !host) ready = { id: wanted.person, person: createPerson(look) }
     if (host && !scene && !host.done && host.id !== wanted?.person) leave()
   }
 

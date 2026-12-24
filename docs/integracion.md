@@ -96,7 +96,7 @@ C proporciona catálogos por ID estable. PickupId y destinationId referencian PO
 
 `src/world/changes.ts` recibe los pedidos completados con show(completados, recién) y calcula qué cambios se ven; nunca se guardan aparte. Cada cambio declara su lugar, desde dónde mirarlo y cómo se dibuja. Se construye la primera vez que el repartidor se acerca y se oculta al alejarse. Con `recién` se ve ocurrir; sin él aparece ya hecho, como al cargar la partida. Para un cambio nuevo basta agregar su dibujo con el mismo id que `change` en el pedido. Un pedido cuyo cambio aún no tiene dibujo se completa igual.
 
-`src/world/folk.ts` modela personas con un esqueleto de 11 huesos y una sola malla; `src/world/looks.ts` describe a cada una. `src/world/encounter.ts` decide dónde espera la persona del pedido y dirige la escena: expect(persona, lugar), begin(carga, repartidor, cámara, proporción, vista), update y finish. main.ts pausa la conducción mientras dura y ejecuta de una vez lo que falte si se salta.
+`src/world/folk.ts` modela personas con un esqueleto de 11 huesos, una sola malla y una lámina pintada propia; `src/world/looks.ts` describe a cada una (rostro, peinado, ropa y forma de pararse). El cuerpo se arma en `src/world/people/` con `loft` (`src/core/shapes/loft.ts`): `head` esculpe y pinta la cara, `hair` el pelo por mechones, `body` tronco y extremidades, `dress` la ropa. Agregar a alguien es agregar un `Look`. `src/world/encounter.ts` decide dónde espera la persona del pedido y dirige la escena: expect(persona, lugar), begin(carga, repartidor, cámara, proporción, vista), update y finish. main.ts pausa la conducción mientras dura y ejecuta de una vez lo que falte si se salta.
 
 ## Pruebas aisladas
 

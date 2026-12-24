@@ -29,7 +29,7 @@ it('stands on the ground at its own height, in one light mesh', () => {
     expect(Math.min(...ys)).toBeLessThan(.05)
     expect(Math.max(...ys)).toBeGreaterThan(person.tall - .06)
     expect(Math.max(...ys)).toBeLessThan(person.tall + .24) // hats
-    expect(points.length / 3).toBeLessThan(4000)
+    expect(person.triangles).toBeLessThan(10000)
     person.dispose()
   }
 })

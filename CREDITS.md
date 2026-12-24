@@ -21,7 +21,7 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Reflejos en charcos y piedras sueltas | `src/world/puddles.ts`, `src/world/gravel.ts` |
 | Camioneta con cuerda, marcas de derrape y polvo según el suelo | `src/world/cars.ts`, `src/world/fleet.ts`, `src/world/rope.ts`, `src/world/tracks.ts` |
 | Cargas: torta, sacos de harina, globos, gallina, estanque, tablones y cajas apiladas | `src/vehicles/loads.ts`, `src/data/cargo.ts` |
-| Personas: cuerpos, ropa, peinados, sombreros y animaciones | `src/world/folk.ts`, `src/world/looks.ts` |
+| Personas: cuerpos, ropa, peinados, sombreros y animaciones | `src/world/folk.ts`, `src/world/looks.ts`, `src/world/people/`, `src/core/shapes/loft.ts` |
 | Humo, luz y pan de la panadería, y escena de entrega | `src/world/changes.ts`, `src/world/encounter.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
