@@ -2,8 +2,9 @@ import * as T from 'three'
 import { createAudio, type Cue } from './audio'
 import { createCamera } from './camera'
 import { Bus } from './core/bus'
-import type { GameState } from './core/contracts'
+import type { CargoKind, GameState } from './core/contracts'
 import { orders } from './data'
+import { cargoList } from './data/cargo'
 import { es } from './data/es'
 import { createGameplay, createStorage } from './gameplay'
 import { createInput } from './input'
@@ -133,8 +134,18 @@ const storage = createStorage()
 const game = createGameplay(bus, world.places, storage)
 const audio = createAudio(bus)
 const journal = createDiscoveries(discoveries)
+// The load under trial is remembered apart from the delivery.
+const cargoKey = 'app-rider-carga'
+let carried: CargoKind = 'normal'
+try { carried = cargoList.find(o => o.id === localStorage.getItem(cargoKey))?.id ?? carried } catch { /* Sin almacenamiento se parte con la normal. */ }
+function carry(kind: CargoKind) {
+  carried = kind
+  driver.carry(kind)
+  try { localStorage.setItem(cargoKey, kind) } catch { /* Sin espacio: vale solo para esta sesión. */ }
+}
 const hud = createHUD(document.querySelector('#hud')!, bus, {
   orders, places: world.places, roads, land, ponds, regions, brooks: beds.map(bed => bed.line), almanac, journal,
+  cargo: { get kind() { return carried }, carry },
   replay() {
     const fresh = createGameplay(new Bus(), world.places, { load: () => null, save() {} })
     storage.save({ version: 1, state: fresh.state })
@@ -143,37 +154,18 @@ const hud = createHUD(document.querySelector('#hud')!, bus, {
 })
 const controlsHost = document.querySelector<HTMLElement>('#controls')!
 const input = createInput(controlsHost)
-let vehicle = game.state.vehicle
-game.updatePose(parkingPose(world, vehicle, game.state.pose))
-function mountVehicle(state: GameState) {
-  controlsHost.dataset.vehicle = state.vehicle
-  const mounted = createDriver(state.vehicle, state.pose, bus)
-  // Align the wheels even if the phone pauses the first frame.
-  mounted.step(0, { throttle: 0, steer: 0, brake: false }, world)
-  scene.add(mounted.model)
-  for (const layer of [lakeLayer, pondLayer, puddleLayer]) reflected(mounted.model, undefined, layer)
-  return mounted
-}
-let driver = mountVehicle(game.state)
+game.updatePose(parkingPose(world, game.state.pose))
+const driver = createDriver(game.state.pose, bus)
+driver.carry(carried)
+// Align the wheels even if the phone pauses the first frame.
+driver.step(0, { throttle: 0, steer: 0, brake: false }, world)
+scene.add(driver.model)
+for (const layer of [lakeLayer, pondLayer, puddleLayer]) reflected(driver.model, undefined, layer)
 
 function sync(state: GameState) {
-  if (state.vehicle !== vehicle) {
-    scene.remove(driver.model)
-    driver.model.traverse(part => {
-      if (part instanceof T.Mesh) {
-        part.geometry.dispose()
-        part.material.dispose()
-      }
-    })
-    vehicle = state.vehicle
-    driver = mountVehicle(state)
-  }
   marker.target(destination(state.mission, orders, world.places))
 }
 bus.on('action', action => {
-  if (action.type === 'vehicle' && action.vehicle !== vehicle && game.state.mission.phase === 'idle') {
-    game.updatePose(parkingPose(world, action.vehicle, game.state.pose))
-  }
   game.dispatch(action)
   if (!hud.paused) canvas.focus({ preventScroll: true })
 })
@@ -203,8 +195,8 @@ function resize() {
 window.addEventListener('resize', resize)
 resize()
 
-const velocity = new T.Vector3(), trodden = driver.focus.clone()
-let stride = 0, nextWade = 0, nextStone = 0, nextVoice = 0
+const velocity = new T.Vector3()
+let nextWade = 0, nextStone = 0, nextVoice = 0
 let frame = 0
 let previous = performance.now()
 function tick(now: number) {
@@ -218,23 +210,18 @@ function tick(now: number) {
       canvas.focus({ preventScroll: true })
     }
     game.updatePose(driver.step(dt, controls, world))
-    bell = !!controls.bell && vehicle === 'bike'
+    bell = !!controls.bell
   }
   const feedback = hud.paused ? undefined : driver.feedback
   hud.render(game.state, feedback)
   const { pose } = game.state
-  // Vehicle sounds stop while walking.
-  const silent = hud.paused || driver.onFoot
-  audio.update(silent ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, silent ? undefined : feedback)
+  audio.update(hud.paused ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, feedback)
   if (bell) audio.cue('bell')
   if (!hud.paused) {
     const { position, rotation } = driver.model
     const { skid = 0, bump = 0, surface = 'street' } = feedback ?? {}
-    const speed = silent ? 0 : pose.speed
-    const { focus, onFoot } = driver
-    if (dt) stride += (Math.hypot(focus.x - trodden.x, focus.z - trodden.z) / dt - stride) * Math.min(1, dt * 12)
-    trodden.copy(focus)
-    const water = splash.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed: onFoot ? Math.min(5, stride) : pose.speed, wet: almanac.now.wet, onFoot, shower: waterfalls.under(focus) })
+    const { speed } = pose, { focus } = driver
+    const water = splash.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed, wet: almanac.now.wet, shower: waterfalls.under(focus) })
     waterfalls.wader.set(focus.x, focus.z, water.inside ? .35 + .65 * water.wading : 0, 0)
     if (water.entered) {
       audio.cue('splash', water.entered)
@@ -245,7 +232,7 @@ function tick(now: number) {
     }
     const kicked = wake.update(dt, { x: position.x, z: position.z, yaw: -rotation.y, speed, surface, skid, bump, wet: almanac.now.wet, soaked: water.soaked, afloat: water.inside })
     if (kicked) audio.cue('rustle', kicked)
-    const stones = gravel?.update(dt, { x: focus.x, z: focus.z, yaw: onFoot ? pose.yaw : -rotation.y, speed: onFoot ? Math.min(5, stride) : pose.speed, skid, onFoot }) ?? 0
+    const stones = gravel?.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed, skid }) ?? 0
     if (stones && now > nextStone) {
       audio.cue('gravel', stones)
       nextStone = now + 60
@@ -260,16 +247,18 @@ function tick(now: number) {
       leaves.shake.z *= Math.exp(-2.4 * dt)
     }
     if (pigeons.update(dt, now / 1000, driver.focus, pose.speed, bell)) audio.cue('flutter')
-    const voice = animals.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: onFoot ? stride : pose.speed }, bell)
+    const voice = animals.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed }, bell)
     if (voice && now > nextVoice) {
       audio.cue(voice as Cue, Math.random())
       nextVoice = now + 420
     }
-    const stirred = fallen.update(dt, { x: focus.x, z: focus.z, yaw: onFoot ? pose.yaw : -rotation.y, speed: onFoot ? Math.min(5, stride) : pose.speed, wide: onFoot ? .2 : .08, onFoot },
+    const stirred = fallen.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed, wide: .08 },
       traffic.cars.map(({ model, speed: pace }) => ({ x: model.position.x, z: model.position.z, yaw: Math.PI - model.rotation.y, speed: pace, wide: .95 })), now / 1000)
     if (stirred.leaves) audio.cue('rustle', Math.min(8, stirred.leaves))
     if (stirred.soft) audio.cue('rustle', 1)
     if (stirred.hard) audio.cue('gravel', stirred.hard)
+    const { cargo } = feedback ?? {}
+    if (cargo?.cue) audio.cue(cargo.cue, Math.random())
     if (bump || skid) rumble(Math.max(bump, skid * .35), bump ? 90 : 40)
     for (const grass of meadow) grass.rider.set(driver.focus.x, driver.focus.z, 1)
   }
@@ -296,7 +285,7 @@ function tick(now: number) {
       audio.cue('found')
     }
   }
-  rig.follow(dt, pose, view, driver.onFoot)
+  rig.follow(dt, pose, view)
   velocity.set(Math.sin(pose.yaw) * pose.speed, 0, -Math.cos(pose.yaw) * pose.speed)
   rainfall.update(rig.camera, velocity)
   clearSight(rig.camera, driver.focus, dt)
@@ -306,7 +295,6 @@ function tick(now: number) {
   for (const material of streets) {
     const { position, rotation } = driver.model
     material.axle.set(position.x, position.z, Math.sin(rotation.y), Math.cos(rotation.y))
-    material.pedestrian.set(driver.focus.x, driver.focus.z, driver.onFoot ? 1 : 0)
   }
   if (software && frame++ % 6 === 0) renderer.shadowMap.needsUpdate = true
   puddles?.update(renderer, scene, rig.camera, { ...driver.focus, yaw: pose.yaw }, wet, dt)
@@ -324,7 +312,7 @@ hud.render(game.state)
   // Enough to stand on, wherever the last ride ended; the rest arrives while riding.
   world.explore(driver.focus, software ? 150 : 350)
   vista.paint(sky)
-  rig.follow(0, pose, view, driver.onFoot)
+  rig.follow(0, pose, view)
   renderer.setClearColor('#a9cbd6')
   renderer.clear()
 }

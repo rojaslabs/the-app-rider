@@ -57,15 +57,14 @@ it('waits behind a rider on the lane, honks and never runs them over', () => {
   let honks = 0
   for (let t = 0; t < 14; t += .05) {
     honks += Number(traffic.update(.05, rider, 0))
-    expect(terrain.resolve(rider, rider, .45, 'bike').blocked).toBe(false)
+    expect(terrain.resolve(rider, rider, .45).blocked).toBe(false)
   }
   expect(car.speed).toBeLessThan(.3)
   expect(honks).toBeGreaterThan(0)
   const { x, z } = car.model.position
-  const hit = terrain.resolve(rider, { x, z }, .45, 'bike')
+  const hit = terrain.resolve(rider, { x, z }, .45)
   expect(hit.blocked).toBe(true)
   expect(Math.hypot(hit.position.x - x, hit.position.z - z)).toBeGreaterThan(1.3)
-  expect(terrain.resolve(rider, { x, z }, .45, 'motorbike').blocked).toBe(true)
 })
 
 it('releases its obstacles', () => {

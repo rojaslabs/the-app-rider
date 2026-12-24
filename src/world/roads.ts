@@ -164,7 +164,7 @@ const paths = [
 // Short ways in: the forecourt of the service station, the barn and the mill.
 const pumps = junction(61, 109), barnyard = junction(111, 60), sails = joined(paths[3]!, 68, 79.5)
 const spurs = [
-  route('station', 'street', 15, [[pumps.x, pumps.z], [61.6, 114], [62, 121.8]], { reach: 3, ends: [pumps.y, 9.2], deadEnd: true }),
+  route('station', 'street', 15, [[pumps.x, pumps.z], [61.6, 114], [62, 121.2]], { reach: 3, ends: [pumps.y, 9.2], deadEnd: true }),
   route('farm', 'trail', 3.6, [[barnyard.x, barnyard.z], [115.4, 61.6], [118.9, 63]], { reach: 4, ends: [barnyard.y, undefined], deadEnd: true }),
   route('mill', 'trail', 3, [[sails.x, sails.z], [69.8, 83], [70.4, 87]], { reach: 4, ends: [sails.y, undefined], deadEnd: true }),
 ]

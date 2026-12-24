@@ -1,13 +1,14 @@
 import type { Bus } from '../core/bus'
-import type { GameState, HUD, Order, POI, Point, Pose } from '../core/contracts'
+import type { CargoKind, DriveFeedback, GameState, HUD, Order, POI, Point, Pose } from '../core/contracts'
 import { chart, type Region, type Road } from './map'
 import type { Land } from './relief'
 import { icon } from './icons'
 import { es } from './es'
+import { cargoList, cargoTexts } from '../data/cargo'
 import { skyTexts } from '../data/sky'
 import { findTexts } from '../data/discoveries'
 import { ridingHelp } from '../data/riding'
-import { createSpeedometer, footHint, terrainLabel } from './drive'
+import { createSpeedometer, terrainLabel } from './drive'
 import './style.css'
 
 type Data = {
@@ -20,6 +21,7 @@ type Data = {
   ponds?: readonly (readonly Point[])[]
   regions?: readonly (Region & { size: number })[]
   almanac?: Almanac
+  cargo?: { readonly kind: CargoKind, carry(kind: CargoKind): void }
   journal?: { all: readonly (Point & { id: string, name: string })[], found: ReadonlySet<string> }
 }
 // Clock and weather, as the menu sees them.
@@ -30,7 +32,7 @@ type Almanac = {
   setHour(hour?: number): void
   setWeather(weather?: keyof typeof skyTexts.names): void
 }
-type Panel = 'phone' | 'menu' | 'map' | null
+type Panel = 'phone' | 'menu' | 'map' | 'load' | null
 
 function escapeText(text = '') {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -44,8 +46,9 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     <div class="ticket">
       <small class="sky"><span></span><b>${es.town}</b> · <time></time></small>
       <strong role="status"></strong>
-      <div class="route"><span class="distance"></span><span class="ground"></span><span class="speed"></span><span class="hint"></span></div>
+      <div class="route"><span class="distance"></span><span class="ground"></span><span class="speed"></span></div>
       <button data-act="phone" class="primary">${icon('phone')}${es.phone}<kbd>P</kbd></button>
+      ${data.cargo ? `<button data-act="load" class="load" aria-label="${cargoTexts.open}">${icon('box')}<span><b></b><i></i></span><u><s></s></u><kbd>C</kbd></button>` : ''}
     </div>
     <div class="tools">
       <button data-act="menu" aria-label="${es.menu}">${icon('menu')}</button>
@@ -91,10 +94,22 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     if (name !== lastIcon) skyIcon.innerHTML = icon(lastIcon = name)
   }
   const distance = find('.distance')
+  // The load on the rack: its name, how it is doing and a small gauge.
+  let lastLoad = ''
+  function rack(feedback?: DriveFeedback) {
+    if (!data.cargo) return
+    const { kind, state: mood, gauge } = feedback?.cargo ?? { kind: data.cargo.kind, state: 'carried', gauge: 0 }, level = Math.round(gauge * 40) / 40, key = `${kind}|${mood}|${level}`
+    if (key === lastLoad) return
+    lastLoad = key
+    const chip = find('.load'), centred = kind === 'liquid' || kind === 'light'
+    chip.dataset.mood = mood
+    chip.dataset.gauge = centred ? 'centre' : kind === 'delicate' || kind === 'alive' ? 'bar' : 'none'
+    chip.style.setProperty('--level', String(level))
+    find('.load b').textContent = `${cargoTexts.title} · ${cargoList.find(o => o.id === kind)!.name}`
+    find('.load i').textContent = cargoTexts.states[mood]
+  }
   const ground = find('.ground')
   let lastGround = ''
-  const hint = find('.hint')
-  let lastHint = ''
   const interact = find<HTMLButtonElement>('[data-act="interact"]')
   const player = find('.player')
   const goal = find('.goal')
@@ -123,7 +138,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   }
 
   function render(snapshot: GameState) {
-    const { mission, pose, vehicle, completed } = state = snapshot
+    const { mission, pose, completed } = state = snapshot
     map.refine(1.5, picture => { for (const image of root.querySelectorAll('.relief')) image.setAttribute('href', picture) })
     const order = 'orderId' in mission ? data.orders.find(item => item.id === mission.orderId) : data.orders[0]
     const done = !!order && completed.includes(order.id)
@@ -149,7 +164,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     if (interact.hidden === near) interact.hidden = !near
 
     const sights = data.journal?.found.size ?? 0
-    const key = [mission.phase, order?.id, done, vehicle, panel, muted, sights, data.almanac?.still && data.almanac.now.hour, data.almanac?.chosen].join('|')
+    const key = [mission.phase, order?.id, done, panel, muted, sights, data.almanac?.still && data.almanac.now.hour, data.almanac?.chosen].join('|')
     if (signature === key) return
     signature = key
     goal.setAttribute('visibility', target ? 'visible' : 'hidden')
@@ -176,26 +191,25 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
         <small>${skyTexts.weather}</small><div class="chips">${chip('sky:', skyTexts.auto, !almanac.chosen)}${skyTexts.weathers
         .map(([label, id]) => chip('sky:' + id, label, almanac.chosen === id)).join('')}</div>`
     }
-    const access = vehicle === 'bike' ? es.bikeRange : es.motorRange
     if (panel === 'menu') {
       title = es.menu
-      body = `${skyMenu()}<small>${es[vehicle]}</small><p>${vehicle === 'bike' ? es.bikeHelp : es.motorHelp} ${es.driveHelp}</p>
-        <p>${es.controls} ${ridingHelp[vehicle]}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
+      body = `${skyMenu()}<p>${es.bikeHelp} ${es.driveHelp}</p>
+        <p>${es.controls} ${ridingHelp}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
     } else if (panel === 'map') {
       title = es.valley
       body = `<div class="atlas">${mini.outerHTML.replace(/viewBox="[^"]*"/, 'viewBox="0 0 200 200"')}</div>
         <small>▲ ${es.you} ${target ? '<span class="dot">●</span>' + es.goal + ' · ' + escapeText(target.name) : ''}</small>
-        <small class="legend"><i></i>${es.street}<i></i>${es.shortcut}</small>${data.journal ? `<small class="sights">${icon('star')}${skyTexts.places} ${sights}/${data.journal.all.length}</small>` : ''}${finds(pose)}<small>${access}</small>`
+        <small class="legend"><i></i>${es.street}<i></i>${es.shortcut}</small>${data.journal ? `<small class="sights">${icon('star')}${skyTexts.places} ${sights}/${data.journal.all.length}</small>` : ''}${finds(pose)}<small>${es.bikeRange}</small>`
+    } else if (panel === 'load' && data.cargo) {
+      title = cargoTexts.title
+      body = `<div class="cargo">${cargoList.map(o => `<button data-act="cargo:${o.id}" aria-pressed="${data.cargo!.kind === o.id}"><b>${o.name}</b><span>${o.about}</span><small>${o.values}</small><small><em>${cargoTexts.try}:</em> ${o.test}</small></button>`).join('')}</div>
+        <small>${cargoTexts.reset}</small>`
     } else if (panel === 'phone' && order) {
       title = done ? es.done : escapeText(order.title)
       const place = (id: string) => escapeText(data.places.find(p => p.id === id)?.name)
-      const option = (id: 'bike' | 'motorbike') =>
-        `<button data-act="${id}" aria-pressed="${vehicle === id}">${icon(id)}${es[id]}</button>`
       body = done ? `<p>${es.thanks}</p>${button('replay', es.replay)}` :
         `<p>${place(order.pickupId)} → ${place(order.destinationId)}</p>
-        ${mission.phase === 'idle' ? `<small>${es.select}</small>
-          <div class="vehicles">${option('bike')}${option('motorbike')}</div>
-          <small>${access}</small>
+        ${mission.phase === 'idle' ? `<small>${es.bikeRange}</small>
           ${button('accept', es.accept)}` : `<small>${es.active}</small>${button('back', es.resume)}`}`
     }
     section.innerHTML = `<h2>${title}</h2>${body}`
@@ -216,15 +230,18 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     } else if (act.startsWith('sky:')) {
       data.almanac?.setWeather(skyTexts.weathers.find(([, id]) => id === act.slice(4))?.[1])
       render(state)
-    } else if (act === 'phone' || act === 'menu' || act === 'map') show(act)
+    } else if (act.startsWith('cargo:')) {
+      const chosen = cargoList.find(o => o.id === act.slice(6))
+      if (chosen) data.cargo?.carry(chosen.id)
+      show(null)
+    } else if (act === 'phone' || act === 'menu' || act === 'map' || act === 'load') show(act)
     else if (act === 'back') show(null)
     else if (act === 'replay' && state.completed.length) data.replay()
     else if (act === 'mute') {
       muted = !muted
       document.dispatchEvent(new CustomEvent('rider-mute', { detail: muted }))
       render(state)
-    } else if (act === 'bike' || act === 'motorbike') bus.emit('action', { type: 'vehicle', vehicle: act })
-    else if (act === 'accept' && data.orders[0]) {
+    } else if (act === 'accept' && data.orders[0]) {
       show(null)
       bus.emit('action', { type: 'accept', orderId: data.orders[0].id })
     } else if (act === 'interact') bus.emit('action', { type: 'interact' })
@@ -243,6 +260,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     if (event.code === 'Escape') show(panel ? null : 'menu')
     else if (event.code === 'KeyP') show(panel === 'phone' ? null : 'phone')
     else if (event.code === 'KeyM') show(panel === 'map' ? null : 'map')
+    else if (event.code === 'KeyC' && data.cargo) show(panel === 'load' ? null : 'load')
     else if (event.code === 'KeyE' && !panel && !interact.hidden) interact.click()
     else if (panel && event.code.startsWith('Arrow')) move(['ArrowUp','ArrowLeft'].includes(event.code) ? -1 : 1)
     else return
@@ -291,8 +309,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       poll()
       if (!panel) {
         speedometer(snapshot.pose.speed)
-        const action = snapshot.vehicle === 'bike' ? '' : footHint(snapshot.pose.speed, feedback)
-        if (action !== lastHint) hint.textContent = lastHint = action
+        rack(feedback)
         const terrain = terrainLabel(feedback)
         if (terrain !== lastGround) ground.textContent = lastGround = terrain
       }

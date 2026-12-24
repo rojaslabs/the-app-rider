@@ -20,10 +20,9 @@ it('joins every road: from town to the ring and back', () => {
 })
 
 it.each(routes.map(r => [r.name, r] as const))('%s can be ridden end to end without steps or steep ramps', (_, route) => {
-  const vehicle = route.surface === 'street' ? 'motorbike' : 'bike'
   for (let i = 1; i < route.points.length; i++) {
     const a = route.points[i - 1]!, b = route.points[i]!
-    expect(terrain.resolve(a, b, .45, vehicle).blocked, `s=${b.s}`).toBe(false)
+    expect(terrain.resolve(a, b, .45).blocked, `s=${b.s}`).toBe(false)
     expect(Math.abs(height(b) - height(a)) / (b.s - a.s)).toBeLessThan(.3)
     // No sudden lumps between points either.
     for (let k = 1; k <= 6; k++) {
@@ -37,7 +36,7 @@ it('keeps riders between the railings of the bridge, above the water', () => {
   const middle = ring.points.filter(p => onBridge(p.z)).sort((a, b) => b.y - a.y)[0]!
   expect(middle.y).toBeGreaterThan(4)
   expect(height(middle)).toBeCloseTo(middle.y, 1)
-  const jump = terrain.resolve(middle, { x: middle.x, z: middle.z + 9 }, .45, 'bike')
+  const jump = terrain.resolve(middle, { x: middle.x, z: middle.z + 9 }, .45)
   expect(jump.blocked).toBe(true)
   expect(roadAt(jump.position, 0)?.route).toBe(ring)
   // The front wheel may poke past the edge, but never sinks towards the lake.

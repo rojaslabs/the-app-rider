@@ -5,7 +5,7 @@ import { terrain } from './terrain'
 
 const trail = routes.find(r => r.name === 'sierra')!, i = 20, a = trail.points[i]!, b = trail.points[i + 1]!, l = Math.hypot(b.x - a.x, b.z - a.z)
 const yaw = Math.atan2(b.x - a.x, a.z - b.z)
-const ride = (s: number, speed = 6): Passer => ({ x: a.x + (b.x - a.x) / l * s, z: a.z + (b.z - a.z) / l * s, yaw, speed, skid: 0, onFoot: false })
+const ride = (s: number, speed = 6): Passer => ({ x: a.x + (b.x - a.x) / l * s, z: a.z + (b.z - a.z) / l * s, yaw, speed, skid: 0 })
 
 it('pushes aside the pebbles under the wheels, and leaves them where they stop', () => {
   let seed = 1

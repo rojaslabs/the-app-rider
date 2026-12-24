@@ -8,11 +8,6 @@ export function terrainLabel(feedback?: DriveFeedback) {
   return `${ground} ${grade > 0 ? es.climb : es.descent} ${Math.round(Math.abs(grade) * 100)}%`.trim()
 }
 
-export function footHint(speed: number, feedback?: DriveFeedback) {
-  if (feedback?.foot) return feedback.foot === 'near' ? es.getOn : es.sprint
-  return Math.abs(speed) < .1 ? es.getOff : ''
-}
-
 export function createSpeedometer(element: HTMLElement) {
   let last = -1
   return (velocity: number) => {

@@ -2,7 +2,7 @@ import type { Bus } from '../core/bus'
 import type { AudioPort, DriveFeedback, GameState } from '../core/contracts'
 import { driveMix } from './mix'
 
-export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow'
+export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow' | 'crack' | 'creak' | 'slosh' | 'coo'
 
 function synth(context: AudioContext) {
   const master = context.createGain()
@@ -24,12 +24,6 @@ function synth(context: AudioContext) {
   wave.start()
   breeze.start()
 
-  const motor = context.createOscillator()
-  motor.type = 'triangle'
-  const volume = context.createGain()
-  volume.gain.value = 0
-  motor.connect(volume).connect(master)
-  motor.start()
   const chain = context.createBiquadFilter()
   chain.type = 'bandpass'
   chain.Q.value = 3
@@ -87,7 +81,6 @@ function synth(context: AudioContext) {
   let lastFlow = 0
   let lastSpeed = -1
   let lastLoad = -1
-  let lastVehicle = ''
   let lastSurface = ''
   return {
     mute(value: boolean) {
@@ -97,7 +90,7 @@ function synth(context: AudioContext) {
       const speed = Math.round(Math.abs(state.pose.speed) * 5) / 5
       const load = feedback?.braking ? -1 : Math.round((feedback?.effort ?? 0) * 20) / 20
       const surface = feedback?.surface ?? 'street'
-      const mix = driveMix(state.vehicle, speed, feedback)
+      const mix = driveMix(speed, feedback)
       const now = context.currentTime
       if (mix.ticks && state.pose.speed > 0 && now >= nextTick) {
         blip(2400, .045, .018)
@@ -115,14 +108,11 @@ function synth(context: AudioContext) {
       const flow = feedback?.flow ?? 0
       if (flow > lastFlow) blip(520 + flow * 130, .12, .18)
       lastFlow = flow
-      if (lastSpeed === speed && lastLoad === load && lastVehicle === state.vehicle && lastSurface === surface) return
+      if (lastSpeed === speed && lastLoad === load && lastSurface === surface) return
       lastSurface = surface
       lastSpeed = speed
       lastLoad = load
-      lastVehicle = state.vehicle
       wind.gain.setTargetAtTime(mix.wind, now, .12)
-      motor.frequency.setTargetAtTime(mix.pitch, now, .09)
-      volume.gain.setTargetAtTime(mix.engine, now, .07)
       chain.frequency.setTargetAtTime(mix.band, now, .06)
       wheel.gain.setTargetAtTime(mix.wheel, now, .05)
     },
@@ -166,6 +156,10 @@ function synth(context: AudioContext) {
       else if (kind === 'moo') for (let i = 0; i < 16; i++) { const t = i / 15; blip((118 + 44 * Math.sin(Math.PI * t) + 14 * strength) * (1 + .01 * (i % 2)), .16 * Math.sin(Math.PI * (t * .9 + .05)), .12, i * .058); blip(262 + 90 * Math.sin(Math.PI * t), .035, .1, i * .058) }
       else if (kind === 'cluck') for (let i = 0; i < 3; i++) { blip(720 + 260 * strength + (i === 2 ? 240 : 0), .07, .045, i * .14); hiss(1900, .04, .03, i * .14) }
       else if (kind === 'quack') for (let i = 0; i < 2 + Math.round(strength); i++) for (let k = 0; k < 3; k++) blip(330 - k * 34 + 60 * strength, .08, .05, i * .19 + k * .032)
+      else if (kind === 'crack') { for (let i = 0; i < 7; i++) blip(2100 + Math.random() * 2600, .14, .05, i * .035 * (1 + Math.random())); hiss(3600, .3, .16); blip(140, .3, .12) }
+      else if (kind === 'creak') for (let i = 0; i < 6; i++) blip(210 + i * 13, .07, .03, i * .045)
+      else if (kind === 'slosh') { hiss(420, .34, .22); hiss(760, .2, .26, .1); blip(180, .08, .16, .05) }
+      else if (kind === 'coo') for (let i = 0; i < 3; i++) blip(430 - i * 46, .08, .2, i * .17)
       else if (kind === 'meow') for (let i = 0; i < 13; i++) { const t = i / 12; blip((470 + 330 * Math.sin(Math.PI * t ** .7) + 90 * strength) * (1 + .012 * (i % 2)), .075 * Math.sin(Math.PI * (t * .9 + .06)), .07, i * .034) }
       else if (kind === 'bark') for (const delay of strength > .5 ? [0, .24] : [0]) { hiss(900, .2, .07, delay); blip(300 + 90 * strength, .2, .06, delay); blip(210 + 60 * strength, .16, .09, delay + .035) }
       else if (kind === 'wade') hiss(800 + Math.random() * 900, .1 + .26 * strength, .2)

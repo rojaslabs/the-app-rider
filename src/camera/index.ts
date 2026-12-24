@@ -8,13 +8,12 @@ export function createCamera(): CameraRig {
   let speed = 0
   let elevation = 0
   let slope = 0
-  let foot = 0
   let yaw = 0
   let bend = 0
   let rise = 0
   return {
     camera,
-    follow(dt, pose, terrain, onFoot) {
+    follow(dt, pose, terrain) {
       const first = heading === undefined
       heading ??= pose.yaw
       const delta = pose.yaw - heading
@@ -22,7 +21,7 @@ export function createCamera(): CameraRig {
       // Tilt slightly into fast corners.
       const swing = first || !dt ? 0 : Math.atan2(Math.sin(pose.yaw - yaw), Math.cos(pose.yaw - yaw)) / dt
       yaw = pose.yaw
-      const tilt = onFoot ? 0 : Math.max(-.06, Math.min(.06, swing * pose.speed * .006))
+      const tilt = Math.max(-.06, Math.min(.06, swing * pose.speed * .006))
       bend += (tilt - bend) * (1 - Math.exp(-4 * dt))
       const east = Math.sin(heading)
       const north = Math.cos(heading)
@@ -34,18 +33,16 @@ export function createCamera(): CameraRig {
       elevation += (floor - elevation) * smooth(10)
       slope += (Math.max(-1, Math.min(1, preview)) - slope) * smooth(5)
 
-      // Come closer and lower to frame someone walking.
-      foot += (Number(!!onFoot) - foot) * smooth(3)
       speed += (Math.min(1, Math.abs(pose.speed) / 10) - speed) * smooth(3)
-      const fov = 53 + speed * 8 - foot * 2
+      const fov = 53 + speed * 8
       if (Math.abs(camera.fov - fov) > .01) {
         camera.fov = fov
         camera.updateProjectionMatrix()
       }
-      const length = 5 - 1.7 * foot + .5 * speed
+      const length = 5 + .5 * speed
 
       // Move in front of a wall behind the rider. A sweep may slide: measure only backwards.
-      const sweep = terrain?.resolve(pose, along(-length), .22, 'bike')
+      const sweep = terrain?.resolve(pose, along(-length), .22)
       let reach = length
       if (sweep?.blocked) {
         const back = (pose.x - sweep.position.x) * east + (sweep.position.z - pose.z) * north
@@ -56,7 +53,7 @@ export function createCamera(): CameraRig {
       const ground = terrain?.height(behind) ?? 0
       // On the way down the hill behind is higher than the rider: clear it without copying its lumps.
       rise += (ground - rise) * smooth(6)
-      const chase = elevation + 2.48 - .57 * foot - .32 * slope + .08 * (length - distance), over = rise + 1.5 - chase
+      const chase = elevation + 2.48 - .32 * slope + .08 * (length - distance), over = rise + 1.5 - chase
       // Blend from one height to the other: a plain maximum would kink where they cross.
       const y = Math.max(ground + 1.05, chase + .5 * (over + Math.hypot(over, .3)))
       camera.position.set(behind.x, y, behind.z)

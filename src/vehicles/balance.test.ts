@@ -12,7 +12,7 @@ const flat: Terrain = {
 
 it('plants one foot on the high side and brings it back to the pedal', () => {
   const world = { ...flat, height: ({ x }: { x: number }) => x > .3 ? .14 : 0 }
-  const { animate, rider } = createModel(true)
+  const { animate, rider } = createModel()
   const balance = createBalance(0)
   function frame(speed: number) {
     const state = balance.step(.05, speed, 0, 'street', 0, .6, 0, 1)
@@ -45,7 +45,7 @@ it('responds to impact strength, side and corrective steering', () => {
 
 it('makes rough ground influence the trajectory at low speed', () => {
   const ride = (surface: 'street' | 'offroad') => {
-    const driver = createDriver('bike', { x: 0, z: 0, yaw: 0, speed: 2 }, new Bus())
+    const driver = createDriver({ x: 0, z: 0, yaw: 0, speed: 2 }, new Bus())
     const step = () => driver.step(.02, { steer: 0, throttle: 0, brake: false }, { ...flat, surface: () => surface })
     for (let i = 0; i < 20; i++) step()
     return step()
@@ -54,12 +54,12 @@ it('makes rough ground influence the trajectory at low speed', () => {
   expect(Math.abs(ride('offroad').yaw)).toBeGreaterThan(.005)
 })
 
-it('takes one hit against a wall and recovers without dismounting', () => {
+it('takes one hit against a wall and recovers its balance', () => {
   const wall: Terrain = { ...flat, resolve: from => ({ position: from, blocked: true }) }
   const bus = new Bus()
   const hit = vi.fn()
   bus.on('collision', hit)
-  const driver = createDriver('bike', { x: 0, z: 0, yaw: 0, speed: 7 }, bus)
+  const driver = createDriver({ x: 0, z: 0, yaw: 0, speed: 7 }, bus)
   const step = () => driver.step(.05, { steer: 0, throttle: 1, brake: false }, wall)
   expect(step().speed).toBe(0)
   step()
@@ -67,6 +67,5 @@ it('takes one hit against a wall and recovers without dismounting', () => {
   expect(Math.abs(body.rotation.z)).toBeGreaterThan(.25)
   for (let i = 0; i < 50; i++) step()
   expect(hit).toHaveBeenCalledTimes(1)
-  expect(driver.onFoot).toBe(false)
   expect(Math.abs(body.rotation.z)).toBeCloseTo(.145, 2)
 })

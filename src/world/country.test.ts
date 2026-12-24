@@ -60,16 +60,16 @@ it('has a way through the maze, wide enough for a bicycle', () => {
   // Long enough to get lost, and nobody rides straight in.
   expect(way.length).toBeGreaterThan(9)
   let at = { x: maze.x - maze.half - 6, z: square(...way[0]!).z }
-  for (const step of way.slice(0, -1)) at = terrain.resolve(at, square(...step), .45, 'bike').position
+  for (const step of way.slice(0, -1)) at = terrain.resolve(at, square(...step), .45).position
   expect(Math.hypot(at.x - maze.x, at.z - maze.z)).toBeLessThan(maze.cell + .1)
-  expect(terrain.resolve({ x: maze.x - maze.half - 6, z: maze.z }, maze, .45, 'bike').blocked).toBe(true)
+  expect(terrain.resolve({ x: maze.x - maze.half - 6, z: maze.z }, maze, .45).blocked).toBe(true)
 })
 
 it('lets a rider out to the end of the pier and no further', () => {
   const pier = routes.find(o => o.name === 'pier')!, end = pier.points.at(-1)!
-  const out = terrain.resolve({ x: 386, z: -20 }, { x: 386, z: -90 }, .45, 'bike').position
+  const out = terrain.resolve({ x: 386, z: -20 }, { x: 386, z: -90 }, .45).position
   expect(out.z).toBeLessThan(end.z + .5)
   expect(out.z).toBeGreaterThan(end.z - pier.width / 2)
   expect(terrain.height({ x: 386, z: -60 })).toBeCloseTo(1.3, 1)
-  expect(Math.abs(terrain.resolve({ x: 386, z: -60 }, { x: 400, z: -60 }, .45, 'bike').position.x - 386)).toBeLessThan(pier.width / 2)
+  expect(Math.abs(terrain.resolve({ x: 386, z: -60 }, { x: 400, z: -60 }, .45).position.x - 386)).toBeLessThan(pier.width / 2)
 })

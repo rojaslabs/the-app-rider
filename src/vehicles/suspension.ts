@@ -8,26 +8,25 @@ const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(h
 type Spring = { stiffness: number, damping: number, stroke: number }
 const fork: Spring = { stiffness: 130, damping: 20, stroke: .06 }
 const rigid: Spring = { stiffness: 190, damping: 25, stroke: .035 }
-const scooter: Spring = { stiffness: 130, damping: 20, stroke: .06 }
 
 type Load = {
   accel?: number // forward acceleration in m/s²
   knock?: number // frontal impact, 0..1
   rough?: readonly [front: number, rear: number] // small lumps under each tyre
+  air?: number // share of gravity off the ground
 }
 
-// Each axle carries its share of the vehicle on a damped spring. The wheel follows the
+// Each axle carries its share of the bicycle on a damped spring. The wheel follows the
 // ground, or falls when it drops away, while the frame above moves on its own.
-export function createSuspension(bike = true) {
+export function createSuspension() {
   const axles = [fork, rigid].map(spring => ({
-    spring: bike ? spring : scooter,
-    y: 0, speed: 0, body: 0, bodySpeed: 0, ground: 0, floor: 0, change: 0, trend: 0,
+    spring, y: 0, speed: 0, body: 0, bodySpeed: 0, ground: 0, floor: 0, change: 0, trend: 0,
   }))
   let ready = false, centre = 0, rising = 0, sag = 0, sagSpeed = 0
 
-  function step(dt: number, front: number, rear: number, { accel = 0, knock = 0, rough = [0, 0] }: Load = {}) {
+  function step(dt: number, front: number, rear: number, { accel = 0, knock = 0, rough = [0, 0], air = 1 }: Load = {}) {
     const grounds = [front, rear]
-    // Snap on the first frame and after the vehicle is moved elsewhere. A wheel in the air
+    // Snap on the first frame and after the bicycle is moved elsewhere. A wheel in the air
     // over a steep bank is not that: it falls until it lands.
     if (!ready || grounds.some((g, i) => Math.abs(g - axles[i]!.ground) > .6)) {
       axles.forEach((w, i) => {
@@ -41,7 +40,7 @@ export function createSuspension(bike = true) {
     let bump = 0
     if (dt > 0) {
       const steps = Math.ceil(dt * 240), h = dt / steps
-      // Braking dives onto the fork; pedalling and throttle squat gently on the rear.
+      // Braking dives onto the fork; pedalling squats gently on the rear.
       const transfer = accel < 0 ? Math.max(-8, accel) * .4 : Math.min(8, accel) * .15
       axles.forEach((w, i) => {
         const { stiffness, damping } = w.spring
@@ -52,7 +51,7 @@ export function createSuspension(bike = true) {
         w.ground = ground
         w.change = change
         const from = w.floor, to = ground + rough[i]!
-        const climb = clamp((to - from) / dt, -3, maxLaunch)
+        const climb = clamp((to - from) / dt, -3, maxLaunch * (1 + .9 * (1 - air)))
         const load = i ? transfer : -transfer
         if (!i) w.bodySpeed -= .7 * knock
         for (let n = 1; n <= steps; n++) {
@@ -61,9 +60,11 @@ export function createSuspension(bike = true) {
           // Well off the ground nothing holds the frame up: it falls with the wheel.
           const held = 1 - clamp((w.y - from - .17) / .15, 0, 1)
           const push = held * Math.max(0, gravity + stiffness * (w.y - w.body) + damping * (w.trend - w.bodySpeed))
-          w.bodySpeed += (push - gravity - load) * h
+          // Something light floats a little before it comes down.
+          const pull = gravity * (held + (1 - held) * air)
+          w.bodySpeed += (push - pull - load) * h
           w.body += w.bodySpeed * h
-          w.speed -= (gravity + 6 * push) * h
+          w.speed -= (pull + 6 * push) * h
           const floor = from + (to - from) * n / steps
           w.y += w.speed * h
           if (w.y <= floor) {

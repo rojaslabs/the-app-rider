@@ -11,7 +11,7 @@ test('cruza la pradera, regresa a la calle y aprovecha la bajada', async ({ page
   await page.addInitScript(() => {
     const snapshot: SaveV1 = {
       version: 1, state: {
-        day: 1, vehicle: 'bike', completed: [],
+        day: 1, completed: [],
         mission: { phase: 'idle' }, pose: { x: 0, z: 8, yaw: Math.PI / 2, speed: 0 },
       },
     }

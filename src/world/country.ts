@@ -69,10 +69,10 @@ export const terraces = [
 // Ground worn bare or paved for a purpose: centre, half extents and linear colour.
 const paving = [.34, .31, .265], sand = [.5, .37, .2], gravel = [.45, .335, .185], tar = [.1, .116, .145]
 export const floors = [
-  { x: 388, z: -15.5, w: 64, d: 12.5, tint: paving }, { x: 420, z: 20, w: 15, d: 13, tint: paving }, { x: 356, z: 20, w: 12, d: 11, tint: paving },
-  { x: 386, z: 19, w: 6.9, d: 19, tint: paving },
-  { x: 212, z: -20, w: 48, d: 9, tint: [.62, .49, .27] }, { x: 254, z: 277, w: 19, d: 16, tint: sand }, { x: 478, z: 348, w: 5.5, d: 52, tint: tar }, { x: 491, z: 340, w: 9, d: 9, tint: tar },
-  { x: 100, z: 908, w: 16.8, d: 16.8, tint: gravel }, { x: 382, z: 250, w: 21, d: 15, tint: gravel },
+  { x: 388, z: -15.5, w: 64, d: 12.5, tint: paving, kind: 'paving' }, { x: 420, z: 20, w: 15, d: 13, tint: paving, kind: 'paving' }, { x: 356, z: 20, w: 12, d: 11, tint: paving, kind: 'paving' },
+  { x: 386, z: 19, w: 6.9, d: 19, tint: paving, kind: 'paving' },
+  { x: 212, z: -20, w: 48, d: 9, tint: [.62, .49, .27], kind: 'sand' }, { x: 254, z: 277, w: 19, d: 16, tint: sand, kind: 'sand' }, { x: 478, z: 348, w: 5.5, d: 52, tint: tar, kind: 'asphalt' }, { x: 491, z: 340, w: 9, d: 9, tint: tar, kind: 'asphalt' },
+  { x: 100, z: 908, w: 16.8, d: 16.8, tint: gravel, kind: 'gravel' }, { x: 382, z: 250, w: 21, d: 15, tint: gravel, kind: 'gravel' },
 ] as const
 // How much of a floor there is at a spot, 0..1, with a ragged edge.
 export function floorAt(x: number, z: number) {
@@ -81,7 +81,7 @@ export function floorAt(x: number, z: number) {
     if (u > soft + 2 || v > soft + 2) continue
     // Rounded corners and edges worn by feet and wheels.
     const out = Math.hypot(Math.max(0, u), Math.max(0, v)) + Math.min(0, Math.max(u, v)) - soft + (o.tint === tar ? 0 : .7 * lumps(x, z, 3))
-    if (out < 1.2) return { tint: o.tint, amount: smooth((1.2 - out) / 1.6) }
+    if (out < 1.2) return { tint: o.tint, kind: o.kind, amount: smooth((1.2 - out) / 1.6) }
   }
 }
 

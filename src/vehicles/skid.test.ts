@@ -10,7 +10,7 @@ const flat: Terrain = {
 
 it('swings the tail out when braking in a corner and keeps the new direction', () => {
   const stop = (steer: number) => {
-    const driver = createDriver('bike', { x: 0, z: 0, yaw: 0, speed: 7 }, new Bus())
+    const driver = createDriver({ x: 0, z: 0, yaw: 0, speed: 7 }, new Bus())
     for (let i = 0; i < 20; i++) driver.step(1 / 60, { throttle: 0, steer, brake: false }, flat)
     let widest = 0, skid = 0
     let pose = driver.step(0, { throttle: 0, steer, brake: false }, flat)

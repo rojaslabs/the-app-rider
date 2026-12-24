@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point, Terrain } from '../core/contracts'
 import { floorAt, lagoonAt } from './country'
 import { generator, patches } from './growth'
+import { offAsphalt } from './junctions'
 import { trees } from './layout'
 import { woods } from './outland'
 import { nearWater } from './pools'
@@ -15,7 +16,7 @@ import { zonesNear } from './zones'
 // Light things lying about all over the country: fallen leaves, pine cones, mushrooms, dandelions,
 // flowers and shells. They exist around the rider only, react to whatever passes and stay as it left them.
 type Kind = 'leaf' | 'cone' | 'cap' | 'puff' | 'bloom' | 'shell' | 'seed'
-export type Mover = Point & { yaw: number, speed: number, wide: number, onFoot?: boolean }
+export type Mover = Point & { yaw: number, speed: number, wide: number }
 type Item = {
   kind: Kind, index: number, tone: Color, size: number, home: Vector3
   p: Vector3, q: Quaternion, v: Vector3, spin: Vector3, air: boolean, ready: number, gone: boolean, age: number
@@ -110,7 +111,7 @@ export function createLitter(terrain: Pick<Terrain, 'height'>, share = 1, random
     }
     const spot = () => ({ x: x0 + luck() * cell, z: z0 + luck() * cell })
     const dryLand = (p: Point) => p.z > -30 && lagoonAt(p.x, p.z) > 1 && !nearWater(p, .3)
-    const verge = (p: Point) => { const road = roadAt(p, 3); return townRoad(p) < 7 ? -1 : road ? road.distance - road.route.width / 2 : 3 }
+    const verge = (p: Point) => { const road = roadAt(p, 3); return townRoad(p) < 7 ? -1 : Math.min(offAsphalt(p), road ? road.distance - road.route.width / 2 : 3) }
     if (middle.z < -34 || lagoonAt(middle.x, middle.z) < .9) return { ...middle, items }
     const around = standing(middle), leafy = around.filter(o => o.kind === 'aspen'), pines = around.filter(o => o.kind === 'pine'), tar = !!floorAt(middle.x, middle.z)
     const inVilla = townRoad(middle) < 7 || (Math.abs(middle.x - 22) < 24 && Math.abs(middle.z - 8) < 34)
@@ -191,7 +192,7 @@ export function createLitter(terrain: Pick<Terrain, 'height'>, share = 1, random
   function press(m: Mover) {
     const pace = Math.abs(m.speed)
     if (pace < .7) return
-    const east = Math.sin(m.yaw), south = -Math.cos(m.yaw), half = m.wide > .5 ? 2 : m.onFoot ? .15 : axle, wash = m.wide + pace * (m.wide > .5 ? .05 : .035)
+    const east = Math.sin(m.yaw), south = -Math.cos(m.yaw), half = m.wide > .5 ? 2 : axle, wash = m.wide + pace * (m.wide > .5 ? .05 : .035)
     for (let i = Math.floor((m.x - 2.6) / cell); i <= Math.floor((m.x + 2.6) / cell); i++) for (let j = Math.floor((m.z - 2.6) / cell); j <= Math.floor((m.z + 2.6) / cell); j++)
       for (const o of awake.get(key(i, j))?.items ?? []) {
         if (o.gone || o.ready > 0) continue

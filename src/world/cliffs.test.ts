@@ -22,7 +22,7 @@ it('neither lets a bicycle climb the walls nor fall off the road', () => {
     const from = ringSpot(s)
     // The avenue into town leaves through a grassy bank that can be ridden down.
     if (Math.hypot(from.x + 62, from.z - 33) < 12) continue
-    const { position } = terrain.resolve(from, ringSpot(s, out), .45, 'bike')
+    const { position } = terrain.resolve(from, ringSpot(s, out), .45)
     expect(Math.abs(height(position) - height(from)), `s=${s} out=${out}`).toBeLessThan(3)
   }
   expect(panels.length).toBeGreaterThan(40)
@@ -30,11 +30,11 @@ it('neither lets a bicycle climb the walls nor fall off the road', () => {
 
 it('slides along the foot of a wall instead of sticking to it', () => {
   const s = stretch[Math.floor(stretch.length / 2)]!, { ux, uz } = ringSpot(s)
-  let at = terrain.resolve(ringSpot(s), ringSpot(s, 14), .45, 'bike').position
+  let at = terrain.resolve(ringSpot(s), ringSpot(s, 14), .45).position
   const start = at
   for (let i = 0; i < 40; i++) {
     // Mostly along the road, partly into the rock.
-    at = terrain.resolve(at, { x: at.x + ux * .12 + uz * .06, z: at.z + uz * .12 - ux * .06 }, .45, 'bike').position
+    at = terrain.resolve(at, { x: at.x + ux * .12 + uz * .06, z: at.z + uz * .12 - ux * .06 }, .45).position
     expect(tooSteep(at)).toBeUndefined()
   }
   expect(Math.hypot(at.x - start.x, at.z - start.z)).toBeGreaterThan(2)
@@ -42,7 +42,7 @@ it('slides along the foot of a wall instead of sticking to it', () => {
 
 it('reaches the lookout, above the road, by the zigzag trail', () => {
   const trail = routes.find(r => r.name === 'lookout')!, end = trail.points.at(-1)!
-  expect(terrain.resolve(end, lookout, .45, 'bike').blocked).toBe(false)
+  expect(terrain.resolve(end, lookout, .45).blocked).toBe(false)
   expect(height(lookout) - height(ring.points.reduce((a, b) =>
     Math.hypot(a.x - lookout.x, a.z - lookout.z) < Math.hypot(b.x - lookout.x, b.z - lookout.z) ? a : b))).toBeGreaterThan(8)
 })

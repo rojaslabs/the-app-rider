@@ -7,7 +7,7 @@ Las firmas viven en src/core/contracts.ts y el bus síncrono en src/core/bus.ts.
 Origen en el centro del pueblo. Una unidad equivale a un metro. +X este, +Z sur, +Y arriba. Yaw cero mira al norte (−Z) y aumenta hacia el este en radianes. Velocidad en m/s, dt en segundos limitado a 0,05. El coordinador gestiona resize y añade World.root y Driver.model a la escena.
 
 1. A combina teclado, mando y táctil en Input.sample. Throttle y steer van de −1 a 1, positivo para avanzar y girar a la derecha. Brake indica frenado.
-2. Driver.step consulta Terrain. B devuelve altura en metros, superficie y posición permitida tras barrer un disco de radio en metros. La moto solo circula en street. La bici admite street, trail y offroad dentro del terreno firme y libre de obstáculos. Si blocked, A frena y emite collision con la posición al iniciar el contacto. A actualiza su modelo y devuelve Pose. La física integra en intervalos de hasta 1/120 s. Una pulsación breve en bici completa media vuelta de biela y sostener el control encadena pedaladas. En moto el acelerador aumenta gradualmente. DriveFeedback comunica al HUD y al audio el esfuerzo instantáneo de 0 a 1, el estado de frenado, la superficie y la pendiente longitudinal en metros de desnivel por metro horizontal. No se guarda entre sesiones.
+2. Driver.step consulta Terrain. B devuelve altura en metros, superficie y posición permitida tras barrer un disco de radio en metros. La bici admite street, trail y offroad dentro del terreno firme y libre de obstáculos. Si blocked, A frena y emite collision con la posición al iniciar el contacto. A actualiza su modelo y devuelve Pose. La física integra en intervalos de hasta 1/120 s. Una pulsación breve completa media vuelta de biela y sostener el control encadena pedaladas. DriveFeedback comunica al HUD y al audio el esfuerzo instantáneo de 0 a 1, el estado de frenado, la superficie y la pendiente longitudinal en metros de desnivel por metro horizontal. No se guarda entre sesiones.
 3. El coordinador pasa Pose a Gameplay.updatePose y CameraRig.follow. La cámara sigue la cota del terreno y el repartidor apoya ambas ruedas en la misma malla mediante Terrain.height. createAlmanac lleva hora y clima, y skyAt los convierte en un Sky con sol, colores, nubes, lluvia y noche. El coordinador entrega el mismo Sky a World.setSky (luces, niebla, piso mojado y sombras centradas en el repartidor) y a paint de createVista (cielo, montañas y lago). El agua y las nubes se animan en segundos absolutos. El relieve del mapa se pinta de a poco desde HUD.render y aparece cuando está listo.
 
 ## Red vial y mundo exterior
@@ -34,7 +34,7 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 `src/world/litter.ts` reparte cosas sueltas alrededor del repartidor en cuadros de 4 m. `src/world/animals.ts` tiene las manadas (`herds`) y sus hábitos, `src/world/species.ts` los cuerpos, hechos de tubos con anillos a lo largo de lomo, cuello y patas, que el sombreador articula en cadera, rodilla y cuello, y `src/world/critters.ts` mariposas y luciérnagas.
 
-`wade` de Terrain es opcional: profundidad del agua en metros en un punto. El vehículo la usa para frenar. `ashore` deja entrar hasta 0,42 m de profundidad, salvo junto al muelle, el embarcadero y el puente.
+`wade` de Terrain es opcional: profundidad del agua en metros en un punto. La bici la usa para frenar. `ashore` deja entrar hasta 0,42 m de profundidad, salvo junto al muelle, el embarcadero y el puente.
 
 `src/world/puddles.ts` dibuja el entorno visto desde el agua cuando llueve y `wetGround` de `src/world/climate.ts` lo mezcla en charcos y asfalto. `src/world/gravel.ts` mueve las piedras sueltas cerca del repartidor; `update` devuelve cuántas se movieron, para el sonido.
 
@@ -42,7 +42,7 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 `src/world/vista/mirror.ts` dibuja en baja resolución lo que reflejan el lago, la laguna y los charcos, cada uno con su capa (`lakeLayer`, `pondLayer`, `puddleLayer`). Solo aparece lo marcado con `reflected(objeto, filtro, capa)`; cielo y cerros los calcula el sombreador del agua.
 
-`movers` de `src/world/terrain.ts` es la lista de cuerpos circulares en movimiento. `createTraffic(fijos, errantes)` agrega ahí sus autos y resolve los trata como obstáculos para ambos vehículos. Los fijos dan vueltas a la circunvalación; los errantes recorren las calles del valle y reaparecen lejos del repartidor cuando los deja atrás.
+`movers` de `src/world/terrain.ts` es la lista de cuerpos circulares en movimiento. `createTraffic(fijos, errantes)` agrega ahí sus autos y resolve los trata como obstáculos. Los fijos dan vueltas a la circunvalación; los errantes recorren las calles del valle y reaparecen lejos del repartidor cuando los deja atrás.
 
 El arranque muestra primero el HUD y compila los sombreadores en paralelo (`compileAsync`); el bucle parte cuando terminan. Sin tarjeta gráfica (`software` en `src/main.ts`) se quitan suavizado de bordes, pasto, reflejos del lago, luces móviles y parte del tráfico y la lluvia. Las pruebas e2e corren en ese modo.
 
@@ -54,6 +54,7 @@ El arranque muestra primero el HUD y compila los sombreadores en paralelo (`comp
 - Controls suma bell. DriveFeedback suma skid, bump y flow, todos opcionales.
 - World.setSky recibe el foco y la humedad. createWorld devuelve además explore(punto, presupuesto) y acepta light, dress y dropped.
 - El HUD recibe land, brooks, ponds y regions en vez de terrain y waters.
+- La bicicleta es el único vehículo: desaparecen Vehicle, GameState.vehicle, la acción vehicle, Controls.run y dismount, DriveFeedback.foot, Driver.onFoot y el último parámetro de Terrain.resolve, Terrain.ahead y CameraRig.follow. createDriver recibe pose y bus. Las partidas guardadas con moto se abren igual.
 - Terrain suma wade, opcional.
 - El audio suma las señales gravel, bleat, moo, cluck, quack, bark y meow.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.

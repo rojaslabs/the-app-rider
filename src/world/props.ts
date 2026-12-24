@@ -130,7 +130,7 @@ export function createProps(terrain: Pick<Terrain, 'height' | 'resolve'>, random
       }
       item.v.y -= 9.81 * dt
       const next = { x: item.p.x + item.v.x * dt, z: item.p.z + item.v.z * dt }
-      const { position, blocked } = terrain.resolve(item.p, next, width[item.kind], 'bike')
+      const { position, blocked } = terrain.resolve(item.p, next, width[item.kind])
       if (blocked) {
         item.v.x *= -.35
         item.v.z *= -.35

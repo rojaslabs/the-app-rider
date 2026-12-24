@@ -4,11 +4,11 @@ Prototipo de la fase 1. Hay un pedido en la mañana del día 1. Lleva dos pancit
 
 ## Jugar
 
-1. Abre el teléfono con **P**. Elige bici o moto y acepta el pedido.
+1. Abre el teléfono con **P**. Acepta el pedido.
 2. Sigue recto hasta el círculo frente a Panadería Miga. Frena con **Espacio** y recoge con **E**.
-3. Sigue la calle hasta el lago y gira a la derecha. La bici también puede tomar el sendero diagonal desde la panadería.
+3. Sigue la calle hasta el lago y gira a la derecha. También puedes tomar el sendero diagonal desde la panadería.
 4. Pulsa **E** en el círculo del embarcadero para entregar.
-5. Para probar la otra ruta o el otro vehículo, abre el teléfono y elige **Volver a jugar desde el inicio**. Esto reemplaza el guardado del prototipo.
+5. Para probar la otra ruta, abre el teléfono y elige **Volver a jugar desde el inicio**. Esto reemplaza el guardado del prototipo.
 
 ## Explorar la pradera
 
@@ -42,11 +42,11 @@ El mapa pequeño muestra unos 120 m alrededor y se aleja al ganar velocidad, has
 
 Al lago y a la laguna se puede entrar unos dos metros desde la orilla, hasta que el agua llega a los ejes. El agua frena, salpica y deja las ruedas goteando.
 
-Por todo el valle hay hojas sueltas, montones para atravesar, piñas, hongos, dientes de león que se deshacen, flores que pierden los pétalos y conchas en la playa. Reaccionan a la bici, a las botas y a los autos, y quedan como los dejaste.
+Por todo el valle hay hojas sueltas, montones para atravesar, piñas, hongos, dientes de león que se deshacen, flores que pierden los pétalos y conchas en la playa. Reaccionan a la bici y a los autos, y quedan como los dejaste.
 
 Hay ovejas, vacas, caballos, ciervos, conejos, gallinas, patos, ranas, perros y gatos (naranjos, negros, atigrados grises, calicós y careyes). Cada uno se comporta a su manera: los ciervos huyen de lejos, los caballos corren a tu lado los perros te siguen un rato y los gatos se acercan si te quedas quieto. El timbre asusta a casi todos. De día hay mariposas sobre las flores y de noche luciérnagas.
 
-Con lluvia, los charcos y el asfalto mojado reflejan árboles, casas, autos y al repartidor. En los senderos, las piedras sueltas saltan al pisarlas con las ruedas o las botas y se quedan donde caen.
+Con lluvia, los charcos y el asfalto mojado reflejan árboles, casas, autos y al repartidor. En los senderos, las piedras sueltas saltan al pisarlas con las ruedas y se quedan donde caen.
 
 ## Equilibrio en bicicleta
 
@@ -56,17 +56,12 @@ La bici se inclina para girar y las curvas se abren con la velocidad. Frena ante
 
 Frena mientras giras para derrapar y salir apuntando a otro lado. Si vas directo a un muro, un pretil o la orilla, el repartidor derrapa y se detiene justo antes; si giras a tiempo, sigues de largo. Al rozar un borde pierdes solo la velocidad que iba contra él. Las ruedas levantan hojas y polvo, apartan el pasto y dejan huella. Los setos se agitan al pasar, los árboles botan hojas si los chocas, y los conos, cajas y pelotas salen volando. Toca el timbre con **Q** (LB en mando, ♪ en pantalla) para espantar a las palomas.
 
-## A pie desde la moto
-
-Pulsa **F** casi detenido para bajarte. Camina con W/S y gira con A/D. Mantén **Shift** para correr. El vehículo queda estacionado; acércate y pulsa **F** para volver a subir. En mando usa X y RB; en pantalla táctil, ⇅ y ».
-
 ## Conducción
 
-- **Bici**. Toca W o ↑ para dar una pedalada. Mantén pulsado para seguir pedaleando. Al soltar, el ciclista termina la pedalada y las ruedas siguen girando. La grava y el pasto ofrecen más resistencia y menos agarre que la calle.
-- **Moto**. Mantén W o ↑ para acelerar progresivamente. Con un mando puedes dosificar el acelerador con RT.
-- **Ambos vehículos**. Suelta para rodar por inercia, usa A/D o ←/→ para girar y Espacio para frenar. S o ↓ permite retroceder. La tarjeta indica el tipo de suelo, la pendiente y la velocidad en km/h.
+- Toca W o ↑ para dar una pedalada. Mantén pulsado para seguir pedaleando. Al soltar, el ciclista termina la pedalada y las ruedas siguen girando. La grava y el pasto ofrecen más resistencia y menos agarre que la calle.
+- Usa A/D o ←/→ para girar y Espacio para frenar. S o ↓ permite retroceder. La tarjeta indica el tipo de suelo, la pendiente y la velocidad en km/h.
 
-Puedes girar en el sitio. Esc abre o cierra el menú y el mapa se amplía al pulsarlo. La partida se guarda en el navegador en cada cambio de etapa. Vuelve a la misma dirección para retomarla. La moto circula solo por calles. Si la eliges desde el sendero o la pradera, aparecerá en la calle más cercana.
+Puedes girar en el sitio. Esc abre o cierra el menú y el mapa se amplía al pulsarlo. La partida se guarda en el navegador en cada cambio de etapa. Vuelve a la misma dirección para retomarla.
 
 En pantallas táctiles usa los controles de abajo y toca los botones de la interfaz. En un mando estándar usa el stick izquierdo, Y para el teléfono, la cruceta para navegar, A para seleccionar o interactuar, B para volver y Start para el menú.
 

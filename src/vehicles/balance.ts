@@ -17,7 +17,7 @@ export function createBalance(initialSpeed: number) {
   }
 
   function step(dt: number, speed: number, steer: number, surface: Surface, bump: number,
-    phase: number, effort: number, higherSide: number) {
+    phase: number, effort: number, higherSide: number, unsteady = 1) {
     const pace = Math.abs(speed)
     const roughness = surface === 'offroad' ? 1 : surface === 'trail' ? .55 : 0
     const slow = Math.max(0, 1 - pace / 3.5)
@@ -32,8 +32,11 @@ export function createBalance(initialSpeed: number) {
     const steady = 1 / (1 + (Math.max(0, pace - 1.5) * .45) ** 2)
     const uneven = roughness * steady * (.052 * Math.sin(travel * 3.7) + .029 * Math.sin(travel * 7.1))
     const sway = speed < 0 ? 0 : slow * effort * .065 * Math.cos(phase)
-    const target = moving * (uneven + sway - steer * slow * .093)
-    rate += Math.min(1.35, bump * 10) * (Math.sign(roll) || Math.sign(Math.cos(phase)) || 1)
+    // A tall load tips over at walking pace and settles down once the wheels spin.
+    const topple = 1 + (unsteady - 1) * Math.max(0, Math.min(1, (3.4 - pace) / .8))
+    const heavy = (topple - 1) * (.1 * Math.sin(travel * 1.9) + .06 * Math.sin(travel * 4.3 + 1))
+    const target = moving * ((uneven + sway - steer * slow * .093) * topple + heavy)
+    rate += topple * Math.min(1.35, bump * 10) * (Math.sign(roll) || Math.sign(Math.cos(phase)) || 1)
 
     const steps = Math.ceil(dt * 120)
     for (let i = 0; i < steps; i++) {
@@ -49,7 +52,7 @@ export function createBalance(initialSpeed: number) {
     const foot = support * support * (3 - 2 * support)
     // The front wheel tracks the lean. At rest the planted foot arrests the drift.
     const excess = roll - clamp(roll, .032 * (1 - roughness))
-    const drift = -excess * moving * (.38 + slow * .98 + roughness * .5) * Math.sign(speed)
+    const drift = -excess * moving * (.38 + slow * .98 + roughness * .5) * Math.sign(speed) * topple
     return { roll, drift, foot, side, jolt }
   }
   return { step, hit }

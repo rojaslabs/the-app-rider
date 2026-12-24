@@ -16,7 +16,6 @@ export function createGameplay(bus: Bus, places: readonly POI[], storage: Storag
   const saved = storage.load()
   let state: GameState = validSave(saved) ? saved.state : {
     day: 1,
-    vehicle: 'bike',
     pose: { x: 0, z: 24, yaw: 0, speed: 0 },
     mission: { phase: 'idle' },
     completed: [],
@@ -37,11 +36,6 @@ export function createGameplay(bus: Bus, places: readonly POI[], storage: Storag
       const { mission } = state
       const orderId = order.id
       switch (action.type) {
-        case 'vehicle':
-          if (mission.phase === 'idle' && action.vehicle !== state.vehicle) {
-            commit({ vehicle: action.vehicle })
-          }
-          return
         case 'accept':
           if (mission.phase === 'idle' && action.orderId === orderId && !state.completed.includes(orderId)) {
             commit({ mission: { phase: 'pickup', orderId } })

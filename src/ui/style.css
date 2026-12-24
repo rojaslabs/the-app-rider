@@ -120,13 +120,32 @@
 .junco h2::before { content: ''; display: block; width: 42px; border-top: 4px dashed #ef7455; margin-bottom: 12px }
 .junco p { margin: 4px 0; font-weight: 500; line-height: 1.55 }
 .junco section button { background: #ebe8d3 }
-.junco .vehicles { display: flex; gap: 10px }
-.junco .vehicles button { flex: 1 }
 .junco .sky span { display: contents }
 .junco .sky svg { width: 17px; height: 17px }
 .junco time { font-variant-numeric: tabular-nums }
 .junco .chips { display: flex; flex-wrap: wrap; gap: 6px }
 .junco .chips button { flex: 1 1 auto; min-height: 38px; padding: 6px 9px; border-radius: 11px; font-size: 13px }
+.junco .ticket .load { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 8px; width: 100%; margin-top: 7px; padding: 6px 10px; text-align: left; background: #0e2c3b; color: #f6ead0 }
+.junco .load svg { width: 18px; height: 18px }
+.junco .load b { font-size: 12px }
+.junco .load i { display: block; min-height: 1.1em; font: 700 12px/1.1 system-ui; color: #a9d8c2 }
+.junco .load i:empty { display: none }
+.junco .load u { grid-column: 1 / -1; position: relative; height: 5px; border-radius: 3px; background: #ffffff26; overflow: hidden }
+.junco .load s { position: absolute; inset: 0; border-radius: 3px; background: #8fd6a8 }
+.junco .load[data-gauge=none] u { display: none }
+.junco .load[data-gauge=bar] s { width: calc(var(--level, 0) * 100%) }
+.junco .load[data-gauge=centre] s { width: 16%; left: calc(42% + var(--level, 0) * 42%) }
+.junco .load:is([data-mood=leaning], [data-mood=sloshing], [data-mood=restless], [data-mood=gust], [data-mood=wobbly]) :is(i, s) { color: #ffc75a }
+.junco .load:is([data-mood=leaning], [data-mood=sloshing], [data-mood=gust]) s { background: #ffc75a }
+.junco .load:is([data-mood=risky], [data-mood=damaged], [data-mood=wild], [data-mood=pulling], [data-mood=tight]) i { color: #ff8f78 }
+.junco .load:is([data-mood=risky], [data-mood=damaged], [data-mood=wild]) s { background: #ff6f55 }
+.junco dialog:has(.cargo) { width: min(860px, 100vw - 28px); max-height: 92dvh }
+.junco .cargo { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px }
+.junco section .cargo button { display: grid; justify-items: start; align-content: start; gap: 4px; padding: 11px 13px; text-align: left; font-weight: 500 }
+.junco .cargo b { font: bold 17px/1.1 Georgia, serif }
+.junco .cargo span { font-size: 13px; line-height: 1.35 }
+.junco .cargo small { font-size: 11.5px; line-height: 1.35 }
+.junco .cargo em { font-style: normal; font-weight: 800 }
 .junco .pin { transform: scale(var(--pin, 1)) }
 .junco .atlas { --pin: .4 }
 .junco .region { font: italic 700 4.4px Georgia, serif; fill: #24453f; stroke: #f6f0d8; stroke-width: 1.3px; paint-order: stroke }
@@ -184,7 +203,6 @@
   .junco .tools { flex-direction: column-reverse; align-items: end; gap: 6px }
   .junco [data-act=map] { width: 96px; padding: 4px }
   .junco [data-act=interact] { padding: 9px; bottom: calc(80px + max(18px, env(safe-area-inset-bottom))) }
-  .junco .vehicles button { padding: 6px }
 }
 @media (max-height: 520px) and (min-width: 560px) { .junco .found { top: auto; bottom: 12px } }
 @media (max-height: 480px) {

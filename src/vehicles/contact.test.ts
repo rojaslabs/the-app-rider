@@ -1,4 +1,4 @@
-﻿import { expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { Vector3 } from 'three'
 import { Bus } from '../core/bus'
 import type { Terrain, Surface } from '../core/contracts'
@@ -10,7 +10,7 @@ function ride(grade: number, speed: number, surface: Surface = 'street') {
     surface: () => surface,
     resolve: (_, position) => ({ position, blocked: false }),
   }
-  const driver = createDriver('bike', { x: 0, z: 0, yaw: 0, speed }, new Bus())
+  const driver = createDriver({ x: 0, z: 0, yaw: 0, speed }, new Bus())
   const step = (throttle = 0, brake = false) => driver.step(.05, { throttle, brake, steer: 0 }, terrain)
   return { driver, terrain, step }
 }

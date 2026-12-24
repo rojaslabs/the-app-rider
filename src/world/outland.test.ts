@@ -35,7 +35,7 @@ it('lets a bicycle reach every place from one of the roads around it', () => {
       return { near, away: away(near) }
     }).sort((a, b) => a.away - b.away).slice(0, 6)
     const reached = closest.map(({ near }) => {
-      const end = terrain.resolve(near, { x, z }, .45, 'bike').position
+      const end = terrain.resolve(near, { x, z }, .45).position
       return Math.hypot(end.x - x, end.z - z)
     })
     expect(Math.min(...reached), name).toBeLessThan(radius)

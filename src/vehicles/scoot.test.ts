@@ -8,7 +8,7 @@ import { createMotion } from './motion'
 const back = { throttle: -1, steer: 0, brake: false }
 
 it('backs up in slow pushes, keeping the planted foot still on the ground', () => {
-  const motion = createMotion('bike')
+  const motion = createMotion()
   let speed = 0, travelled = 0, steps = 0
   let last = { spot: 0, down: false }
   for (let i = 0; i < 240; i++) {
@@ -28,7 +28,7 @@ it('backs up in slow pushes, keeping the planted foot still on the ground', () =
 })
 
 it('returns the foot under the rider after stopping, and still backs up a slope', () => {
-  const motion = createMotion('bike')
+  const motion = createMotion()
   let speed = 0, travelled = 0
   const run = (seconds: number, controls: typeof back, grade = 0) => {
     let move = motion.advance(0, speed, controls, 'street', grade)
@@ -52,7 +52,7 @@ it('keeps one foot off the pedals while reversing', () => {
     height: () => 0, surface: () => 'street',
     resolve: (_, position) => ({ position, blocked: false }),
   }
-  const driver = createDriver('bike', { x: 0, z: 0, yaw: 0, speed: 0 }, new Bus())
+  const driver = createDriver({ x: 0, z: 0, yaw: 0, speed: 0 }, new Bus())
   // The lowest shoe is on the ground at some point of every stride.
   let lowest = Infinity
   for (let i = 0; i < 120; i++) {

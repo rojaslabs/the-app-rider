@@ -3,6 +3,8 @@ import { expect, it } from 'vitest'
 import { trees } from './layout'
 import { painter } from './palette'
 import { createPigeons } from './pigeons'
+import { terrain } from './terrain'
+import { groundAt, markOf } from './tracks'
 import { createWake, type Ride } from './wake'
 
 const flat = { height: () => 0 }
@@ -56,12 +58,29 @@ it('leaves tyre marks on loose ground and when skidding, not on clean asphalt', 
   const marked = (ride: Partial<Ride>) => {
     const wake = createWake(new Group(), flat, () => .5)
     for (let i = 0; i < 30; i++) wake.update(.02, { ...riding, ...ride, z: -i * .12 })
-    const marks = wake.root.children[1] as InstancedMesh
-    return Array.from({ length: marks.count }, (_, i) => marks.instanceMatrix.array[i * 16 + 15 - 5]!).filter(Boolean).length
+    return wake.tracks.count
   }
   expect(marked({})).toBe(0)
   expect(marked({ surface: 'trail' })).toBeGreaterThan(8)
   expect(marked({ skid: .8 })).toBeGreaterThan(8)
+})
+
+it('marks each kind of ground with a shade of its own', () => {
+  const at = (x: number, z: number) => groundAt({ x, z }, terrain.surface({ x, z }))
+  expect(at(0, 10)).toBe('asphalt')
+  expect(at(6, 10)).toBe('paving')
+  expect(at(12, -9)).toBe('gravel')
+  expect(at(386, -50)).toBe('boards')
+  expect(at(212, -20)).toBe('sand')
+  expect(at(188, 350)).toBe('soil')
+  expect(at(112, 486)).toBe('grass')
+  // Rubber darkens asphalt evenly; a meadow loses its green and shows the earth.
+  const road = markOf('asphalt', .8), lawn = markOf('grass', .8)
+  expect(Math.max(...road.tint) - Math.min(...road.tint)).toBeLessThan(.06)
+  expect(lawn.tint[1]).toBeLessThan(lawn.tint[0] - .15)
+  expect(markOf('asphalt', 0).power).toBe(0)
+  expect(markOf('asphalt', .8, 1).power).toBeLessThan(road.power * .6)
+  expect(markOf('gravel', .8, 1).tint[0]).toBeLessThan(markOf('gravel', .8).tint[0])
 })
 
 it('scares the pigeons once with the wheels or the bell and brings them back later', () => {

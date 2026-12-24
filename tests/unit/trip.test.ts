@@ -9,15 +9,14 @@ import { destination } from '../../src/waypoint'
 import type { Pose, SaveV1 } from '../../src/core/contracts'
 
 const world = createWorld(new Scene())
-test.each(['bike', 'motorbike'] as const)('pedido en calles de Villa Junco con %s', vehicle => {
+test('pedido en calles de Villa Junco', () => {
   const bus = new Bus()
   let snapshot: SaveV1 | null = null
   const storage = { load: () => snapshot, save: (value: SaveV1) => { snapshot = value } }
   const game = createGameplay(bus, world.places, storage)
   bus.on('action', action => game.dispatch(action))
-  bus.emit('action', { type: 'vehicle', vehicle })
   bus.emit('action', { type: 'accept', orderId: orders[0]!.id })
-  const driver = createDriver(game.state.vehicle, game.state.pose, bus)
+  const driver = createDriver(game.state.pose, bus)
   const tick = (throttle = 0, steer = 0, brake = false) => {
     game.updatePose(driver.step(.02, { throttle, steer, brake }, world))
   }
@@ -26,7 +25,7 @@ test.each(['bike', 'motorbike'] as const)('pedido en calles de Villa Junco con %
     for (let i = 0; i < 50; i++) tick(0, 0, true)
     expect(game.state.pose.speed).toBe(0)
   }
-  const stop = vehicle === 'bike' ? 1.5 : 4.5
+  const stop = 1.5
   const target = () => destination(game.state.mission, orders, world.places)
   expect(target()?.id).toBe('bakery')
   ride(p => p.z <= 6 + stop)
@@ -39,5 +38,4 @@ test.each(['bike', 'motorbike'] as const)('pedido en calles de Villa Junco con %
   expect(game.state.mission.phase).toBe('idle')
   const restored = createGameplay(new Bus(), world.places, storage)
   expect(restored.state.completed).toEqual(['rolls'])
-  expect(restored.state.vehicle).toBe(vehicle)
 })

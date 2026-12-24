@@ -4,8 +4,8 @@ import { generator } from './growth'
 import { roadAt } from './roads'
 
 // Loose pebbles on the gravel trails and along the edge of the roads. They only exist around the rider.
-// Wheels and boots push them aside, and they stay where they stop.
-export type Passer = Point & { yaw: number, speed: number, skid: number, onFoot: boolean }
+// Wheels push them aside, and they stay where they stop.
+export type Passer = Point & { yaw: number, speed: number, skid: number }
 type Pebble = {
   index: number, r: number, tone: number, ready: number, moving: boolean
   p: Vector3, v: Vector3, q: Quaternion, spin: Vector3
@@ -94,7 +94,7 @@ export function createGravel(terrain: Pick<Terrain, 'height' | 'surface'>, count
   }
 
   let middle: Point | undefined, last: { front: Point, rear: Point } | undefined
-  // Pushes whatever lies under a wheel, or a boot, on its way from `a` to `b`. Returns how many moved.
+  // Pushes whatever lies under a wheel on its way from `a` to `b`. Returns how many moved.
   function press(a: Point, b: Point, wide: number, rider: Passer) {
     const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz, pace = Math.abs(rider.speed), way = Math.sign(rider.speed) || 1
     const east = Math.sin(rider.yaw) * way, south = -Math.cos(rider.yaw) * way
@@ -129,11 +129,11 @@ export function createGravel(terrain: Pick<Terrain, 'height' | 'surface'>, count
         if (Math.hypot((ci + i + .5) * cell - rider.x, (cj + j + .5) * cell - rider.z) < reach) wake(ci + i, cj + j)
     }
     const spot = (d: number) => ({ x: rider.x + Math.sin(rider.yaw) * d, z: rider.z - Math.cos(rider.yaw) * d })
-    const now = rider.onFoot ? { front: spot(.12), rear: spot(-.05) } : { front: spot(axle), rear: spot(-axle) }
+    const now = { front: spot(axle), rear: spot(-axle) }
     let hit = 0
     if (last && dt > 0 && Math.abs(rider.speed) > .25) for (const wheel of ['front', 'rear'] as const) {
       // A jump in position is a new start, not a ride.
-      if (Math.hypot(now[wheel].x - last[wheel].x, now[wheel].z - last[wheel].z) < 1.5) hit += press(last[wheel], now[wheel], rider.onFoot ? .1 : .06, rider)
+      if (Math.hypot(now[wheel].x - last[wheel].x, now[wheel].z - last[wheel].z) < 1.5) hit += press(last[wheel], now[wheel], .06, rider)
     }
     last = now
     for (const o of moving) {

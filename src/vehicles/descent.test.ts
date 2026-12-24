@@ -6,7 +6,7 @@ import { createDriver } from './index'
 // Coast downhill and record the frame angles and height at 60 fps.
 function coast(height: Terrain['height'], surface: 'trail' | 'offroad') {
   const terrain: Terrain = { height, surface: () => surface, resolve: (_, position) => ({ position, blocked: false }) }
-  const driver = createDriver('bike', { x: 0, z: 0, yaw: 0, speed: 6 }, new Bus())
+  const driver = createDriver({ x: 0, z: 0, yaw: 0, speed: 6 }, new Bus())
   const body = driver.model.getObjectByName('body')!
   return Array.from({ length: 180 }, () => {
     driver.step(1 / 60, { throttle: 0, steer: 0, brake: false }, terrain)

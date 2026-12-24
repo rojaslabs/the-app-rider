@@ -9,8 +9,6 @@ const paths = {
   moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5',
   star: 'M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8Z',
   check: 'M3 13l6 6L21 5',
-  bike: 'M8 16a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M23 16a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M5 16l4-7h8l-5 7H5M12 16L8 6H6m14 10L16 4h3',
-  motorbike: 'M7 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M23 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M2 10h7q5-6 8 0l-4 7H9l-3-7M20 17L15 5h-3M17 8h3',
 }
 export function icon(name: keyof typeof paths) {
   return `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[name]}"/></svg>`

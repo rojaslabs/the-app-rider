@@ -5,41 +5,33 @@ import { nearWater } from './pools'
 import { height } from './relief'
 import { roadAt } from './roads'
 
-it.each(['bike', 'motorbike'] as const)('runs the entire loop and visits both places by %s', vehicle => {
+it('runs the entire loop and visits both places', () => {
   let from = { x: 0, z: 24 }
   for (const to of [places[0]!.position, { x: 0, z: -24 }, places[1]!.position, ...roads[0]!.points.slice(2)]) {
-    expect(terrain.resolve(from, to, 0.8, vehicle).blocked).toBe(false)
+    expect(terrain.resolve(from, to, 0.8).blocked).toBe(false)
     from = to
   }
 })
-it('reserves the shortcut for bikes', () => {
+it('takes the gravel shortcut across the gardens', () => {
   const start = { x: 0, z: 6 }, end = { x: 24, z: -24 }
   expect(terrain.surface({ x: 12, z: -9 })).toBe('trail')
-  expect(terrain.resolve(start, end, 0.6, 'bike').blocked).toBe(false)
-  expect(terrain.resolve(start, end, 0.6, 'motorbike').blocked).toBe(true)
-})
-it('cannot tunnel across gardens and slides with disc clearance', () => {
-  const hit = terrain.resolve({ x: 0, z: 24 }, { x: 44, z: 12 }, 0.7, 'motorbike')
-  expect(hit.blocked).toBe(true)
-  expect(hit.position.x).toBeCloseTo(4.3)
-  expect(hit.position.z).toBeCloseTo(12)
+  expect(terrain.resolve(start, end, 0.6).blocked).toBe(false)
 })
 
 it('crosses the meadow in both directions on a bike', () => {
   const street = { x: 0, z: 8 }, meadow = { x: 29, z: 8 }
   expect(terrain.surface(meadow)).toBe('offroad')
-  expect(terrain.resolve(street, meadow, .45, 'bike').blocked).toBe(false)
-  expect(terrain.resolve(meadow, street, .45, 'bike').blocked).toBe(false)
-  expect(terrain.resolve(street, meadow, .45, 'motorbike').blocked).toBe(true)
+  expect(terrain.resolve(street, meadow, .45).blocked).toBe(false)
+  expect(terrain.resolve(meadow, street, .45).blocked).toBe(false)
 })
 
 it.each([
   [0, 6, -14, 6], [0, 20, 15, 20], [0, 12, 12, 12], [24, -24, 24, -40],
   [0, 14, -9, 14], [23, 14, 23, 20],
 ])('blocks a bike from (%i,%i) to (%i,%i)', (x, z, endX, endZ) => {
-  const hit = terrain.resolve({ x, z }, { x: endX, z: endZ }, .45, 'bike')
+  const hit = terrain.resolve({ x, z }, { x: endX, z: endZ }, .45)
   expect(hit.blocked).toBe(true)
-  expect(terrain.resolve(hit.position, hit.position, .45, 'bike').blocked).toBe(false)
+  expect(terrain.resolve(hit.position, hit.position, .45).blocked).toBe(false)
 })
 
 it('climbs over the bakery ridge and descends to the shore', () => {
@@ -63,11 +55,11 @@ it('climbs over the bakery ridge and descends to the shore', () => {
 })
 
 it('lets wheels into the shallows of the lake and the lagoon, up to the hubs', () => {
-  const lake = terrain.resolve({ x: 212, z: -24 }, { x: 212, z: -50 }, .45, 'bike').position
+  const lake = terrain.resolve({ x: 212, z: -24 }, { x: 212, z: -50 }, .45).position
   expect(terrain.wade!({ x: 212, z: -30 })).toBe(0)
   expect(terrain.wade!(lake)).toBeGreaterThan(.2)
   expect(terrain.wade!(lake)).toBeLessThan(.5)
-  const pond = terrain.resolve({ x: 40, z: 874 }, { x: 10, z: 840 }, .45, 'bike').position
+  const pond = terrain.resolve({ x: 40, z: 874 }, { x: 10, z: 840 }, .45).position
   expect(terrain.wade!(pond)).toBeGreaterThan(.15)
   expect(terrain.wade!(pond)).toBeLessThan(.5)
   // Neither on the bridge nor on the pier, dry above it all.
@@ -77,7 +69,7 @@ it('lets wheels into the shallows of the lake and the lagoon, up to the hubs', (
 })
 
 it('slides along a fence without crossing it', () => {
-  const hit = terrain.resolve({ x: 5, z: 18 }, { x: 9, z: 21 }, .45, 'bike')
+  const hit = terrain.resolve({ x: 5, z: 18 }, { x: 9, z: 21 }, .45)
   expect(hit.blocked).toBe(true)
   expect(hit.position.x).toBeCloseTo(7 - .16 - .45)
   expect(hit.position.z).toBeCloseTo(21)
@@ -93,16 +85,14 @@ it('keeps the northern road dry and slopes below the lake beyond it', () => {
 it('sees walls, railings and the shore ahead, but not what a rider can dodge', () => {
   const ahead = terrain.ahead!
   // The lake stops a rider where the water gets deep, a little way out.
-  const shore = ahead({ x: 180, z: -28 }, 0, 0, 8, 'bike')!
+  const shore = ahead({ x: 180, z: -28 }, 0, 0, 8)!
   expect(shore.distance).toBeGreaterThan(4)
   expect(shore.distance).toBeLessThan(7.6)
   expect(Math.abs(shore.turn)).toBeGreaterThan(1.2)
   // Almost parallel to the water, a small turn is enough.
-  expect(Math.abs(ahead({ x: 14, z: -28 }, 1.4, 0, 8, 'bike')!.turn)).toBeLessThan(.3)
+  expect(Math.abs(ahead({ x: 14, z: -28 }, 1.4, 0, 8)!.turn)).toBeLessThan(.3)
   // Curving away in time clears it.
-  expect(ahead({ x: 14, z: -20 }, 0, .4, 8, 'bike')).toBeUndefined()
-  // Down the middle of a street there is nothing to avoid; a scooter also minds its kerbs.
-  expect(ahead({ x: 0, z: 30 }, 0, 0, 8, 'bike')).toBeUndefined()
-  expect(ahead({ x: 0, z: 30 }, 0, 0, 8, 'motorbike')).toBeUndefined()
-  expect(ahead({ x: 0, z: 10 }, Math.PI / 2, 0, 8, 'motorbike')!.distance).toBeCloseTo(4.55, 1)
+  expect(ahead({ x: 14, z: -20 }, 0, .4, 8)).toBeUndefined()
+  // Down the middle of a street there is nothing to avoid.
+  expect(ahead({ x: 0, z: 30 }, 0, 0, 8)).toBeUndefined()
 })

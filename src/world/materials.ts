@@ -5,13 +5,11 @@ import { MeshLambertMaterial, MeshStandardMaterial, Vector3, Vector4, type Textu
 // Shade the existing triangles so a shadow also conforms to kerbs and ramps.
 export class StreetMaterial extends MeshLambertMaterial {
   readonly axle = new Vector4()
-  readonly pedestrian = new Vector3()
 
   constructor(map: Texture) {
     super({ map, flatShading: true })
     this.onBeforeCompile = shader => {
       shader.uniforms.axle = { value: this.axle }
-      shader.uniforms.pedestrian = { value: this.pedestrian }
       bindClimate(shader.uniforms)
       shader.vertexShader = 'attribute vec3 biome;\nattribute float bank;\nvarying float vBank;\nvarying vec3 vBiome;\nvarying vec2 groundXZ;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', '#include <begin_vertex>\ngroundXZ = position.xz;\nvBiome = biome;\nvBank = bank;')
@@ -20,7 +18,6 @@ export class StreetMaterial extends MeshLambertMaterial {
         varying vec3 vBiome;
         varying float vBank;
         uniform vec4 axle;
-        uniform vec3 pedestrian;
       ` + climateUniforms + wetGround + shader.fragmentShader.replace('#include <map_fragment>', `
         #include <map_fragment>
         // Beyond the painted town the land takes its colour from the terrain itself.
@@ -39,8 +36,7 @@ export class StreetMaterial extends MeshLambertMaterial {
         float wheel = length(vec2(across * 4., (abs(along)-.59) * 2.8));
         float contact = 1. - smoothstep(.0, 1., wheel);
         float bicycle = 1. - smoothstep(.0, 1., length(vec2(across * 1.65, along * .83)));
-        float walker = 1. - smoothstep(.0, .67, length(groundXZ - pedestrian.xy));
-        outgoingLight *= 1. - max(.46 * contact + .35 * bicycle, pedestrian.z * walker * .56);
+        outgoingLight *= 1. - (.46 * contact + .35 * bicycle);
         vec2 bend = vec2(abs(groundXZ.x - ${block.x.toFixed(1)}) - ${(block.w - block.r).toFixed(1)}, abs(groundXZ.y - ${block.z.toFixed(1)}) - ${(block.d - block.r).toFixed(1)});
         float street = abs((bend.x > 0. && bend.y > 0. ? length(bend) : max(bend.x, bend.y)) - ${block.r.toFixed(1)});
         float paved = 1. - smoothstep(4.9, 7.1, street);

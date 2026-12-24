@@ -1,8 +1,7 @@
 import {
-  CylinderGeometry, Group, Quaternion, Matrix4, Mesh, MeshStandardMaterial, SphereGeometry, Vector3,
+  CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, SphereGeometry, Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { clips, type Frame, type Triple, type Quad } from './gait'
 
 // Joint targets in rider space. Forward is -Z and index 0 is the left side.
 export type Stance = { hip: Vector3, chest: Vector3, feet: [Vector3, Vector3], hands: [Vector3, Vector3], footRoll?: [number, number], look?: [yaw: number, roll: number], knees?: [number, number] }
@@ -149,99 +148,6 @@ export function createRider() {
       hand.position.copy(grip)
     }
   }
-  const nodes = [...group.children]
-  const snapshot = () => nodes.map(node => ({ p: node.position.clone(), q: node.quaternion.clone() }))
-  // Ease across the switch between solved poses and clips.
-  let kind = '', since = -Infinity
-  const held = snapshot()
-  const shown = snapshot()
-  function settle(next: string) {
-    const now = performance.now()
-    if (kind && next !== kind) {
-      shown.forEach((s, i) => { held[i]!.p.copy(s.p); held[i]!.q.copy(s.q) })
-      since = now
-    }
-    kind = next
-    const t = Math.min(1, (now - since) / 280)
-    nodes.forEach((node, i) => {
-      if (t < 1) {
-        node.position.lerpVectors(held[i]!.p, node.position, t)
-        node.quaternion.slerp(held[i]!.q, 1 - t)
-      }
-      shown[i]!.p.copy(node.position)
-      shown[i]!.q.copy(node.quaternion)
-    })
-  }
-
-  // Blend idle, walk and run at the same point of their cycles.
-  function sample(phase: number, gait: number, time: number) {
-    const move = Math.min(1, gait), run = Math.max(0, gait - 1)
-    const cycle = (((phase / (Math.PI * 2)) % 1) + 1) % 1
-    function at(name: 'idle' | 'walk' | 'run', u: number): Frame {
-      const { frames } = clips[name]
-      const x = u * frames.length, i = Math.floor(x) % frames.length
-      return blend(frames[i]!, frames[(i + 1) % frames.length]!, x % 1)
-    }
-    let frame = at('idle', (time / clips.idle.duration) % 1)
-    if (move) frame = blend(frame, at('walk', cycle), move)
-    if (run) frame = blend(frame, at('run', cycle), run)
-    return frame
-  }
-  function blend(a: Frame, b: Frame, t: number): Frame {
-    const v = (x: Triple, y: Triple) => x.map((n, i) => n + (y[i]! - n) * t) as Triple
-    const q = (x: Quad, y: Quad) => new Quaternion(...x).slerp(new Quaternion(...y), t).toArray() as Quad
-    return {
-      hips: v(a.hips, b.hips), pelvis: q(a.pelvis, b.pelvis), chest: q(a.chest, b.chest), head: q(a.head, b.head),
-      sides: a.sides.map((s, i) => {
-        const o = b.sides[i]!
-        return {
-          upper: v(s.upper, o.upper), fore: v(s.fore, o.fore), thigh: v(s.thigh, o.thigh),
-          shin: v(s.shin, o.shin), foot: q(s.foot, o.foot),
-        }
-      }),
-    }
-  }
-
-  function ride(stance: Stance) {
-    pose(stance)
-    settle('seated')
-  }
-
-  // Apply the same baked direction tracks directly to the faceted segments.
-  function walk(stance: Stance, phase: number, gait: number, time: number) {
-    const frame = sample(phase, gait, time)
-    torso.position.copy(stance.hip).add(new Vector3(...frame.hips).multiplyScalar(.8))
-    torso.quaternion.set(...frame.chest)
-    torso.scale.y = 1
-    head.position.set(0, .53, 0).applyQuaternion(torso.quaternion).add(torso.position)
-    head.quaternion.set(...frame.head)
-    let bottom = Infinity
-    limbs.forEach(({ side, thigh, shin, arm, fore, wrist, hand, foot }, i) => {
-      const track = frame.sides[i]!
-      const extend = (a: Vector3, axis: Triple, length: number) =>
-        a.clone().addScaledVector(new Vector3(...axis).normalize(), length)
-      const hip = new Vector3(.095 * side, 0, 0).applyQuaternion(new Quaternion(...frame.pelvis)).add(torso.position)
-      const knee = extend(hip, track.thigh, thighLength)
-      const ankle = extend(knee, track.shin, shinLength)
-      thigh(hip, knee)
-      shin(knee, ankle)
-      foot.position.copy(ankle)
-      foot.quaternion.set(...track.foot)
-      for (const z of [-.168, .066]) {
-        const sole = new Vector3(0, -.078, z).applyQuaternion(foot.quaternion)
-        bottom = Math.min(bottom, ankle.y + sole.y)
-      }
-      const shoulder = new Vector3(.184 * side, .44, 0).applyQuaternion(torso.quaternion).add(torso.position)
-      const elbow = extend(shoulder, track.upper, upperArm)
-      const palm = extend(elbow, track.fore, foreArm)
-      arm(shoulder, elbow)
-      fore(elbow, palm)
-      wrist(elbow.clone().lerp(palm, .82), palm)
-      hand.position.copy(palm)
-    })
-    for (const node of nodes) node.position.y -= bottom
-    settle('walking')
-  }
-  return { group, ride, walk }
+  return { group, pose }
 }
 export type Rider = ReturnType<typeof createRider>

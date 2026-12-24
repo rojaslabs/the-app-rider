@@ -1,6 +1,5 @@
 body { margin: 0; overflow: hidden; background: #fff8e7 }
 canvas { display: block; touch-action: none; outline: none }
-#controls[data-vehicle=motorbike] [data-bike-only], #controls[data-vehicle=bike] [data-motor-only] { display: none }
 #controls, #hud { position: fixed; inset: 0; pointer-events: none }
 
 /* Keep the horizon luminous while framing the foreground behind the HUD. */

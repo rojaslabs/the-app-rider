@@ -60,9 +60,9 @@ it('carries the avenue over the brook', () => {
   expect(waterAt({ x: span.x, z: span.z })).toBeUndefined()
   // Along the deck the way is clear; from the bed nobody comes up through it.
   const line = span.route.points.filter(overpass)
-  expect(terrain.resolve(line[0]!, line.at(-1)!, .45, 'bike').blocked).toBe(false)
+  expect(terrain.resolve(line[0]!, line.at(-1)!, .45).blocked).toBe(false)
   for (const side of [-1, 1])
-    expect(Math.abs(terrain.resolve({ x: span.x, z: span.z + side * 9 }, span, .45, 'bike').position.z - span.z)).toBeGreaterThan(4)
+    expect(Math.abs(terrain.resolve({ x: span.x, z: span.z + side * 9 }, span, .45).position.z - span.z)).toBeGreaterThan(4)
 })
 
 it('leaves buildings and trunks dry', () => {
@@ -72,7 +72,7 @@ it('leaves buildings and trunks dry', () => {
 it('lets a bicycle ford the brook in the meadow', () => {
   const west = { x: -36, z: 5 }, east = { x: -18, z: 5 }
   for (const [a, b] of [[west, east], [east, west]] as const) {
-    const end = terrain.resolve(a, b, .45, 'bike')
+    const end = terrain.resolve(a, b, .45)
     expect(end.blocked).toBe(false)
     expect(Math.hypot(end.position.x - b.x, end.position.z - b.z)).toBeLessThan(.5)
   }
@@ -84,8 +84,8 @@ it('keeps pools shallow, off the road and open to bicycles', () => {
     expect(water.kind).toBe('pool')
     expect(water.depth).toBeGreaterThan(.15)
     expect(water.depth).toBeLessThan(.4)
-    expect(terrain.resolve(from, pool, .45, 'bike').blocked).toBe(false)
-    expect(terrain.resolve(pool, from, .45, 'bike').blocked).toBe(false)
+    expect(terrain.resolve(from, pool, .45).blocked).toBe(false)
+    expect(terrain.resolve(pool, from, .45).blocked).toBe(false)
   })
   for (const p of ring.points) expect(waterAt(p)).toBeUndefined()
 })
@@ -108,7 +108,7 @@ it('finds puddles on soaked streets only', () => {
 })
 
 const brook: Water = { kind: 'stream', level: .1, depth: .1, drift: { x: 0, z: 0 } }
-const riding: Wader = { x: 0, z: 0, yaw: 0, speed: 6, wet: 0, onFoot: false }
+const riding: Wader = { x: 0, z: 0, yaw: 0, speed: 6, wet: 0 }
 const visible = (mesh: InstancedMesh) => Array.from({ length: mesh.count }, (_, i) => mesh.instanceMatrix.array[i * 16 + 15 - 5]!).filter(Boolean).length
 
 it('splashes on the way in, keeps spraying inside and leaves dripping tyres', () => {

@@ -1,7 +1,7 @@
 import type { Input } from '../core/contracts'
 import { buttons } from './data'
 
-const codes = new Set<string>([...buttons.map(([key]) => key), 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'ShiftLeft', 'ShiftRight'])
+const codes = new Set<string>([...buttons.map(([key]) => key), 'KeyW', 'KeyA', 'KeyS', 'KeyD'])
 const clamp = (value: number) => Math.max(-1, Math.min(1, value))
 
 export function stick(value: number) {
@@ -13,12 +13,9 @@ export function createInput(host: HTMLElement): Input {
   const touches = new Map<number, string>()
   let advance = false
   let stop = false
-  let swap = false
-  let held = false
   let ring = false
   let ringing = false
   function press(code: string) {
-    if (code === 'KeyF') swap = true
     if (code === 'KeyQ') ring = true
     if (code === 'Space') {
       stop = true
@@ -40,13 +37,11 @@ export function createInput(host: HTMLElement): Input {
   }, options)
   window.addEventListener('keyup', event => keys.delete(event.code), options)
   const pads = buttons.map(([code, icon, label], index) => {
-    // The last buttons sit in a second row above the movement pads.
+    // The bell sits in a second row above the movement pads.
     const row = index < 5 ? 0 : 1
-    const place = row ? (index === 5 ? 'left:12px' : 'right:12px')
+    const place = row ? 'right:12px'
       : `${index < 2 ? 'left' : 'right'}:calc(12px + ${index < 2 ? index : 4-index} * (var(--size) + 6px))`
     const pad = document.createElement('button')
-    if (code === 'KeyF' || code === 'ShiftLeft') pad.setAttribute('data-motor-only', '')
-    if (code === 'KeyQ') pad.setAttribute('data-bike-only', '')
     pad.type = 'button'
     pad.textContent = icon
     pad.setAttribute('aria-label', label)
@@ -70,7 +65,7 @@ export function createInput(host: HTMLElement): Input {
     return pad
   })
   function reset() {
-    advance = stop = swap = ring = false
+    advance = stop = ring = false
     keys.clear()
     touches.clear()
     pads.forEach(pad => pad.style.background = '#154544df')
@@ -87,22 +82,16 @@ export function createInput(host: HTMLElement): Input {
       const active = new Set([...keys, ...touches.values()])
       if (advance) active.add('ArrowUp')
       if (stop) active.add('Space')
-      const pressed = swap, rung = ring
-      advance = stop = swap = ring = false
+      const rung = ring
+      advance = stop = ring = false
       const down = (arrow: string, key: string) => Number(active.has(arrow) || active.has(key))
       const gamepad = navigator.getGamepads?.().find(pad => pad?.connected)
       const trigger = (index: number) => gamepad?.buttons[index]?.value ?? 0
-      // Gamepad X gets off or on once per press; RB runs.
-      const button = !!gamepad?.buttons[2]?.pressed
-      const tapped = button && !held
-      held = button
       // LB rings the bell once per press.
       const thumb = !!gamepad?.buttons[4]?.pressed
       const chimed = thumb && !ringing
       ringing = thumb
       return {
-        run: active.has('ShiftLeft') || active.has('ShiftRight') || !!gamepad?.buttons[5]?.pressed,
-        dismount: pressed || tapped,
         bell: rung || chimed,
         throttle: clamp(down('ArrowUp','KeyW') - down('ArrowDown','KeyS')
           - stick(gamepad?.axes[1] ?? 0) + trigger(7) - trigger(6)),

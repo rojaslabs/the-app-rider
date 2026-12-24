@@ -7,11 +7,12 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-// Saves from when deliveries ended in a conversation keep their progress.
+// Saves from when deliveries ended in a conversation, or there was a scooter to choose, keep their progress.
 function migrate(value: unknown): unknown {
   if (!record(value) || !record(value.state)) return value
   const state = { ...value.state }
   delete state.affinity
+  delete state.vehicle
   if (record(state.mission) && state.mission.phase === 'conversation') {
     state.completed = [state.mission.orderId]
     state.mission = { phase: 'idle' }
@@ -21,8 +22,8 @@ function migrate(value: unknown): unknown {
 
 export function validSave(value: unknown): value is SaveV1 {
   if (!record(value) || value.version !== 1 || !record(value.state)) return false
-  const { day, vehicle, pose, mission, completed } = value.state
-  if (day !== 1 || (vehicle !== 'bike' && vehicle !== 'motorbike')) return false
+  const { day, pose, mission, completed } = value.state
+  if (day !== 1) return false
   if (!record(pose) || ![pose.x, pose.z, pose.speed, pose.yaw].every(Number.isFinite)) return false
   if (!record(mission) || !Array.isArray(completed)) return false
 

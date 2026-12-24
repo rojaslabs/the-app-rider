@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { Bus } from '../core/bus'
-import type { Controls, Terrain, Vehicle } from '../core/contracts'
+import type { Controls, Terrain } from '../core/contracts'
 import { createDriver } from './index'
 
 // A long wall across the north: nobody gets past z = -20.
@@ -20,10 +20,10 @@ const seen: Terrain = {
     }
   },
 }
-function run(terrain: Terrain, yaw: number, controls: (z: number) => Partial<Controls> = () => ({}), vehicle: Vehicle = 'bike', fps = 60, z = -8) {
+function run(terrain: Terrain, yaw: number, controls: (z: number) => Partial<Controls> = () => ({}), fps = 60, z = -8) {
   const bus = new Bus(), hit = vi.fn()
   bus.on('collision', hit)
-  const driver = createDriver(vehicle, { x: 0, z, yaw, speed: 7 }, bus)
+  const driver = createDriver({ x: 0, z, yaw, speed: 7 }, bus)
   let pose = driver.step(0, { throttle: 0, steer: 0, brake: false }, terrain)
   const speeds: number[] = [], skids: number[] = [], noses: number[] = []
   for (let i = 0; i < 3 * fps; i++) {
@@ -36,8 +36,8 @@ function run(terrain: Terrain, yaw: number, controls: (z: number) => Partial<Con
   return { pose, hit, speeds, skid: Math.max(...skids), noses, drop }
 }
 
-it.each(['bike', 'motorbike'] as const)('skids to a stop beside a wall ahead by %s', vehicle => {
-  const { pose, hit, skid, noses, drop } = run(seen, 0, () => ({}), vehicle)
+it('skids to a stop beside a wall ahead', () => {
+  const { pose, hit, skid, noses, drop } = run(seen, 0)
   expect(hit).not.toHaveBeenCalled()
   expect(skid).toBeGreaterThan(.8)
   expect(pose.speed).toBe(0)
@@ -61,7 +61,7 @@ it('leaves the stop to the player who steers clear or brakes', () => {
 
 it('runs along a wall it grazes, losing speed with the angle', () => {
   const along = Math.PI / 2, after = (degrees: number, fps = 60) => {
-    const { speeds, pose } = run(wall, along - degrees * Math.PI / 180, () => ({ throttle: 1 }), 'bike', fps, -17)
+    const { speeds, pose } = run(wall, along - degrees * Math.PI / 180, () => ({ throttle: 1 }), fps, -17)
     expect(pose.z).toBe(limit)
     return { least: Math.min(...speeds), yaw: pose.yaw }
   }
