@@ -19,9 +19,11 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Puerto Viejo, muelle, feria, autocine y su película, aeródromo, globos, invernadero, observatorio, castillo, mina, árbol gigante, casa del árbol, naufragio, playa, dinosaurio, laberinto, molinetes y quiosco | `src/world/stops/`, `src/world/port.ts`, `src/world/rides.ts`, `src/world/maze.ts` |
 | Animales, mariposas, luciérnagas, hojas, piñas, hongos, flores y conchas | `src/world/animals.ts`, `src/world/species.ts`, `src/world/critters.ts`, `src/world/litter.ts` |
 | Reflejos en charcos y piedras sueltas | `src/world/puddles.ts`, `src/world/gravel.ts` |
+| Camioneta con cuerda, marcas de derrape y polvo según el suelo | `src/world/cars.ts`, `src/world/fleet.ts`, `src/world/rope.ts`, `src/world/tracks.ts` |
+| Cargas: torta, caja fuerte, globos, gallina, estanque, tablones y cajas apiladas | `src/vehicles/loads.ts`, `src/data/cargo.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
-| Brisa, cadena, rodadura, lluvia, grillos, timbre, bocina y señales de entrega y choque sintetizados con Web Audio | `src/audio/index.ts`, `src/audio/mix.ts` |
+| Brisa, cadena, rodadura, lluvia, grillos, timbre, bocinas, motor, cuerda y señales de entrega y choque sintetizados con Web Audio | `src/audio/index.ts`, `src/audio/mix.ts` |
 | Pedido, nombres y textos | `src/data/`, `src/world/places.ts`, `src/ui/es.ts`, `src/input/data.ts` |
 
 El prototipo usa fuentes del sistema. Salvo lo indicado abajo, no se han incorporado archivos de terceros.

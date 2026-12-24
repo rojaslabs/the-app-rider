@@ -44,6 +44,14 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 `movers` de `src/world/terrain.ts` es la lista de cuerpos circulares en movimiento. `createTraffic(fijos, errantes)` agrega ahí sus autos y resolve los trata como obstáculos. Los fijos dan vueltas a la circunvalación; los errantes recorren las calles del valle y reaparecen lejos del repartidor cuando los deja atrás.
 
+`src/world/fleet.ts` es la tabla de tipos de vehículo: medidas, círculos de choque, velocidades, colores, bocina, rutas permitidas, frecuencia y ayuda. El tráfico no conoce ningún tipo por su nombre. Agregar uno es una fila más y su carrocería en `bodywork` de `src/world/cars.ts`; `src/world/fleet.test.ts` revisa que medidas, modelo y choques coincidan. El último parámetro de `createTraffic` dice cuántos son especiales.
+
+### Remolque
+
+`src/main.ts` une las dos partes, que no se conocen. Cada cuadro pide `traffic.anchor(foco, remolcado)`, que da la cola del vehículo con cuerda más cercano (posición, rumbo con la convención de Pose y velocidad), y la entrega con `driver.tow(ancla)` antes de `driver.step`. Como el tráfico se mueve después, el ancla llega con un cuadro de atraso y `src/vehicles/tow.ts` la adelanta por su cuenta dentro del paso. Mientras `feedback.towed` sea verdadero, `traffic.update` recibe la posición de la mano (objeto `grip` del modelo): con ella dibuja la cuerda, acelera y no reubica el vehículo. `traffic.hail(foco)` responde al timbre y `traffic.engine` y `traffic.tightened` alimentan el sonido.
+
+Los valores para ajustar jugando están al inicio de `src/vehicles/tow.ts` (alcance, distancia, vaivén, resorte y cuándo se suelta), de `src/world/traffic.ts` (oído, aparición, adelantamiento) y en `tow` de cada fila de `fleet`.
+
 El arranque muestra primero el HUD y compila los sombreadores en paralelo (`compileAsync`); el bucle parte cuando terminan. Sin tarjeta gráfica (`software` en `src/main.ts`) se quitan suavizado de bordes, pasto, reflejos del lago, luces móviles y parte del tráfico y la lluvia. Las pruebas e2e corren en ese modo.
 
 `climate` de `src/world/climate.ts` reúne los uniforms de lluvia, humedad, noche y tiempo que comparten los materiales.
@@ -56,7 +64,10 @@ El arranque muestra primero el HUD y compila los sombreadores en paralelo (`comp
 - El HUD recibe land, brooks, ponds y regions en vez de terrain y waters.
 - La bicicleta es el único vehículo: desaparecen Vehicle, GameState.vehicle, la acción vehicle, Controls.run y dismount, DriveFeedback.foot, Driver.onFoot y el último parámetro de Terrain.resolve, Terrain.ahead y CameraRig.follow. createDriver recibe pose y bus. Las partidas guardadas con moto se abren igual.
 - Terrain suma wade, opcional.
-- El audio suma las señales gravel, bleat, moo, cluck, quack, bark y meow.
+- Controls suma grab, verdadero mientras se mantiene el botón. DriveFeedback suma towed: verdadero al ir remolcado, falso cuando hay una cuerda al alcance y ausente en otro caso. Driver suma tow(ancla?).
+- DriveFeedback suma cargo y Driver suma carry(tipo). Con la carga normal no se informa nada.
+- Las formas compartidas (`sketch`, `clay`, `hen`) viven en `src/core/shapes` para que src/vehicles no dependa de src/world.
+- El audio suma las señales gravel, bleat, moo, cluck, quack, bark, meow, crack, creak, slosh, coo, toot y rope, y engine(cercanía, velocidad, esfuerzo) para un motor próximo.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 
 ## Estado y eventos

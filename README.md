@@ -26,6 +26,8 @@ El agua hace todo su recorrido a la vista: brota en lo alto del farallón, cae p
 
 Por la circunvalación y las calles del valle pasan autos. Van por la derecha, ceden el paso en los cruces, frenan detrás de ti y tocan la bocina si esperan mucho.
 
+En el circuito del valle anda una camioneta vieja con una cuerda amarilla atrás. Toca el timbre a menos de 25 m: responde con un bocinazo, te adelanta si viene detrás y baja la velocidad unos segundos. Acércate a la cuerda y mantén **F** (X en el mando, ✊ en pantalla) para que te remolque, también cuesta arriba. A y D te mueven a los lados. Al soltar conservas el impulso.
+
 El día dura unos 14 minutos, con amanecer, atardecer y noche. El clima cambia solo entre sol, nubes y lluvia. La lluvia moja las calles y levanta agua tras las ruedas, pero no cambia el agarre. En el **menú** (Esc) puedes fijar la hora y el clima o devolverlos a automático.
 
 ## El valle completo
@@ -54,7 +56,11 @@ Al detenerte sigues montado y apoyas un pie. Para retroceder te empujas con él,
 
 La bici se inclina para girar y las curvas se abren con la velocidad. Frena antes de una esquina cerrada. La horquilla absorbe bordillos y baches y se hunde al frenar. Si das cada pedalada justo al terminar la anterior, tomas ritmo y avanzas más rápido. Con buen ritmo o cuesta arriba el repartidor pedalea de pie, y en bajadas rápidas se agacha.
 
-Frena mientras giras para derrapar y salir apuntando a otro lado. Si vas directo a un muro, un pretil o la orilla, el repartidor derrapa y se detiene justo antes; si giras a tiempo, sigues de largo. Al rozar un borde pierdes solo la velocidad que iba contra él. Las ruedas levantan hojas y polvo, apartan el pasto y dejan huella. Los setos se agitan al pasar, los árboles botan hojas si los chocas, y los conos, cajas y pelotas salen volando. Toca el timbre con **Q** (LB en mando, ♪ en pantalla) para espantar a las palomas.
+Frena mientras giras para derrapar y salir apuntando a otro lado. Si vas directo a un muro, un pretil o la orilla, el repartidor derrapa y se detiene justo antes; si giras a tiempo, sigues de largo. Al rozar un borde pierdes solo la velocidad que iba contra él. Las ruedas levantan hojas y polvo, apartan el pasto y dejan huella. Los setos se agitan al pasar, los árboles botan hojas si los chocas, y los conos, cajas y pelotas salen volando. Al derrapar, la marca toma el color del suelo: goma en el asfalto, tierra removida en el pasto, surco en la arena. Toca el timbre con **Q** (LB en mando, ♪ en pantalla) para espantar a las palomas.
+
+## Cargas de prueba
+
+Con **C** eliges qué llevas atrás. Cada carga cambia algo distinto: normal, delicada, pesada, liviana, viva, líquida, ancha y alta. El panel explica qué hace cada una, sus valores y qué conviene probar.
 
 ## Conducción
 
