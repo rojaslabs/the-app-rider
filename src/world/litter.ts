@@ -11,6 +11,7 @@ import { trees } from './layout'
 import { woods } from './outland'
 import { nearWater } from './pools'
 import { roadAt, townRoad } from './roads'
+import { createSlots } from './slots'
 import { zonesNear } from './zones'
 
 // Light things lying about all over the country: fallen leaves, pine cones, mushrooms, dandelions,
@@ -50,14 +51,14 @@ const inPlace: ReadonlySet<Kind> = new Set(['puff', 'bloom'])
 export function createLitter(terrain: Pick<Terrain, 'height'>, share = 1, random = Math.random) {
   const root = new Group(), material = new MeshLambertMaterial({ vertexColors: true, flatShading: true })
   root.name = 'litter-everywhere'
-  const meshes = {} as Record<Kind, InstancedMesh>, free = {} as Record<Kind, number[]>
+  const meshes = {} as Record<Kind, InstancedMesh>, slots = {} as Record<Kind, ReturnType<typeof createSlots>>
   for (const kind of Object.keys(shapes) as Kind[]) {
     const n = Math.ceil(room[kind] * share), mesh = meshes[kind] = new InstancedMesh(shapes[kind](), material, n)
     mesh.name = 'fallen'
     mesh.receiveShadow = true
     mesh.frustumCulled = false
     for (let i = 0; i < n; i++) { mesh.setMatrixAt(i, hidden); mesh.setColorAt(i, white) }
-    free[kind] = Array.from({ length: n }, (_, i) => n - 1 - i)
+    slots[kind] = createSlots(mesh)
     root.add(mesh)
   }
   const matrix = new Matrix4(), scale = new Vector3(), turn = new Quaternion(), axis = new Vector3(), normal = new Vector3()
@@ -79,7 +80,7 @@ export function createLitter(terrain: Pick<Terrain, 'height'>, share = 1, random
     touch(o.kind, o.index)
   }
   function claim(o: Item) {
-    const index = free[o.kind].pop()
+    const index = slots[o.kind].take()
     if (index === undefined) return
     o.index = index
     meshes[o.kind].setColorAt(index, o.tone)
@@ -91,7 +92,7 @@ export function createLitter(terrain: Pick<Terrain, 'height'>, share = 1, random
     if (o.index < 0) return
     meshes[o.kind].setMatrixAt(o.index, hidden)
     touch(o.kind, o.index)
-    free[o.kind].push(o.index)
+    slots[o.kind].give(o.index)
     o.index = -1
   }
   // Lying flat on the slope, turned any way.

@@ -2,6 +2,7 @@ import { Color, Euler, IcosahedronGeometry, InstancedMesh, Matrix4, MeshLambertM
 import type { Point, Terrain } from '../core/contracts'
 import { generator } from './growth'
 import { roadAt } from './roads'
+import { createSlots } from './slots'
 
 // Loose pebbles on the gravel trails and along the edge of the roads. They only exist around the rider.
 // Wheels push them aside, and they stay where they stop.
@@ -30,7 +31,7 @@ export function createGravel(terrain: Pick<Terrain, 'height' | 'surface'>, count
     mesh.setMatrixAt(i, hidden)
     mesh.setColorAt(i, tones[0]!)
   }
-  const free = Array.from({ length: count }, (_, i) => count - 1 - i)
+  const slots = createSlots(mesh)
   const awake = new Map<number, Square>(), asleep = new Map<number, Square>(), moving = new Set<Pebble>()
   const matrix = new Matrix4(), scale = new Vector3(), turn = new Quaternion(), axis = new Vector3()
   const key = (i: number, j: number) => (i + 5000) * 10000 + j + 5000
@@ -64,7 +65,7 @@ export function createGravel(terrain: Pick<Terrain, 'height' | 'surface'>, count
     asleep.delete(id)
     awake.set(id, square)
     for (const o of square.pebbles) {
-      const index = free.pop()
+      const index = slots.take()
       if (index === undefined) continue
       o.index = index
       mesh.setColorAt(index, tones[o.tone]!)
@@ -78,7 +79,7 @@ export function createGravel(terrain: Pick<Terrain, 'height' | 'surface'>, count
       if (o.index >= 0) {
         mesh.setMatrixAt(o.index, hidden)
         mesh.instanceMatrix.needsUpdate = true
-        free.push(o.index)
+        slots.give(o.index)
       }
       o.index = -1
       if (o.moving) {
