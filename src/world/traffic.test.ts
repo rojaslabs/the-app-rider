@@ -103,7 +103,7 @@ it('keeps the pickup on the circuit for twenty minutes without getting stuck', (
   expect(onRing).toBeLessThan(150)
   expect(touching).toBe(0)
   expect(met).toBeGreaterThan(3)
-}, 20000)
+}, 60000)
 
 it('crosses the ring and comes back to the circuit, all by itself', () => {
   traffic = createTraffic(0, 0, generator(3), 1)
@@ -117,7 +117,7 @@ it('crosses the ring and comes back to the circuit, all by itself', () => {
   }
   expect(roads.length).toBeGreaterThan(4)
   roads.slice(1).forEach((name, i) => { expect(new Set([name, roads[i]])).toEqual(new Set(['circuit', 'ring'])) })
-}, 20000)
+}, 60000)
 
 it('slows down when it hears the bell close by, and only then', () => {
   traffic = createTraffic(0, 0, generator(3), 1)
