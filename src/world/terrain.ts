@@ -4,6 +4,7 @@ import { bounds, lagoon, lagoonAt } from './country'
 import { cornerAt } from './junctions'
 import { offshore, smooth } from './landform'
 import { curb, height, tooSteep } from './relief'
+import { footing } from './floors'
 import { waterAt } from './water'
 import { roadAt, routes, townRoad, type Road } from './roads'
 import { walls } from './blockers'
@@ -146,6 +147,7 @@ export const terrain: Terrain = {
   surface: p => (townRoad(p) <= 5 ? 'street' : shortcut.offset(p).distance <= shortcut.width / 2 ? 'trail' : undefined)
     ?? roadAt(p, 0)?.route.surface ?? ((cornerAt(p)?.rim ?? 1) <= 0 ? 'street' : 'offroad'),
   wade: p => waterAt(p)?.depth ?? 0,
+  floor: p => footing(p, terrain.surface(p)),
   resolve(from, to, radius) {
     // Whoever a car has already touched may ride out of it.
     const passing = touching(from, radius)

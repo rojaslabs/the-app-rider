@@ -7,6 +7,14 @@ export type Controls = { throttle: number; steer: number; brake: boolean; bell?:
 export interface Input { sample(): Controls; dispose(): void }
 // Instantaneous drive effort (0..1) and brake state. Never persisted in saves.
 export type Surface = 'street' | 'trail' | 'offroad'
+// What a tyre is heard on. Only for the ears: grip and drag depend on `Surface` alone.
+export type Floor = 'asphalt' | 'paving' | 'trail' | 'gravel' | 'grass' | 'forest' | 'sand' | 'crop' | 'wood' | 'bridge' | 'stone' | 'water'
+export type Crop = 'wheat' | 'sunflower' | 'lavender' | 'vine'
+export type Footing = Readonly<{
+  floor: Floor
+  crop?: Crop // what grows there
+  depth?: number // metres of water
+}>
 // Kinds of load the rack can carry, and how one is doing on the way.
 export type CargoKind = 'normal' | 'delicate' | 'heavy' | 'light' | 'alive' | 'liquid' | 'wide' | 'tall'
 export type CargoFeedback = Readonly<{
@@ -25,6 +33,9 @@ export type DriveFeedback = Readonly<{
   flow?: number // 1..3 while the pedalling rhythm holds
   grade?: number // rise per horizontal metre in the direction of the rider
   cargo?: CargoFeedback
+  floor?: Readonly<{ front: Footing, rear: Footing }> // under each wheel
+  travelled?: number // metres ridden so far, backwards too
+  corner?: number // 0..1, how hard it is turning
   towed?: boolean // true while holding a rope, false when one is within reach
 }>
 export interface Driver {
@@ -57,6 +68,8 @@ export interface Terrain {
     position: Point
     blocked: boolean
   }
+  // What it sounds like to ride there.
+  floor?(p: Point): Footing
   // Depth of the water to wade through, in metres; 0 on dry land.
   wade?(p: Point): number
   // Lasting edge (wall, railing, shore) on the way ahead: how far it is and the turn, right

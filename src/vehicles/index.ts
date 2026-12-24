@@ -13,6 +13,7 @@ import { createTow, towing } from './tow'
 const radius = .34 // of the wheels
 const jolted = .35 // how hard a gate knocks on the wheels, 0..1
 const lean = .09 // towards the outside of a rope, in radians per metre off the wake
+const hardest = 7 // sideways push of a hard turn, in m/s²
 // Small lumps along the path, felt by the rear wheel after the front one.
 const grain = (at: number) => Math.sin(at * 5.3) * .6 + Math.sin(at * 9.7) * .4
 
@@ -26,7 +27,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
   let { x, z, yaw, speed } = pose
   const balance = createBalance(speed)
   let drift = 0
-  let travelled = 0
+  let travelled = 0, ridden = 0
   let slide = 0
   // Stopping by itself in front of an edge: where the tail goes and the speed it started from.
   let saving: { swing: number, from: number } | undefined
@@ -250,6 +251,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     const ground = move.distance || move.turn ? contact(world, { x, z }, yaw, radius) : start
     const surface = world.surface({ x, z })
     travelled += move.distance
+    ridden += Math.abs(move.distance)
     const rough = Math.min(1, Math.abs(speed)) * (surface === 'offroad' ? .012 : surface === 'trail' ? .007 : .001)
     const ride = suspension.step(dt, ground.front, ground.rear, {
       accel, knock: Math.max(knock, shaken * .5), rough: [rough * grain(travelled + halfWheelbase), rough * grain(travelled - halfWheelbase)], air: cargo.load.air,
@@ -257,6 +259,9 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     // Knocking into a step costs some speed, but never stops or reverses the bicycle.
     if (ride.bump > .015) speed -= Math.sign(speed) * Math.min(Math.abs(speed) * .25, ride.bump * 3)
     const thump = Math.min(1, Math.max(ride.bump - .015, 0) * 14 * Math.min(1, pace / 4) + Math.max(knock, shaken))
+    const wheel = (off: number) => world.floor!({ x: x + Math.sin(yaw) * off, z: z - Math.cos(yaw) * off })
+    if (world.floor) feedback = { ...feedback, floor: { front: wheel(halfWheelbase), rear: wheel(-halfWheelbase) } }
+    feedback = { ...feedback, travelled: ridden, corner: dt ? Math.min(1, Math.abs(speed * turn / dt) / hardest) : 0 }
     feedback = { ...feedback, surface, grade: ground.grade, ...(skid ? { skid } : {}), ...(thump > .05 ? { bump: thump } : {}) }
     if (dt) pulling = cargo.step(dt, { speed, yawRate: turn / dt, yaw, accel, bump: thump > .05 ? thump : 0, knock, bell: !!controls.bell })
     if (cargo.kind === 'liquid' && cargo.feedback(pace).state === 'wild' && !caught) { caught = true; balance.hit(3.4, -pulling.yaw) }

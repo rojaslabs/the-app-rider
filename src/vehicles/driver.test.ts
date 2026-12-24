@@ -61,3 +61,23 @@ it('reaches the bakery, brakes, turns east and reaches the pier', () => {
   expect(travel(60,0).speed).toBeLessThan(0)
   expect(travel(260,0).speed).toBe(0)
 })
+
+it('rides exactly the same whatever the floor sounds like, and tells what lies under each wheel', () => {
+  const asked: number[] = [], heard: Terrain = { ...road, floor: p => { asked.push(p.z); return { floor: p.z > 10 ? 'gravel' : 'wood' } } }
+  const plain = createDriver(start, new Bus()), told = createDriver(start, new Bus())
+  let apart = false, last = 0
+  for (let i = 0; i < 400; i++) {
+    const controls = { throttle: i < 260 ? 1 : 0, steer: i > 120 && i < 150 ? .4 : 0, brake: i > 300 }
+    expect(told.step(.02, controls, heard)).toEqual(plain.step(.02, controls, road))
+    const { floor, travelled = 0, corner = 0 } = told.feedback!
+    if (floor!.front.floor === 'wood' && floor!.rear.floor === 'gravel') apart = true
+    expect(travelled).toBeGreaterThanOrEqual(last)
+    expect(corner).toBeGreaterThanOrEqual(0)
+    expect(corner).toBeLessThanOrEqual(1)
+    last = travelled
+  }
+  // The front wheel arrives first.
+  expect(apart).toBe(true)
+  expect(last).toBeGreaterThan(15)
+  expect(plain.feedback!.floor).toBeUndefined()
+})
