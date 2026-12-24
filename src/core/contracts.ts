@@ -2,7 +2,8 @@ import type { Object3D, PerspectiveCamera } from 'three'
 
 export type Point = Readonly<{ x: number; z: number }>
 export type Pose = Point & { readonly yaw: number; readonly speed: number }
-export type Controls = { throttle: number; steer: number; brake: boolean; bell?: boolean }
+// `grab` stays true while the rider wants to hold on to a rope.
+export type Controls = { throttle: number; steer: number; brake: boolean; bell?: boolean; grab?: boolean }
 export interface Input { sample(): Controls; dispose(): void }
 // Instantaneous drive effort (0..1) and brake state. Never persisted in saves.
 export type Surface = 'street' | 'trail' | 'offroad'
@@ -24,6 +25,7 @@ export type DriveFeedback = Readonly<{
   flow?: number // 1..3 while the pedalling rhythm holds
   grade?: number // rise per horizontal metre in the direction of the rider
   cargo?: CargoFeedback
+  towed?: boolean // true while holding a rope, false when one is within reach
 }>
 export interface Driver {
   readonly feedback?: DriveFeedback
@@ -32,6 +34,8 @@ export interface Driver {
   step(dt: number, input: Controls, world: Terrain): Pose
   // Straps another load to the rack, as good as new.
   carry(kind: CargoKind): void
+  // Tail of the closest vehicle with a rope, once per frame before `step`; nothing when there is none.
+  tow(anchor?: { x: number, z: number, yaw: number, speed: number }): void
 }
 export interface CameraRig {
   camera: PerspectiveCamera

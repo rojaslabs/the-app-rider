@@ -8,6 +8,7 @@ export const turnRate = (pace: number) => Math.min(2.45 - .075 * pace, 10.5 / Ma
 
 // Wheel force (N) and drag (N per (m/s)²). The mass depends on the load.
 const force = 550, drag = .86
+const quick = 2, slow = .7
 
 export function createMotion() {
   let stroke = 0
@@ -21,6 +22,8 @@ export function createMotion() {
   let queued = 0
   let since = Infinity
   let held = false
+  // How fast any speed above pedalling pace goes away, in m/s².
+  let bleed = quick
 
   function cutPower() {
     strength = stroke = flow = queued = 0
@@ -96,7 +99,9 @@ export function createMotion() {
         const acceleration = (grip * Math.abs(drive) - resistance) / mass - direction * gravity
         const magnitude = Math.max(0, pace + h * acceleration)
         // Downhill runs faster than pedalling; the extra speed bleeds off gently.
-        const limit = Math.max(grade < 0 ? descent : 7 + .4 * flow, pace - 2 * h)
+        const top = grade < 0 ? descent : 7 + .4 * flow
+        if (pace <= top) bleed = quick
+        const limit = Math.max(top, pace - bleed * h)
         speed = !direction || !magnitude ? 0 : Math.max(-1.5, Math.min(limit, direction * magnitude))
       }
       if (pace < .4) {
@@ -120,5 +125,14 @@ export function createMotion() {
     }
     return { speed, distance, turn, steering, phase, effort, braking, flow, scoot: scoot.pose }
   }
-  return { advance, cutPower }
+  // Pulled along by something else: the cranks rest and the handlebar follows the way.
+  function follow(dt: number, speed: number, turn: number) {
+    cutPower()
+    held = false
+    bleed = slow
+    steering = dt > 0 && speed > .5 ? Math.max(-1, Math.min(1, turn / dt / turnRate(speed))) : 0
+    steerRate = 0
+    return { speed, distance: speed * dt, turn, steering, phase, effort: 0, braking: false, flow: 0, scoot: scoot.pose }
+  }
+  return { advance, cutPower, follow }
 }

@@ -8,8 +8,10 @@ import { createGuides } from './guides'
 import { createMotion, turnRate as swerve } from './motion'
 import { createModel } from './model'
 import { createSuspension } from './suspension'
+import { createTow, towing } from './tow'
 
 const radius = .34 // of the wheels
+const lean = .09 // towards the outside of a rope, in radians per metre off the wake
 // Small lumps along the path, felt by the rear wheel after the front one.
 const grain = (at: number) => Math.sin(at * 5.3) * .6 + Math.sin(at * 9.7) * .4
 
@@ -17,7 +19,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
   const motion = createMotion()
   let feedback: DriveFeedback = { effort: 0, braking: false }
   const { model, animate, show } = createModel()
-  const cargo = createCargo(), guides = createGuides()
+  const cargo = createCargo(), guides = createGuides(), tow = createTow()
   let pulling: Pull = { yaw: 0, push: 0 }, caught = false
   model.add(guides.mesh)
   let { x, z, yaw, speed } = pose
@@ -126,10 +128,10 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     }
   }
 
-  function ride(dt: number, controls: Controls, world: Terrain): Pose {
-    const start = contact(world, { x, z }, yaw, radius), facing = yaw
-    const hold = dt > 0 ? brace(dt, controls, world) : 0
-    const move = motion.advance(dt, speed, hold || rest > 0 ? { ...controls, throttle: 0 } : controls, world.surface({ x, z }), start.grade, hold, cargo.load)
+  // Under the rider's own steam.
+  function roll(dt: number, controls: Controls, world: Terrain, grade: number) {
+    const facing = yaw, hold = dt > 0 ? brace(dt, controls, world) : 0
+    const move = motion.advance(dt, speed, hold || rest > 0 ? { ...controls, throttle: 0 } : controls, world.surface({ x, z }), grade, hold, cargo.load)
     feedback = { effort: move.effort, braking: move.braking, ...(move.flow ? { flow: move.flow } : {}) }
     const accel = dt > 0 ? (move.speed - speed) / dt : 0
     let knock = 0
@@ -197,6 +199,38 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     }
     sidle(dt, world)
     if (cargo.load.reach) squeeze(dt, { ...from, yaw: facing, speed }, world)
+    return { move, from, turn, heading, skid, accel, knock }
+  }
+
+  // Behind a vehicle, with one hand on its rope: no pedalling, and nothing to brace for.
+  function hang(dt: number, controls: Controls, world: Terrain) {
+    const from = { x, z, yaw, speed }, pull = tow.step(dt, from, controls, world, pulling.push + 1.5 * pulling.yaw)
+    if (!pull) return
+    saving = undefined
+    rest = 0
+    ;({ x, z, yaw, speed } = pull.pose)
+    let { slipped } = pull
+    if (cargo.load.reach) {
+      const before = speed
+      squeeze(dt, from, world)
+      // The load caught on something: better let go.
+      if (speed < before * .5 && !slipped) { slipped = true; tow.drop() }
+    }
+    if (slipped) balance.hit(towing.lurch, -pull.lateral)
+    if (pull.blocked) bus.emit('collision', { x, z })
+    const turn = yaw - from.yaw, move = motion.follow(dt, speed, turn)
+    move.distance = (x - from.x) * Math.sin(from.yaw + turn / 2) - (z - from.z) * Math.cos(from.yaw + turn / 2)
+    feedback = { effort: 0, braking: false, ...(slipped ? {} : { towed: true }) }
+    slide *= Math.exp(-7 * dt)
+    // The body hangs away from the wake, against the pull of the rope.
+    tilt += (-pull.lateral * lean - tilt) * (1 - Math.exp(-6 * dt))
+    return { move, from, turn, heading: from.yaw + turn / 2, skid: 0, accel: dt ? (speed - from.speed) / dt : 0, knock: pull.blocked ? .4 : 0 }
+  }
+
+  function ride(dt: number, controls: Controls, world: Terrain): Pose {
+    const start = contact(world, { x, z }, yaw, radius)
+    const { move, from, turn, heading, skid, accel, knock } = hang(dt, controls, world) ?? roll(dt, controls, world, start.grade)
+    const pace = Math.abs(move.speed)
     const ground = move.distance || move.turn ? contact(world, { x, z }, yaw, radius) : start
     const surface = world.surface({ x, z })
     travelled += move.distance
@@ -211,6 +245,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     if (dt) pulling = cargo.step(dt, { speed, yawRate: turn / dt, yaw, accel, bump: thump > .05 ? thump : 0, knock, bell: !!controls.bell })
     if (cargo.kind === 'liquid' && cargo.feedback(pace).state === 'wild' && !caught) { caught = true; balance.hit(3.4, -pulling.yaw) }
     if (cargo.feedback(pace).state !== 'wild') caught = false
+    if (tow.ready({ x, z })) feedback = { ...feedback, towed: false }
     cargo.fits(guides.update(world, { x, z }, yaw, turn && move.distance ? turn / Math.abs(move.distance) : 0, cargo.load.reach))
     if (cargo.kind !== 'normal') feedback = { ...feedback, cargo: cargo.feedback(pace) }
     show(cargo)
@@ -229,7 +264,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     const state = balance.step(dt, speed, move.steering, surface, ride.bump, move.phase, feedback.effort, slopeSide, cargo.load.unsteady)
     drift = state.drift
     animate(dt, speed, move.steering, move.phase, feedback,
-      (x - from.x) * Math.sin(heading) - (z - from.z) * Math.cos(heading), ride.sag, { ...state, ...move.scoot }, world, ride.travel, cargo.load.turn)
+      (x - from.x) * Math.sin(heading) - (z - from.z) * Math.cos(heading), ride.sag, { ...state, ...move.scoot }, world, ride.travel, cargo.load.turn, tow.arm)
     focus.copy(model.position)
     return { x, z, yaw, speed }
   }
@@ -241,5 +276,6 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
       pulling = { yaw: 0, push: 0 }
       show(cargo)
     },
+    tow: tow.offer,
   }
 }

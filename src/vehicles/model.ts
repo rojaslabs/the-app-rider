@@ -3,9 +3,9 @@ import type { Balance } from './balance'
 import { createLoads } from './loads'
 import { turnRate } from './motion'
 import type { Scoot } from './scoot'
-import type { DriveFeedback, Terrain } from '../core/contracts'
+import type { DriveFeedback, Point, Terrain } from '../core/contracts'
 import {
-  CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial,
+  CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Object3D,
   Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type BufferGeometry,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -17,6 +17,9 @@ const up = new Vector3(0, 1, 0)
 const point = (y: number, z: number, x = 0) => new Vector3(x, y, z)
 
 const radius = .34 // of the wheels, in metres
+const hitch = .8 // height of the rope at the other end
+// How far an arm has reached for a rope (0..1), which one, and where the rope is tied.
+type Arm = { hold: number, hand: 0 | 1, at: Point }
 
 export function createModel() {
   const model = new Group()
@@ -161,6 +164,10 @@ export function createModel() {
 
   const rider = createRider()
   model.add(rider.group)
+  // Where the hand holds a rope: whoever draws the rope looks it up by name.
+  const grip = new Object3D()
+  grip.name = 'grip'
+  rider.group.add(grip)
   const grips = point(1.115, -.33, .28)
   function seated(phase: number, feedback: DriveFeedback, turn: number, bounce: number, time = 0): Stance {
     const sway = Math.cos(phase) * feedback.effort
@@ -184,7 +191,7 @@ export function createModel() {
   let tuck = 0
   function animate(dt: number, speed: number, steer: number, phase: number,
     feedback: DriveFeedback, distance: number, sag = 0, balance?: Balance & Partial<Scoot>, terrain?: Terrain,
-    springs: readonly [number, number] = [0, 0], nimble = 1) {
+    springs: readonly [number, number] = [0, 0], nimble = 1, arm?: Arm) {
     const path = distance * Math.hypot(1, feedback.grade ?? 0)
     time += dt
     wheels.forEach(wheel => wheel.rotation.x -= path / radius)
@@ -254,6 +261,15 @@ export function createModel() {
         stance.footRoll = [0, 0]
         stance.footRoll[index] = -body.rotation.z * foot
       }
+    }
+    if (arm && terrain) {
+      // One arm reaches for the rope and the other one keeps the handlebar.
+      const { at, hold, hand } = arm, shoulder = stance.chest.clone().add(point(-.02, 0, hand ? .195 : -.195))
+      const far = rider.group.worldToLocal(new Vector3(at.x, terrain.height(at) + hitch, at.z)).sub(shoulder).setLength(.5).add(shoulder)
+      stance.hands[hand]!.lerp(far, hold)
+      stance.chest.z += .05 * hold
+      stance.look = [(stance.look?.[0] ?? 0) * (1 - hold), stance.look?.[1] ?? 0]
+      grip.position.copy(stance.hands[hand]!)
     }
     rider.pose(stance)
     return stance

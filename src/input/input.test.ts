@@ -1,4 +1,4 @@
-﻿import { expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { createInput, stick } from './index'
 
 it('filters drift and preserves full analog travel', () => {
@@ -55,6 +55,32 @@ it('captures taps once and clears pending propulsion on brake, blur and pause', 
     key('KeyQ', true)
     expect(input.sample().bell).toBe(true)
     expect(input.sample().bell).toBe(false)
+    // The rope is held for as long as the key is down.
+    expect(input.sample().grab).toBe(false)
+    key('KeyF', true)
+    expect(input.sample().grab).toBe(true)
+    expect(input.sample().grab).toBe(true)
+    key('KeyF', false)
+    expect(input.sample().grab).toBe(false)
+    input.dispose()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+it('holds the rope with X on a gamepad', () => {
+  const target = new EventTarget(), buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }))
+  vi.stubGlobal('window', target)
+  vi.stubGlobal('navigator', { maxTouchPoints: 0, getGamepads: () => [{ connected: true, axes: [0, 0], buttons }] })
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { createElement: () => ({ style: {}, setAttribute() {}, remove() {} }) }))
+  vi.stubGlobal('MutationObserver', class { observe() {} disconnect() {} })
+  try {
+    const input = createInput({ append() {} } as unknown as HTMLElement)
+    expect(input.sample()).toMatchObject({ grab: false, brake: false, throttle: 0 })
+    buttons[2] = { pressed: true, value: 1 }
+    expect(input.sample()).toMatchObject({ grab: true, brake: false, throttle: 0 })
+    expect(input.sample().grab).toBe(true)
     input.dispose()
   } finally {
     vi.unstubAllGlobals()

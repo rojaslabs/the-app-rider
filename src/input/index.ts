@@ -37,12 +37,13 @@ export function createInput(host: HTMLElement): Input {
   }, options)
   window.addEventListener('keyup', event => keys.delete(event.code), options)
   const pads = buttons.map(([code, icon, label], index) => {
-    // The bell sits in a second row above the movement pads.
+    // The bell sits in a second row above the movement pads, and the rope next to it.
     const row = index < 5 ? 0 : 1
-    const place = row ? 'right:12px'
+    const place = row ? `right:calc(12px + ${index - 5} * (var(--size) + 6px))`
       : `${index < 2 ? 'left' : 'right'}:calc(12px + ${index < 2 ? index : 4-index} * (var(--size) + 6px))`
     const pad = document.createElement('button')
     pad.type = 'button'
+    pad.className = code
     pad.textContent = icon
     pad.setAttribute('aria-label', label)
     pad.style.cssText = `position:absolute;bottom:calc(max(18px,env(safe-area-inset-bottom)) + ${row} * (var(--size) + 8px));
@@ -97,6 +98,8 @@ export function createInput(host: HTMLElement): Input {
           - stick(gamepad?.axes[1] ?? 0) + trigger(7) - trigger(6)),
         steer: clamp(down('ArrowRight','KeyD') - down('ArrowLeft','KeyA') + stick(gamepad?.axes[0] ?? 0)),
         brake: active.has('Space') || trigger(0) > .5,
+        // X on the gamepad.
+        grab: active.has('KeyF') || trigger(2) > .5,
       }
     },
     dispose() {
