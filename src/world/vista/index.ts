@@ -1,10 +1,12 @@
 import {
-  BackSide, Color, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PlaneGeometry, RepeatWrapping,
+  BackSide, BufferGeometry, Color, DataTexture, DoubleSide, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, RepeatWrapping,
   Scene, ShaderMaterial, SphereGeometry, Vector3,
 } from 'three'
 import { skyAt, type Sky } from '../sky'
-import { createMirror } from './mirror'
-import { mountains } from './mountains'
+import { createMirror, pondLayer } from './mirror'
+import { centre, lagoon } from '../country'
+import { natural } from '../landform'
+import { crests, mountains, rise, tall } from './mountains'
 
 const atmosphere = `
   uniform vec3 horizonColor;
@@ -70,6 +72,8 @@ const lakeFragment = atmosphere + `
   uniform sampler2D mirrorMap;
   uniform mat4 mirrorMatrix;
   uniform float mirrorOn;
+  uniform float level;
+  varying float deep;
   void main(){
     vec3 ray=normalize(point-cameraPosition);
     float far=length(point.xz-cameraPosition.xz);
@@ -88,22 +92,22 @@ const lakeFragment = atmosphere + `
     vec3 color=sky(reflected);
     // Intersect the reflected sightline with the approximate crest of
     // each range. Sample the same painted profiles as the terrain mesh.
-    vec2 origin=cameraPosition.xz-vec2(22.,10.);
+    vec2 origin=cameraPosition.xz-vec2(${centre.x.toFixed(1)},${centre.z.toFixed(1)});
     vec2 dir=normalize(reflected.xz+vec2(.00001,0.));
     float along=dot(origin,dir);
     for(int i=2;i>=0;i--){
-      float radius=(132.+47.*float(i)+(i==2 ? 29. : 0.))*1.8;
+      float radius=i==2 ? ${crests[2]!.toFixed(1)} : i==1 ? ${crests[1]!.toFixed(1)} : ${crests[0]!.toFixed(1)};
       float dist=sqrt(radius*radius-dot(origin,origin)+along*along)-along;
       vec2 hit=origin+dir*dist;
       float u=atan(hit.x,-hit.y)/6.2831853;
-      float peak=texture2D(profile,vec2(u,.5))[i]*119.;
-      float height=dist*reflected.y/max(length(reflected.xz),.01)-(cameraPosition.y+.4);
+      float peak=texture2D(profile,vec2(u,.5))[i]*${(85 * rise).toFixed(1)};
+      float height=dist*reflected.y/max(length(reflected.xz),.01)-(cameraPosition.y-level);
       vec3 ridge=vec3(.088,.19,.207)+float(i)*vec3(.116,.135,.155);
-      ridge+=smoothstep(67.,80.,height)*.4;
+      ridge+=smoothstep(${(67 * tall).toFixed(1)},${(80 * tall).toFixed(1)},height)*.4;
       ridge=mix(ridge*mix(shade,light,.45),mist,min(1.,.12+.75*haze));
-      color=mix(color,ridge,1.-smoothstep(peak-5.,peak+5.,height));
+      color=mix(color,ridge,1.-smoothstep(peak-14.,peak+14.,height));
     }
-    vec3 water=mix(vec3(.006,.22,.345),vec3(.025,.65,.55),smoothstep(-54.,-30.,point.z));
+    vec3 water=mix(vec3(.006,.22,.345),vec3(.025,.65,.55),SHOAL);
     water*=mix(shade,light,.55)*mix(1.,.72,cover);
     // Bridge, boats and houses on the shore, drawn out and broken up by the ripples.
     if(mirrorOn>.5){
@@ -123,11 +127,34 @@ const lakeFragment = atmosphere + `
     float path=pow(max(0.,dot(bounce,sun)),160.);
     float sparkle=smoothstep(.3,.5,wave)*(1.-.85*cover);
     color+=wave*.03*light+(glowColor+.3*light)*(1.-.9*cover)*(1.5*path+.2*sparkle*pow(max(0.,dot(normalize(reflected),sun)),12.));
-    color=mix(color,mist,haze*smoothstep(30.,260.,far));
-    gl_FragColor=vec4(color,1.);
+    // Small waves run up the beach, break into foam and thin out over the stones.
+    float swash=sin(deep*24.+clockTime*1.3+6.*cross.r+4.*swell.r);
+    float foam=max(smoothstep(.5,.95,swash)*smoothstep(.5,.04,deep),smoothstep(.07,.015,deep+.03*(chops.r-.5)))*smoothstep(-.02,.015,deep);
+    color=mix(color,vec3(.93,.98,1.)*mix(shade,light,.75),.72*foam*(.6+.8*fizz.r));
+    color=mix(color,mist,haze*smoothstep(30.,520.,far));
+    gl_FragColor=vec4(color,smoothstep(-.03,.03,deep)*max(mix(.38,1.,smoothstep(.03,.95,deep)),.85*foam));
     #include <colorspace_fragment>
   }
 `
+
+// Water over a known bottom: `deep` is what lies between the surface and the ground.
+function sheet(columns: number, rows: number, at: (i: number, j: number) => [x: number, z: number], level: number, round = false) {
+  const positions: number[] = [], deep: number[] = [], index: number[] = []
+  for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
+    const [x, z] = at(i, j)
+    positions.push(x, level, z)
+    deep.push(level - natural(x, z))
+    if (j && (i || round)) {
+      const a = j * columns + i, b = j * columns + (i + columns - 1) % columns
+      index.push(b - columns, b, a - columns, b, a, a - columns)
+    }
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('depth', new Float32BufferAttribute(deep, 1))
+  geometry.setIndex(index)
+  return geometry
+}
 
 function tile(bytes: Uint8Array, height: number) {
   const texture = new DataTexture(bytes, bytes.length/(4*height), height)
@@ -174,15 +201,32 @@ export function createVista(scene: Scene, { mirror = true } = {}) {
       point=(modelMatrix*vec4(position,1.)).xyz;
       gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
     }`
-  const lake = new Mesh(new PlaneGeometry(1300,640),new ShaderMaterial({
-    uniforms, vertexShader, fragmentShader: lakeFragment,
-  }))
-  Object.assign(lake.material.uniforms, mirror ? createMirror(lake, -.4) : {
-    mirrorMap: { value: null }, mirrorMatrix: { value: new Matrix4() }, mirrorOn: { value: 0 },
-  })
-  lake.rotation.x = -Math.PI/2
-  lake.position.set(22,-.4,-350)
-  const dome = new Mesh(new SphereGeometry(820,32,20),new ShaderMaterial({
+  // Still water at one level. `shoal` says where it turns shallow, 0..1, and `near` from where its reflections are worth drawing.
+  function water(geometry: BufferGeometry, level: number, shoal: string, near: (eye: Vector3) => boolean, layer?: number) {
+    const mesh = new Mesh(geometry, new ShaderMaterial({
+      transparent: true, side: DoubleSide, fragmentShader: lakeFragment.replace('SHOAL', shoal),
+      vertexShader: 'attribute float depth;\nvarying float deep;\n' + vertexShader.replace('point=', 'deep=depth;\n      point='),
+    }))
+    mesh.material.uniforms = {
+      ...uniforms, level: { value: level }, ...mirror ? createMirror(mesh, level, near, layer) : {
+        mirrorMap: { value: null }, mirrorMatrix: { value: new Matrix4() }, mirrorOn: { value: 0 },
+      },
+    }
+    return mesh
+  }
+  // From far inland the lake is a sliver: no need to look.
+  // Fine rows along the beach, where the bottom shows; a few big quads out in the open.
+  const rows = [-29.6, ...Array.from({ length: 22 }, (_, i) => -30.4 - .5 * i), -44, -50, -60, -110, -670], span = Array.from({ length: 344 }, (_, i) => -505 + 3 * i)
+  const across = [-1278, -900, -640, ...span, 660, 920, 1322]
+  const lake = water(sheet(across.length, rows.length, (i, j) => [across[i]!, rows[j]!], -.4), -.4, 'smoothstep(-54.,-30.,point.z)', eye => eye.z < 150)
+  const { x, z, w, d, level } = lagoon, turns = 96
+  const pond = water(sheet(turns, 22, (i, j) => {
+    const a = i / turns * Math.PI * 2, r = j < 4 ? .18 * j : .62 + .026 * (j - 3)
+    return [x + w * r * Math.cos(a), z + d * r * Math.sin(a)]
+  }, level, true), level,
+    `smoothstep(.45,.95,length((point.xz-vec2(${x.toFixed(1)},${z.toFixed(1)}))/vec2(${w.toFixed(1)},${d.toFixed(1)})))`,
+    eye => Math.hypot(eye.x-x, eye.z-z) < 190, pondLayer)
+  const dome = new Mesh(new SphereGeometry(3000,32,20),new ShaderMaterial({
     uniforms, side: BackSide, depthWrite: false, fragmentShader: skyFragment,
     vertexShader: `
       varying vec3 point;
@@ -193,7 +237,7 @@ export function createVista(scene: Scene, { mirror = true } = {}) {
   }))
   dome.frustumCulled = false
   dome.renderOrder = 100
-  root.add(mesh,lake,dome)
+  root.add(mesh,lake,pond,dome)
   function paint(sky: Sky) {
     palette.sun.value.copy(sky.sun)
     palette.horizonColor.value.copy(sky.horizon)

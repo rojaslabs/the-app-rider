@@ -3,6 +3,7 @@ import { terrain, roads } from './terrain'
 import { places } from './places'
 import { nearWater } from './pools'
 import { height } from './relief'
+import { roadAt } from './roads'
 
 it.each(['bike', 'motorbike'] as const)('runs the entire loop and visits both places by %s', vehicle => {
   let from = { x: 0, z: 24 }
@@ -61,6 +62,20 @@ it('climbs over the bakery ridge and descends to the shore', () => {
   expect(steepest(-28, 72, 65)).toBeLessThan(.42)
 })
 
+it('lets wheels into the shallows of the lake and the lagoon, up to the hubs', () => {
+  const lake = terrain.resolve({ x: 212, z: -24 }, { x: 212, z: -50 }, .45, 'bike').position
+  expect(terrain.wade!({ x: 212, z: -30 })).toBe(0)
+  expect(terrain.wade!(lake)).toBeGreaterThan(.2)
+  expect(terrain.wade!(lake)).toBeLessThan(.5)
+  const pond = terrain.resolve({ x: 40, z: 874 }, { x: 10, z: 840 }, .45, 'bike').position
+  expect(terrain.wade!(pond)).toBeGreaterThan(.15)
+  expect(terrain.wade!(pond)).toBeLessThan(.5)
+  // Neither on the bridge nor on the pier, dry above it all.
+  expect(terrain.wade!({ x: 386, z: -50 })).toBe(0)
+  // And no step where the beach meets the bottom.
+  for (let x = -470; x < 510; x += 7) if (!roadAt({ x, z: -29 }, 4)) expect(Math.abs(height({ x, z: -28.5 }) - height({ x, z: -30.5 })), `${x}`).toBeLessThan(1.1)
+})
+
 it('slides along a fence without crossing it', () => {
   const hit = terrain.resolve({ x: 5, z: 18 }, { x: 9, z: 21 }, .45, 'bike')
   expect(hit.blocked).toBe(true)
@@ -77,9 +92,10 @@ it('keeps the northern road dry and slopes below the lake beyond it', () => {
 
 it('sees walls, railings and the shore ahead, but not what a rider can dodge', () => {
   const ahead = terrain.ahead!
-  const shore = ahead({ x: 14, z: -24 }, 0, 0, 8, 'bike')!
+  // The lake stops a rider where the water gets deep, a little way out.
+  const shore = ahead({ x: 180, z: -28 }, 0, 0, 8, 'bike')!
   expect(shore.distance).toBeGreaterThan(4)
-  expect(shore.distance).toBeLessThan(4.7)
+  expect(shore.distance).toBeLessThan(7.6)
   expect(Math.abs(shore.turn)).toBeGreaterThan(1.2)
   // Almost parallel to the water, a small turn is enough.
   expect(Math.abs(ahead({ x: 14, z: -28 }, 1.4, 0, 8, 'bike')!.turn)).toBeLessThan(.3)

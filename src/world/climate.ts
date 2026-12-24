@@ -1,4 +1,4 @@
-import { Color, Vector3 } from 'three'
+import { Color, Matrix4, Vector3, type Texture } from 'three'
 
 // Uniforms shared by reference between every material that reacts to weather and time.
 export const climate = {
@@ -8,6 +8,11 @@ export const climate = {
   seconds: { value: 0 },
   sheen: { value: new Color('#cfe0ee') }, // sky colour mirrored by wet ground
   sun: { value: new Vector3(0, 1, 0) },
+  // Picture of the surroundings as wet ground sees them, see puddles.ts.
+  scene: { value: null as Texture | null },
+  sceneView: { value: new Matrix4() },
+  sceneLevel: { value: 0 },
+  sceneOn: { value: 0 },
 }
 
 export const climateUniforms = `
@@ -21,20 +26,51 @@ export const climateUniforms = `
     vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(hash21(i), hash21(i + vec2(1., 0.)), f.x), mix(hash21(i + vec2(0., 1.)), hash21(i + 1.), f.x), f.y);
   }
-  // Darker soaked surface, sky reflected at grazing angles, puddles and drop rings.
+`
+// Wet ground, for fragment shaders only. Goes after the uniforms.
+export const wetGround = `
+  uniform sampler2D sceneMap;
+  uniform mat4 sceneView;
+  uniform float sceneLevel;
+  uniform float sceneOn;
+  // The surroundings mirrored in still water at the end of a sightline, over the colour of the sky.
+  vec3 mirrored(vec3 sight, vec2 tilt, float blur) {
+    // The sky darkens towards the zenith.
+    vec3 air = sheen * mix(1.04, .7, smoothstep(.1, .8, -normalize(sight).y));
+    if (sceneOn < .01 || sight.y > -.001) return air;
+    vec4 seen = sceneView * vec4(cameraPosition + sight * (sceneLevel - cameraPosition.y) / sight.y, 1.);
+    vec4 around = texture2D(sceneMap, clamp(seen.xy / seen.w + tilt, .002, .998), blur);
+    return mix(air, around.rgb / max(around.a, .001), min(1., around.a) * sceneOn);
+  }
+  // Darker soaked surface, everything around reflected at grazing angles, puddles and drop rings.
   vec3 soak(vec3 color, vec2 at, float amount, vec3 n, vec3 toEye) {
     if (amount < .01) return color;
-    float pool = smoothstep(.6, .7, grain(at * .37) * .72 + grain(at * 1.3) * .28) * amount;
-    vec2 tile = fract(at * 3.4) - .5, id = floor(at * 3.4);
-    float beat = fract(seconds * 1.4 + hash21(id));
-    float d = length(tile - (vec2(hash21(id + 7.), hash21(id + 3.)) - .5) * .5);
-    float ring = smoothstep(.045, .0, abs(d - beat * .28)) * (1. - beat) * rain * smoothstep(17., 5., length(toEye));
-    float grazing = pow(1. - clamp(dot(n, normalize(toEye)), 0., 1.), 3.5);
-    vec3 soaked = color * mix(1., .56, amount);
-    return mix(soaked, sheen, clamp(amount * (.05 + .5 * grazing) + pool * (.13 + .5 * grazing), 0., .82)) + sheen * ring * .3;
+    float pool = smoothstep(.6, .67, grain(at * .37) * .72 + grain(at * 1.3) * .28) * smoothstep(.0, .45, amount);
+    // Two crossed layers of drops: rings that spread, bend the picture and fade.
+    float ring = 0.;
+    vec2 tilt = vec2(0.);
+    for (int i = 0; i < 2; i++) {
+      vec2 grid = at * (i == 0 ? 3.4 : 2.3) + float(i) * 7.7, tile = fract(grid) - .5, id = floor(grid);
+      float beat = fract(seconds * (i == 0 ? 1.4 : 1.1) + hash21(id));
+      vec2 away = tile - (vec2(hash21(id + 7.), hash21(id + 3.)) - .5) * .5;
+      float d = length(away), wave = smoothstep(.055, .0, abs(d - beat * .3)) * (1. - beat);
+      ring += wave;
+      tilt += away / max(d, .01) * wave;
+    }
+    float close = rain * smoothstep(19., 5., length(toEye));
+    vec2 breeze = vec2(grain(at * 2.1 + seconds * .7), grain(at * 2.3 - seconds * .6 + 31.)) - .5;
+    vec3 sight = (vec4(-toEye, 0.) * viewMatrix).xyz, soaked = color * mix(1., .56, amount);
+    float facing = clamp(dot(n, normalize(toEye)), 0., 1.), level = clamp(-normalize(sight).y, 0., 1.);
+    // Rough asphalt smears the picture; still water shows it whole.
+    float film = amount * (.04 + .5 * pow(1. - facing, 3.5)), glass = pool * (.2 + .7 * pow(1. - level, 3.2));
+    vec3 smeared = mirrored(sight, breeze * .012 + (vec2(grain(at * 13.), grain(at * 11. + 5.)) - .5) * vec2(.012, .05), 2.6);
+    vec3 clean = mirrored(sight, breeze * .006 * (.3 + rain) + tilt * .02 * close, 0.);
+    vec3 wetted = mix(soaked, smeared, min(film, .7) * (1. - pool));
+    wetted = mix(wetted, mix(soaked * .55, clean, clamp(glass, 0., .92)), pool);
+    return wetted + sheen * ring * close * mix(.07, .26, pool);
   }
 `
 export const bindClimate = (uniforms: Record<string, { value: unknown }>) => {
-  const { wet, rain, night, seconds, sheen } = climate
-  Object.assign(uniforms, { wet, rain, night, seconds, sheen })
+  const { wet, rain, night, seconds, sheen, scene, sceneView, sceneLevel, sceneOn } = climate
+  Object.assign(uniforms, { wet, rain, night, seconds, sheen, sceneMap: scene, sceneView, sceneLevel, sceneOn })
 }

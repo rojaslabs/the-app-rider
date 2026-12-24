@@ -5,6 +5,7 @@ import {
 import { fuse } from './fuse'
 import { camp, lighthouse, mill, turbines } from './outland'
 import { groundHeight } from './relief'
+import { windfarm } from './stops/south'
 
 // The moving parts of the landscape: sails, rotors, balloons, the lamp of the lighthouse and the campfire.
 export function createAttractions() {
@@ -29,7 +30,7 @@ export function createAttractions() {
   }
 
   const rotors: { hub: Group, pace: number }[] = []
-  turbines.forEach(([x, z, h], i) => {
+  ;[...turbines, ...windfarm].forEach(([x, z, h], i) => {
     const hub = place(x, h, z, -2.2)
     add(hub, new BoxGeometry(1, 1, 2.6), paint('#e8ebe8'), 0, 0, -.6)
     const rotor = new Group()

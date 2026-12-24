@@ -48,14 +48,14 @@ export const beds: readonly Bed[] = [...headwaters.map(line => ({ line, from: 0,
 
 // Pieces of every bed, indexed by eight-metre squares.
 const cell = 8, reach = 12
-const cells = new Map<string, [bed: number, piece: number][]>()
+const cells = new Map<number, [bed: number, piece: number][]>(), square = (cx: number, cz: number) => (cx + 5000) * 10000 + cz + 5000
 beds.forEach(({ line, from }, k) => {
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1]!, b = line[i]!
     if (b.s <= from) continue
     for (let cx = Math.floor((Math.min(a.x, b.x) - reach) / cell); cx <= Math.floor((Math.max(a.x, b.x) + reach) / cell); cx++)
       for (let cz = Math.floor((Math.min(a.z, b.z) - reach) / cell); cz <= Math.floor((Math.max(a.z, b.z) + reach) / cell); cz++) {
-        const key = cx + ',' + cz
+        const key = square(cx, cz)
         if (!cells.has(key)) cells.set(key, [])
         cells.get(key)!.push([k, i])
       }
@@ -65,7 +65,7 @@ export type BedHit = { bed: number, piece: number, t: number, distance: number, 
 // The closest point of each bed within reach.
 export function bedsNear({ x, z }: Point): BedHit[] {
   const found: BedHit[] = []
-  for (const [bed, piece] of cells.get(Math.floor(x / cell) + ',' + Math.floor(z / cell)) ?? []) {
+  for (const [bed, piece] of cells.get(square(Math.floor(x / cell), Math.floor(z / cell))) ?? []) {
     const a = beds[bed]!.line[piece - 1]!, b = beds[bed]!.line[piece]!, dx = b.x - a.x, dz = b.z - a.z
     const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)))
     const distance = Math.hypot(x - a.x - dx * t, z - a.z - dz * t), known = found.find(h => h.bed === bed)

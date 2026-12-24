@@ -1,4 +1,5 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial } from 'three'
+import { centre } from '../country'
 import { generator, patches } from '../growth'
 
 // Elevations clockwise from north, every 10 degrees. The broken summit
@@ -24,8 +25,10 @@ function elevation(layer: number, angle: number) {
   return row[i % row.length]! * (1-mix) + row[(i+1) % row.length]! * mix + (1+layer)*detail
 }
 
-// The ranges stand well outside the ring road.
-export const spread = 1.8, rise = 1.4
+// The ranges stand well outside the country, around its middle.
+export const spread = 8.2, tall = 3.8, rise = 1.4 * tall
+// Radius of the crest of each range, for the water that mirrors it.
+export const crests = [132, 179, 255].map(r => r * spread)
 
 export function mountains(uniforms: Record<string, { value: unknown }>) {
   const positions: number[] = []
@@ -44,9 +47,9 @@ export function mountains(uniforms: Record<string, { value: unknown }>) {
       for (let j = 0; j <= steps; j++) {
         const t = (j + (j === steps || !j ? 0 : .36*Math.sin(i*71+j*43)))/steps
         const folds = Math.sin(47*a+2*t) + .6*Math.cos(85*a-t) + .44*Math.sin(157*a+4*t)
-        const r = foot + (layer === 2 ? 65 : 36)*t*spread + folds*1.9
+        const r = foot + (layer === 2 ? 65 : 36)*t*spread + folds*7
         const h = peak*t + (folds + 1.7*Math.sin(i*.29+j*.91) + Math.cos(i*37+j*12))*(.48+layer*.6)*Math.sin(Math.PI*t)
-        positions.push(22+r*Math.sin(a), j === 0 ? -3 : h*rise, 10-r*Math.cos(a))
+        positions.push(centre.x+r*Math.sin(a), j === 0 ? -8 : h*rise, centre.z-r*Math.cos(a))
         layers.push(layer)
         if (j < steps) {
           const k = start+i*(steps+1)+j
@@ -58,15 +61,15 @@ export function mountains(uniforms: Record<string, { value: unknown }>) {
   })
   // Fir silhouettes in loose stands over the nearest wooded slopes, sized and spaced by chance.
   const luck = generator(31), at = (i: number, j: number, axis: number) => positions[3*((i%count)*13+j)+axis]!
-  for (let n=0; n<count*30; n++) {
-    const i = Math.floor(luck()*count), j = 1+Math.floor(luck()*11), u = luck(), v = luck(), size = 1.7+3.1*luck()**1.6
+  for (let n=0; n<count*42; n++) {
+    const i = Math.floor(luck()*count), j = 1+Math.floor(luck()*11), u = luck(), v = luck(), size = 5+9*luck()**1.6
     const mix = (axis: number) => (at(i,j,axis)*(1-u)+at(i+1,j,axis)*u)*(1-v)+(at(i,j+1,axis)*(1-u)+at(i+1,j+1,axis)*u)*v
     const x = mix(0), y = mix(1), z = mix(2)
-    if (patches(x,z,30,5) < .4) continue
+    if (patches(x,z,110,5) < .4) continue
     const a = tau*(i+u)/count, slim = .24+.13*luck(), start = positions.length/3
     for (const [width,height] of [[-slim,-.35],[slim,-.35],[.06*(luck()-.5),1]] as const) {
       const dx = size*width
-      positions.push(x+dx*Math.cos(a)-.32*Math.sin(a),y+height*size,z+dx*Math.sin(a)+.32*Math.cos(a))
+      positions.push(x+dx*Math.cos(a)-1.2*Math.sin(a),y+height*size,z+dx*Math.sin(a)+1.2*Math.cos(a))
       layers.push(-1-.2*Math.cos(n*54+j))
     }
     indices.push(start,start+1,start+2)
@@ -98,9 +101,10 @@ export function mountains(uniforms: Record<string, { value: unknown }>) {
       void main(){
         vec3 n=normalize(cross(dFdx(point),dFdy(point)));
         float lit=clamp(dot(n,sun),0.,1.);
-        float h=point.y/1.4;
-        float grain=sin(point.x*.24+point.z*.16);
-        float grove=sin(point.x*.27)+cos(point.z*.35)+grain;
+        float h=point.y/${rise.toFixed(3)};
+        vec2 at=point.xz/4.;
+        float grain=sin(at.x*.24+at.y*.16);
+        float grove=sin(at.x*.27)+cos(at.y*.35)+grain;
         vec3 wood=mix(vec3(.013,.061,.071),vec3(.106,.24,.125),lit*.78+.09*grove);
         vec3 rock=mix(vec3(.064,.112,.247),vec3(.59,.37,.34),lit);
         vec3 base=mix(wood,rock,smoothstep(19.,31.,h+grove+7.*(1.-n.y)));

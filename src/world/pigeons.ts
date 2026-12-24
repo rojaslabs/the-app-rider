@@ -6,6 +6,8 @@ import type { Point, Terrain } from '../core/contracts'
 // Spots along the usual rides: main street, bakery, shore road and meadow.
 const spots: readonly Point[] = [
   { x: 1.6, z: 14 }, { x: -1.8, z: -7 }, { x: 11, z: -23 }, { x: 13, z: 9 }, { x: 30, z: -25 }, { x: 43, z: 6 },
+  // The quay, the square, the fair, the hermitage and the beach.
+  { x: 398, z: -17 }, { x: 368, z: -16 }, { x: 350, z: 25 }, { x: 247, z: 291 }, { x: 45, z: 456 }, { x: 222, z: -25 },
 ]
 const perFlock = 7
 

@@ -18,15 +18,35 @@ La flecha junto al tipo de suelo indica si subes o bajas. El porcentaje mide la 
 
 ## La circunvalación y el valle
 
-Una carretera de 580 m rodea la villa y cruza el lago por un puente colgante. Tres avenidas la unen con el pueblo por el oeste, el este y el sur, y varios senderos de grava se desvían a los lugares interesantes. Hay once por descubrir: cascada, puente, faro, mirador, camping, pista de saltos, granja, molino, café de la ruta, arco de piedra y campo de lavanda. Los visitados quedan marcados en el mapa y se recuerdan en el navegador.
+Una carretera de 580 m rodea la villa y cruza el lago por un puente colgante. Tres avenidas la unen con el pueblo por el oeste, el este y el sur, y varios senderos de grava se desvían a los lugares interesantes. Cerca de la villa hay once por descubrir: cascada, puente, faro, mirador, camping, pista de saltos, granja, molino, café de la ruta, arco de piedra y campo de lavanda. Los visitados quedan marcados en el mapa y se recuerdan en el navegador.
 
 Al suroeste la carretera sube 18 m por una cornisa, con farallones y dos cascadas a un lado y un pretil sobre el valle al otro. Desde el tramo oeste, un sendero en zigzag trepa hasta el mirador, a 28 m de altura. Las paredes de roca no se pueden escalar.
 
 El agua hace todo su recorrido a la vista: brota en lo alto del farallón, cae por dos saltos hasta una poza junto a la carretera, pasa por debajo en una alcantarilla y sigue por el valle. Los dos arroyos se juntan al oeste del pueblo, cruzan bajo la avenida por un puente de piedra y llegan al lago. El mapa los muestra. Pozas y arroyos se pueden atravesar: las ruedas salpican, dejan ondas y salen goteando. Con lluvia pasa lo mismo en los charcos.
 
-Por la circunvalación pasan autos. Van por la derecha, frenan detrás de ti y tocan la bocina si esperan mucho.
+Por la circunvalación y las calles del valle pasan autos. Van por la derecha, ceden el paso en los cruces, frenan detrás de ti y tocan la bocina si esperan mucho.
 
 El día dura unos 14 minutos, con amanecer, atardecer y noche. El clima cambia solo entre sol, nubes y lluvia. La lluvia moja las calles y levanta agua tras las ruedas, pero no cambia el agarre. En el **menú** (Esc) puedes fijar la hora y el clima o devolverlos a automático.
+
+## El valle completo
+
+El mapa mide 1 km². Al sur y a ambos lados de la villa se abren la costa del faro, un llano con trigales, lavanda, girasoles y viñas, una sierra con pinares y una laguna. Un circuito de 2,7 km sale de la circunvalación junto al faro, cruza el llano, sube a 62 m en el Alto del Cóndor y vuelve por la orilla oeste. Otras dos calles lo atajan por el valle y por el llano, y varios senderos de grava pasan entre viñas, por la sierra, por el pinar y alrededor de la laguna. En total hay 41 lugares por descubrir. El mapa ampliado lista los que ya conoces y dice a cuántos metros y hacia dónde queda el más cercano que falta.
+
+- **Costa**: Puerto Viejo, con casas de colores, mercado, plaza, grúa y un muelle de 60 m por el que se puede pedalear sobre el lago; Playa Larga; un naufragio y la caleta de las canoas.
+- **Llano**: la feria con rueda de la fortuna y carrusel, el autocine (hay función de noche), el aeródromo con su avioneta, el campo de globos, el invernadero, la bodega y el colmenar.
+- **Este y sur**: el jardín del viento, el parque eólico, Don Dino, el laberinto verde (el premio está en el centro), la laguna y la majada, donde las ovejas arrancan si tocas el timbre.
+- **Valle y sierra**: la ermita, el quiosco, el círculo de piedra, las ruinas del castillo, el observatorio, la mina, el paso y el **Descenso del Cóndor**: 40 m de caída con curvas y lomas hasta la laguna.
+- **Pinar**: la casa del árbol, la torre de vigía y El Abuelo, un árbol de 40 m.
+
+El mapa pequeño muestra unos 120 m alrededor y se aleja al ganar velocidad, hasta 330 m. Con **M** (o al pulsarlo, o con el botón Select del mando) se abre el del valle entero, casi a pantalla completa y con los nombres de cada zona. La tarjeta de la esquina dice en cuál estás.
+
+Al lago y a la laguna se puede entrar unos dos metros desde la orilla, hasta que el agua llega a los ejes. El agua frena, salpica y deja las ruedas goteando.
+
+Por todo el valle hay hojas sueltas, montones para atravesar, piñas, hongos, dientes de león que se deshacen, flores que pierden los pétalos y conchas en la playa. Reaccionan a la bici, a las botas y a los autos, y quedan como los dejaste.
+
+Hay ovejas, vacas, caballos, ciervos, conejos, gallinas, patos, ranas, perros y gatos (naranjos, negros, atigrados grises, calicós y careyes). Cada uno se comporta a su manera: los ciervos huyen de lejos, los caballos corren a tu lado los perros te siguen un rato y los gatos se acercan si te quedas quieto. El timbre asusta a casi todos. De día hay mariposas sobre las flores y de noche luciérnagas.
+
+Con lluvia, los charcos y el asfalto mojado reflejan árboles, casas, autos y al repartidor. En los senderos, las piedras sueltas saltan al pisarlas con las ruedas o las botas y se quedan donde caen.
 
 ## Equilibrio en bicicleta
 

@@ -2,7 +2,7 @@ import { PerspectiveCamera } from 'three'
 import type { CameraRig } from '../core/contracts'
 
 export function createCamera(): CameraRig {
-  const camera = new PerspectiveCamera(54, 1, 0.08, 1000)
+  const camera = new PerspectiveCamera(54, 1, 0.1, 3400)
   let heading: number | undefined
   let distance = 5
   let speed = 0

@@ -93,6 +93,8 @@
 .junco .tools button, .junco [data-act=interact] { box-shadow: var(--shadow) }
 .junco [data-act=map] { width: clamp(112px, 15vw, 164px); padding: 5px; background: #173748; border-radius: 18px 5px }
 .junco [data-act=map] svg, .junco .atlas svg { display: block; width: 100%; border-radius: 13px 3px }
+.junco [data-act=map] { position: relative }
+.junco [data-act=map] kbd { position: absolute; right: 11px; bottom: 11px; background: #173748cc; color: #f6ead0; border-color: #f6ead088 }
 .junco [data-act=interact] {
   position: absolute;
   left: 50%;
@@ -125,6 +127,13 @@
 .junco time { font-variant-numeric: tabular-nums }
 .junco .chips { display: flex; flex-wrap: wrap; gap: 6px }
 .junco .chips button { flex: 1 1 auto; min-height: 38px; padding: 6px 9px; border-radius: 11px; font-size: 13px }
+.junco .pin { transform: scale(var(--pin, 1)) }
+.junco .atlas { --pin: .4 }
+.junco .region { font: italic 700 4.4px Georgia, serif; fill: #24453f; stroke: #f6f0d8; stroke-width: 1.3px; paint-order: stroke }
+.junco [data-act=map] .region { display: none }
+.junco .sky b { font: inherit }
+.junco .finds { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 5px 6px; max-height: 26dvh; overflow: auto }
+.junco .finds li { padding: 3px 9px; border-radius: 9px; background: #ffe2ad; font-size: 12px; font-weight: 600 }
 .junco .sight circle { fill: #f6ead0; stroke: #6b7f78; stroke-width: 1 }
 .junco .sight path { fill: #9aa8a2 }
 .junco .sight.known circle { fill: #ffb347; stroke: #8a4b1d }
@@ -157,10 +166,11 @@
 @media (prefers-reduced-motion: reduce) { .junco .found { transition: none } }
 .junco .legend i { width: 26px; border-top: 5px solid var(--paper); outline: 1px solid #adc39d }
 .junco .legend i + i { margin-left: 10px; border-top: 4px dotted #86502b; outline: 0 }
-@media (max-height: 700px) and (min-width: 450px) {
-  .junco dialog:has(.atlas) { width: min(600px, 100vw - 72px); padding: 16px }
-  .junco section:has(.atlas) { grid-template-columns: min(73dvh, 45vw, 340px) 1fr; align-items: center }
-  .junco .atlas { grid-column: 1; grid-row: 1 / 6 }
+.junco dialog:has(.atlas) { width: min(720px, 100vw - 28px); max-height: 94dvh; padding: 14px }
+@media (min-width: 450px) and (min-aspect-ratio: 5/4) {
+  .junco dialog:has(.atlas) { width: min(1560px, 100vw - 48px, 94dvh + 400px); max-height: 94dvh; padding: 16px }
+  .junco section:has(.atlas) { grid-template-columns: min(94dvh - 40px, 66vw) minmax(0, 1fr); grid-template-rows: repeat(7, auto) 1fr; align-items: start }
+  .junco .atlas { grid-column: 1; grid-row: 1 / 9 }
 }
 .junco button[aria-pressed=true] { background: #ffb19a; box-shadow: inset 0 0 0 2px #bc4932 }
 @media (max-width: 660px), (max-height: 520px) {

@@ -101,7 +101,8 @@ export function createDriver(vehicle: Vehicle, pose: Pose, bus: Bus): Driver {
     feedback = { effort: move.effort, braking: move.braking, ...(move.flow ? { flow: move.flow } : {}) }
     const accel = dt > 0 ? (move.speed - speed) / dt : 0
     let knock = 0
-    speed = move.speed
+    // Water holds the wheels back, the deeper the more.
+    speed = move.speed * Math.exp(-3.4 * Math.min(.5, world.wade?.({ x, z }) ?? 0) * dt)
     const turn = move.turn + (move.distance ? drift * dt : 0)
     // Locking the rear wheel in a corner swings the tail out. Whatever angle it gained
     // stays as heading once it grips again.

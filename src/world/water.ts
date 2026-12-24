@@ -1,6 +1,7 @@
 import type { Point } from '../core/contracts'
 import { beds, headwaters, landing, pools, streams, type Bend } from './pools'
-import { basins, groundHeight, height, levels } from './relief'
+import { lagoon, lagoonAt } from './country'
+import { basins, groundHeight, height, lakeLevel, levels } from './relief'
 import { ringSpot } from './ringline'
 import { roadAt, townRoad } from './roads'
 
@@ -96,6 +97,15 @@ export function waterAt(p: Point, wet = 0): Water | undefined {
   for (const [k, { x, z, r }] of pools.entries()) {
     const depth = Math.hypot(p.x - x, p.z - z) < r + 1 ? basins[k]!.level - groundHeight(p) : 0
     if (depth > .02) return { kind: 'pool', level: basins[k]!.level, depth, drift: still }
+  }
+  if (p.z < -29) {
+    // Out on the bridge or the pier there is a deck in between.
+    const floor = groundHeight(p), depth = lakeLevel - floor
+    if (depth > .02 && height(p) - floor < .5) return { kind: 'pool', level: lakeLevel, depth, drift: still }
+  }
+  if (lagoonAt(p.x, p.z) < 1.1) {
+    const depth = lagoon.level - groundHeight(p)
+    if (depth > .02) return { kind: 'pool', level: lagoon.level, depth, drift: still }
   }
   let near: Flow | undefined, gap = Infinity
   const cx = Math.floor(p.x / cell), cz = Math.floor(p.z / cell)

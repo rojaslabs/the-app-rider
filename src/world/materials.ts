@@ -1,4 +1,5 @@
-import { bindClimate, climate, climateUniforms } from './climate'
+import { block } from './block'
+import { bindClimate, climate, climateUniforms, wetGround } from './climate'
 import { MeshLambertMaterial, MeshStandardMaterial, Vector3, Vector4, type Texture } from 'three'
 
 // Shade the existing triangles so a shadow also conforms to kerbs and ramps.
@@ -20,7 +21,7 @@ export class StreetMaterial extends MeshLambertMaterial {
         varying float vBank;
         uniform vec4 axle;
         uniform vec3 pedestrian;
-      ` + climateUniforms + shader.fragmentShader.replace('#include <map_fragment>', `
+      ` + climateUniforms + wetGround + shader.fragmentShader.replace('#include <map_fragment>', `
         #include <map_fragment>
         // Beyond the painted town the land takes its colour from the terrain itself.
         vec2 rim = min(vMapUv, 1. - vMapUv);
@@ -40,8 +41,8 @@ export class StreetMaterial extends MeshLambertMaterial {
         float bicycle = 1. - smoothstep(.0, 1., length(vec2(across * 1.65, along * .83)));
         float walker = 1. - smoothstep(.0, .67, length(groundXZ - pedestrian.xy));
         outgoingLight *= 1. - max(.46 * contact + .35 * bicycle, pedestrian.z * walker * .56);
-        vec2 block = vec2(abs(groundXZ.x - 22.) - 22., abs(groundXZ.y - 8.) - 32.);
-        float street = block.x > 0. && block.y > 0. ? length(block) : abs(max(block.x, block.y));
+        vec2 bend = vec2(abs(groundXZ.x - ${block.x.toFixed(1)}) - ${(block.w - block.r).toFixed(1)}, abs(groundXZ.y - ${block.z.toFixed(1)}) - ${(block.d - block.r).toFixed(1)});
+        float street = abs((bend.x > 0. && bend.y > 0. ? length(bend) : max(bend.x, bend.y)) - ${block.r.toFixed(1)});
         float paved = 1. - smoothstep(4.9, 7.1, street);
         outgoingLight = soak(outgoingLight, groundXZ, wet * mix(.22, 1., paved), normal, vViewPosition);
         #include <opaque_fragment>

@@ -36,6 +36,15 @@ test('mando simulado abre el teléfono y permite conducir', async ({ page }) => 
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.evaluate(() => { document.body.dataset.button = '1' })
   await expect(page.getByRole('dialog')).not.toBeVisible()
+  // The big map opens and closes with M, or with the button on the left of the pad.
+  await page.keyboard.press('m')
+  await expect(page.locator('.atlas svg')).toBeVisible()
+  await page.keyboard.press('m')
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await page.evaluate(() => { document.body.dataset.button = '8' })
+  await expect(page.locator('.atlas svg')).toBeVisible()
+  await page.evaluate(() => { document.body.dataset.button = '1' })
+  await expect(page.getByRole('dialog')).not.toBeVisible()
   await page.evaluate(() => { document.body.dataset.gas = '1' })
   await page.waitForFunction(() => {
     const p: Pose = JSON.parse(document.querySelector('canvas')!.dataset.pose!)

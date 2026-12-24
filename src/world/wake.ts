@@ -3,10 +3,12 @@ import {
   type Object3D,
 } from 'three'
 import type { Point, Surface, Terrain } from '../core/contracts'
+import { floorAt } from './country'
 import { trees } from './layout'
 import { woods } from './outland'
+import { zonesNear } from './zones'
 
-const standing = [...trees, ...woods.filter(t => !t.far).map(({ x, z, h }) => [x, z, h] as const)]
+const standing = [...trees, ...woods.map(({ x, z, h }) => [x, z, h] as const)]
 export type Ride = {
   x: number, z: number, yaw: number, speed: number, surface: Surface
   skid: number // 0..1, rear wheel locked
@@ -19,7 +21,9 @@ const axle = .59, puffs = 150, prints = 260
 const dust = { street: new Color('#c9c4bb'), trail: new Color('#dcbd8d'), offroad: new Color('#86a04a') }
 const spray = new Color('#d3e2ec')
 const track = { street: new Color('#2b303a'), trail: new Color('#9a7549'), offroad: new Color('#74863f') }
-const damp = new Color('#5f452b')
+const damp = new Color('#5f452b'), beach = { dust: new Color('#dcc592'), track: new Color('#a98d5c') }
+// Sand, packed earth and paving are not lawn.
+const sandy = (p: Point) => p.z < -25 || !!floorAt(p.x, p.z)
 const hidden = new Matrix4().makeScale(0, 0, 0)
 const up = new Vector3(0, 1, 0)
 
@@ -118,7 +122,7 @@ export function createWake(world: Object3D, terrain: Pick<Terrain, 'height'>, ra
       bit.v.y += .5 + random()
       Object.assign(bit, { life: .4, size: .022 + .03 * random() })
     }
-    cloud.setColorAt(index, water ? spray : dust[ride.surface])
+    cloud.setColorAt(index, water ? spray : heavy && sandy(from) ? beach.dust : dust[ride.surface])
     cloud.instanceColor!.needsUpdate = true
   }
 
@@ -142,7 +146,7 @@ export function createWake(world: Object3D, terrain: Pick<Terrain, 'height'>, ra
       .setPosition(middle.x, (terrain.height(rear) + terrain.height(last)) / 2 + .012, middle.z)
     const index = nextMark++ % prints
     marks.setMatrixAt(index, matrix)
-    marks.setColorAt(index, ride.soaked && ride.surface === 'trail' ? damp : track[ride.surface])
+    marks.setColorAt(index, ride.soaked && ride.surface === 'trail' ? damp : ride.surface === 'offroad' && sandy(rear) ? beach.track : track[ride.surface])
     marks.instanceMatrix.needsUpdate = marks.instanceColor!.needsUpdate = true
     last = rear
   }
@@ -150,7 +154,8 @@ export function createWake(world: Object3D, terrain: Pick<Terrain, 'height'>, ra
   // A knock on a leafy tree brings some of its fallen leaves down again from the crown.
   // Returns the trunk that was hit, if any.
   function knock(at: Point) {
-    const tree = standing.find(([x, z, h]) => Math.hypot(at.x - x, at.z - z) < .9 + .04 * h)
+    const hit = ([x, z, h]: readonly [number, number, number]) => Math.hypot(at.x - x, at.z - z) < .9 + .04 * h
+    const tree = standing.find(hit) ?? zonesNear(at, 2).flatMap(o => o.trees).map(({ x, z, h }) => [x, z, h] as const).find(hit)
     if (!tree) return
     const [x, z, h] = tree
     const near = h < 8 ? leaves.filter(leaf => !leaf.air && Math.hypot(leaf.start.x - x, leaf.start.z - z) < 13).slice(0, 26) : []

@@ -1,17 +1,22 @@
 import { CanvasTexture, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
-import { shopNames } from '../data/shops'
-import { homes } from './layout'
+import { portNames, shopNames } from '../data/shops'
+import { homes as town } from './layout'
+import { portHomes } from './port'
 import { height } from './relief'
+
+const homes = [...town, ...portHomes], names = [...shopNames, ...portNames]
 
 export function shopSigns() {
   // One atlas and one draw call for all enamel signs.
   const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 128 * homes.length
+  // Drawn at three quarters: tall textures are not welcome everywhere.
+  canvas.width = 768
+  canvas.height = 96 * homes.length
   const ctx = canvas.getContext('2d')!
+  ctx.scale(.75, .75)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  shopNames.forEach((name, i) => {
+  names.forEach((name, i) => {
     const y = i * 128
     ctx.fillStyle = ['#233d39', '#803e31', '#293b4b', '#41302a'][i % 4]!
     ctx.fillRect(0, y, 1024, 128)

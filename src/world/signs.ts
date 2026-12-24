@@ -1,7 +1,8 @@
 import { CanvasTexture, InstancedMesh, Matrix4, MeshLambertMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
-import { boards, signTexts } from '../data/signs'
+import { boards, signTexts, wayNames } from '../data/signs'
 import { groundHeight, height } from './relief'
-import { gates, signs, station } from './outland'
+import { gates, signs, station, ways } from './outland'
+import { nameplates } from './stops'
 
 // All lettering beyond town in one atlas: two arrows per road sign, one line per board.
 export function roadSigns() {
@@ -9,19 +10,25 @@ export function roadSigns() {
     ...signs.map(({ text, x, z, yaw }) => ({
       lines: signTexts[text], x: x + Math.sin(yaw) * .07, y: groundHeight({ x, z }) + 2.35, z: z + Math.cos(yaw) * .07, yaw, w: 2.5, h: .94, paint: '#1c5a4a',
     })),
+    ...ways.map(({ text, right, x, z, yaw }) => ({
+      lines: [right ? wayNames[text] + '  →' : '←  ' + wayNames[text]], x: x + Math.sin(yaw) * .07, y: groundHeight({ x, z }) + 2.35, z: z + Math.cos(yaw) * .07, yaw, w: 2.5, h: .94, paint: '#7a5a22',
+    })),
     ...gates.flatMap(({ x, z }) => [-1, 1].map(side => ({
       lines: [boards.town], x: x + side * .17, y: height({ x, z }) + 5.35, z, yaw: side * Math.PI / 2, w: 5.6, h: .92, paint: '#7c3527',
     }))),
     { lines: [boards.station], x: station.x, y: groundHeight(station) + 3.35, z: station.z - 3.02, yaw: Math.PI, w: 6.4, h: .8, paint: '#b43f30' },
+    ...nameplates.map(({ text, up, base, ...place }) => ({ ...place, y: height(base) + up, lines: [boards[text]] })),
   ]
-  const canvas = document.createElement('canvas'), row = 192
-  canvas.width = 1024
-  canvas.height = row * plates.length
+  // Four plates to a row, each drawn as if it were 1024 by 192.
+  const canvas = document.createElement('canvas'), row = 192, columns = 4, rows = Math.ceil(plates.length / columns)
+  canvas.width = 512 * columns
+  canvas.height = row / 2 * rows
   const ctx = canvas.getContext('2d')!
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   plates.forEach(({ lines, paint }, i) => {
-    const y = i * row
+    const y = 0
+    ctx.setTransform(.5, 0, 0, .5, 512 * (i % columns), row / 2 * Math.floor(i / columns))
     ctx.fillStyle = paint
     ctx.fillRect(0, y, 1024, row)
     ctx.strokeStyle = '#f5ecd2'
@@ -39,7 +46,7 @@ export function roadSigns() {
   material.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `
       #include <uv_vertex>
-      vMapUv.y = 1. - (float(gl_InstanceID) + 1. - vMapUv.y) / ${plates.length}.;
+      vMapUv = vec2((mod(float(gl_InstanceID), ${columns}.) + vMapUv.x) / ${columns}., 1. - (floor(float(gl_InstanceID) / ${columns}.) + 1. - vMapUv.y) / ${rows}.);
       vEmissiveMapUv = vMapUv;
     `)
   }

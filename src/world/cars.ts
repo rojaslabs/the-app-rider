@@ -19,7 +19,13 @@ export function carKit() {
   }
 
   const lamps = { front: material('#fff3cd', .15, .2), rear: material('#a8231f', .25, .2) }
+  // One set of geometry per colour, however many cars wear it.
+  const built = new Map<string, Group>()
   function build(colour: string) {
+    if (!built.has(colour)) built.set(colour, assemble(colour))
+    return built.get(colour)!.clone()
+  }
+  function assemble(colour: string) {
     const loose: Mesh<BufferGeometry, MeshStandardMaterial>[] = []
     const paint = material(colour, .32, .25), glass = material('#325670', .08, .55)
     const chrome = material('#c9d0d2', .25, .6), rubber = material('#1d2023', .85)

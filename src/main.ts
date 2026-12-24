@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { createAudio } from './audio'
+import { createAudio, type Cue } from './audio'
 import { createCamera } from './camera'
 import { Bus } from './core/bus'
 import type { GameState } from './core/contracts'
@@ -13,14 +13,23 @@ import { createDriver } from './vehicles'
 import { createWaypoint, destination } from './waypoint'
 import { createWorld, roads } from './world'
 import { beds } from './world/pools'
+import { land, ponds } from './world/chart'
 import { sweepView } from './world/blockers'
 import { FoliageMaterial, GrassMaterial, StreetMaterial } from './world/materials'
 import { createPigeons } from './world/pigeons'
 import { createProps } from './world/props'
+import { createRides } from './world/rides'
+import { createAnimals } from './world/animals'
+import { createCritters } from './world/critters'
+import { createLitter } from './world/litter'
+import { stopLights } from './world/stops'
+import { groundHeight } from './world/relief'
 import { createWake } from './world/wake'
 import { lakeGulls } from './world/gulls'
 import { createVista } from './world/vista'
-import { reflected } from './world/vista/mirror'
+import { lakeLayer, pondLayer, puddleLayer, reflected } from './world/vista/mirror'
+import { createPuddles } from './world/puddles'
+import { createGravel } from './world/gravel'
 import { createAttractions } from './world/attractions'
 import { climate } from './world/climate'
 import { createLighting } from './world/lighting'
@@ -31,6 +40,7 @@ import { createTraffic } from './world/traffic'
 import { createSplash } from './world/splash'
 import { createWaterfalls } from './world/waterfalls'
 import { discoveries } from './data/discoveries'
+import { regions } from './data/regions'
 import { createDiscoveries } from './gameplay/discoveries'
 import { parkingPose } from './parking'
 import { riderSightline } from './sightline'
@@ -52,7 +62,16 @@ const renderer = new T.WebGLRenderer({ canvas, antialias: !software })
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
 const scene = new T.Scene()
-const world = createWorld(scene)
+// The country around the villa comes and goes with the rider: every new piece gets what the rest has.
+const sight: { clear?: ReturnType<typeof riderSightline> } = {}
+const world = createWorld(scene, {
+  light: software,
+  *dress(part, bodies) {
+    mirrored(part)
+    if (sight.clear) yield* sight.clear.add(part, bodies)
+  },
+  dropped: part => sight.clear?.remove(part),
+})
 const fine = new Set(['tuft', 'bud', 'litter', 'leaf'])
 // Shadow texels cost the same as the ones on screen, and every blade of grass counts.
 if (software) {
@@ -76,23 +95,37 @@ const wake = createWake(world.root, world)
 const pigeons = createPigeons(world)
 const props = createProps(world)
 const vista = createVista(scene, { mirror: !software })
-const clearSight = riderSightline(world.root)
+const clearSight = sight.clear = riderSightline(world.root)
 const marker = createWaypoint(world)
 const gulls = lakeGulls()
 const attractions = createAttractions()
 const waterfalls = createWaterfalls()
 const splash = createSplash()
-const traffic = createTraffic(software ? 2 : 6)
+const traffic = createTraffic(software ? 2 : 6, software ? 0 : 7)
 const rainfall = createRainfall(software ? 500 : 2600)
-const lighting = createLighting(lanterns, attractions.fire)
+const rides = createRides(), animals = createAnimals(world)
+// Loose leaves, cones and flowers around the rider; fewer without a graphics card.
+const fallen = createLitter(world, software ? .25 : 1), critters = createCritters(world, software ? 6 : 22, software ? 10 : 46)
+const lighting = createLighting([...lanterns, ...stopLights.map(({ x, z, up, level }) => ({ x, y: (level ?? groundHeight({ x, z })) + up, z }))], attractions.fire)
 if (!software) scene.add(lighting.root)
 const almanac = createAlmanac()
-scene.add(attractions.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, wake.root, props.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
-// The lake mirrors the north shore, the bridge and whatever moves near them.
-const northern = new T.Box3()
-reflected(world.root, node => node instanceof T.Light || (node instanceof T.Mesh && !fine.has(node.name)
-  && !node.name.startsWith('road-') && northern.setFromObject(node).min.z < -12))
-for (const { root } of [attractions, traffic]) reflected(root)
+scene.add(attractions.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, wake.root, props.root, rides.root, animals.root, fallen.root, critters.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
+// The lake mirrors the north shore, the bridge and whatever moves near them. The lagoon, its own shores.
+const extent = new T.Box3()
+function mirrored(part: T.Object3D) {
+  const standing = (node: T.Object3D): node is T.Mesh => node instanceof T.Mesh && !fine.has(node.name) && !node.name.startsWith('road-')
+  const batched = (node: T.Object3D) => node instanceof T.BatchedMesh
+  reflected(part, node => node instanceof T.Light || (standing(node) && !batched(node) && extent.setFromObject(node).min.z < -12))
+  reflected(part, node => node instanceof T.Light || (standing(node) && (batched(node) || (extent.setFromObject(node).max.z > 780 && extent.min.x < 90 && extent.max.x > -70))), pondLayer)
+  // Puddles show everything that stands on the ground, but not the ground itself.
+  reflected(part, node => node instanceof T.Light || (standing(node) && !(node.material instanceof StreetMaterial)), puddleLayer)
+}
+mirrored(world.root)
+for (const { root } of [attractions, traffic, lighting]) for (const layer of [lakeLayer, pondLayer, puddleLayer]) reflected(root, undefined, layer)
+for (const root of [props.root, pigeons.root, rides.root, animals.root]) reflected(root, undefined, puddleLayer)
+const gravel = software ? undefined : createGravel(world)
+if (gravel) scene.add(gravel.mesh)
+const puddles = software ? undefined : createPuddles()
 const rig = createCamera()
 const view = { ...world, resolve: sweepView }
 const bus = new Bus()
@@ -101,7 +134,7 @@ const game = createGameplay(bus, world.places, storage)
 const audio = createAudio(bus)
 const journal = createDiscoveries(discoveries)
 const hud = createHUD(document.querySelector('#hud')!, bus, {
-  orders, places: world.places, roads, waters: beds.map(bed => bed.line), terrain: world, almanac, journal,
+  orders, places: world.places, roads, land, ponds, regions, brooks: beds.map(bed => bed.line), almanac, journal,
   replay() {
     const fresh = createGameplay(new Bus(), world.places, { load: () => null, save() {} })
     storage.save({ version: 1, state: fresh.state })
@@ -118,7 +151,7 @@ function mountVehicle(state: GameState) {
   // Align the wheels even if the phone pauses the first frame.
   mounted.step(0, { throttle: 0, steer: 0, brake: false }, world)
   scene.add(mounted.model)
-  reflected(mounted.model)
+  for (const layer of [lakeLayer, pondLayer, puddleLayer]) reflected(mounted.model, undefined, layer)
   return mounted
 }
 let driver = mountVehicle(game.state)
@@ -171,7 +204,7 @@ window.addEventListener('resize', resize)
 resize()
 
 const velocity = new T.Vector3(), trodden = driver.focus.clone()
-let stride = 0, nextWade = 0
+let stride = 0, nextWade = 0, nextStone = 0, nextVoice = 0
 let frame = 0
 let previous = performance.now()
 function tick(now: number) {
@@ -212,6 +245,11 @@ function tick(now: number) {
     }
     const kicked = wake.update(dt, { x: position.x, z: position.z, yaw: -rotation.y, speed, surface, skid, bump, wet: almanac.now.wet, soaked: water.soaked, afloat: water.inside })
     if (kicked) audio.cue('rustle', kicked)
+    const stones = gravel?.update(dt, { x: focus.x, z: focus.z, yaw: onFoot ? pose.yaw : -rotation.y, speed: onFoot ? Math.min(5, stride) : pose.speed, skid, onFoot }) ?? 0
+    if (stones && now > nextStone) {
+      audio.cue('gravel', stones)
+      nextStone = now + 60
+    }
     const struck = props.update(dt, { x: position.x, z: position.z, yaw: -rotation.y, speed })
     if (struck) {
       audio.cue('clatter', struck)
@@ -222,6 +260,16 @@ function tick(now: number) {
       leaves.shake.z *= Math.exp(-2.4 * dt)
     }
     if (pigeons.update(dt, now / 1000, driver.focus, pose.speed, bell)) audio.cue('flutter')
+    const voice = animals.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: onFoot ? stride : pose.speed }, bell)
+    if (voice && now > nextVoice) {
+      audio.cue(voice as Cue, Math.random())
+      nextVoice = now + 420
+    }
+    const stirred = fallen.update(dt, { x: focus.x, z: focus.z, yaw: onFoot ? pose.yaw : -rotation.y, speed: onFoot ? Math.min(5, stride) : pose.speed, wide: onFoot ? .2 : .08, onFoot },
+      traffic.cars.map(({ model, speed: pace }) => ({ x: model.position.x, z: model.position.z, yaw: Math.PI - model.rotation.y, speed: pace, wide: .95 })), now / 1000)
+    if (stirred.leaves) audio.cue('rustle', Math.min(8, stirred.leaves))
+    if (stirred.soft) audio.cue('rustle', 1)
+    if (stirred.hard) audio.cue('gravel', stirred.hard)
     if (bump || skid) rumble(Math.max(bump, skid * .35), bump ? 90 : 40)
     for (const grass of meadow) grass.rider.set(driver.focus.x, driver.focus.z, 1)
   }
@@ -231,6 +279,7 @@ function tick(now: number) {
   const sky = skyAt(hour, front)
   climate.seconds.value = now / 1000
   world.setSky(sky, driver.focus, wet)
+  world.explore(driver.focus, software ? 3 : 4)
   vista.paint(sky)
   waterfalls.update(now / 1000, 1 - .75 * sky.night)
   // Falling water sounds much like a heavy shower.
@@ -238,6 +287,8 @@ function tick(now: number) {
   if (!hud.paused) {
     if (traffic.update(dt, driver.focus, sky.night)) audio.cue('honk')
     attractions.update(now / 1000, dt, sky.night)
+    rides.update(now / 1000, dt, sky.night, driver.focus)
+    critters.update(dt, now / 1000, sky.night, sky.rain, { x: driver.focus.x, z: driver.focus.z, speed: pose.speed })
     if (!software) lighting.update(dt, now / 1000, sky.night, pose, driver.model.position.y)
     const place = journal.visit(driver.focus)
     if (place) {
@@ -258,6 +309,7 @@ function tick(now: number) {
     material.pedestrian.set(driver.focus.x, driver.focus.z, driver.onFoot ? 1 : 0)
   }
   if (software && frame++ % 6 === 0) renderer.shadowMap.needsUpdate = true
+  puddles?.update(renderer, scene, rig.camera, { ...driver.focus, yaw: pose.yaw }, wet, dt)
   renderer.render(scene, rig.camera)
   if (import.meta.env.DEV) {
     canvas.dataset.pose = JSON.stringify(pose)
@@ -269,12 +321,21 @@ hud.render(game.state)
 {
   const { pose } = game.state, { now: { hour, front, wet } } = almanac, sky = skyAt(hour, front)
   world.setSky(sky, driver.focus, wet)
+  // Enough to stand on, wherever the last ride ended; the rest arrives while riding.
+  world.explore(driver.focus, software ? 150 : 350)
   vista.paint(sky)
   rig.follow(0, pose, view, driver.onFoot)
   renderer.setClearColor('#a9cbd6')
   renderer.clear()
 }
-void renderer.compileAsync(scene, rig.camera).catch(() => { /* The first frame builds whatever is missing. */ }).then(() => {
+// What gets drawn for the water needs its own versions, because it is not meant for the screen yet.
+function prepare(target: T.WebGLRenderTarget | null) {
+  renderer.setRenderTarget(target)
+  return renderer.compileAsync(scene, rig.camera)
+}
+const offscreen = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType })
+const ready = Promise.all(software ? [prepare(null)] : [prepare(offscreen), prepare(null)])
+void ready.catch(() => { /* The first frame builds whatever is missing. */ }).then(() => {
   previous = performance.now()
   renderer.setAnimationLoop(tick)
 })

@@ -1,20 +1,24 @@
 import type { Bus } from '../core/bus'
-import type { GameState, HUD, Order, POI, Point, Terrain } from '../core/contracts'
-import { chart, type Road } from './map'
+import type { GameState, HUD, Order, POI, Point, Pose } from '../core/contracts'
+import { chart, type Region, type Road } from './map'
+import type { Land } from './relief'
 import { icon } from './icons'
 import { es } from './es'
 import { skyTexts } from '../data/sky'
+import { findTexts } from '../data/discoveries'
 import { ridingHelp } from '../data/riding'
 import { createSpeedometer, footHint, terrainLabel } from './drive'
 import './style.css'
 
 type Data = {
-  terrain?: Terrain
+  land?: Land
   replay(): void
   orders: readonly Order[]
   places: readonly POI[]
   roads: readonly Road[]
-  waters?: readonly (readonly Point[])[]
+  brooks?: readonly (readonly Point[])[]
+  ponds?: readonly (readonly Point[])[]
+  regions?: readonly (Region & { size: number })[]
   almanac?: Almanac
   journal?: { all: readonly (Point & { id: string, name: string })[], found: ReadonlySet<string> }
 }
@@ -33,19 +37,19 @@ function escapeText(text = '') {
 }
 
 export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { readonly paused: boolean, announce(name: string, note: string): void } {
-  const map = chart(data.roads, data.places.map(place => place.position), data.terrain, data.journal?.all, data.waters)
+  const map = chart(data.roads, data.places.map(place => place.position), { ...data, sights: data.journal?.all })
   const root = document.createElement('div')
   root.className = 'junco'
   root.innerHTML = `
     <div class="ticket">
-      <small class="sky"><span></span>${es.town} · <time></time></small>
+      <small class="sky"><span></span><b>${es.town}</b> · <time></time></small>
       <strong role="status"></strong>
       <div class="route"><span class="distance"></span><span class="ground"></span><span class="speed"></span><span class="hint"></span></div>
       <button data-act="phone" class="primary">${icon('phone')}${es.phone}<kbd>P</kbd></button>
     </div>
     <div class="tools">
       <button data-act="menu" aria-label="${es.menu}">${icon('menu')}</button>
-      <button data-act="map" aria-label="${es.map}">${map.svg}</button>
+      <button data-act="map" aria-label="${es.map}">${map.svg}<kbd>M</kbd></button>
     </div>
     <button data-act="interact" class="primary" hidden></button>
     <div class="found" role="alert"></div>
@@ -58,7 +62,21 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   const speedometer = createSpeedometer(find('.speed'))
   const section = find('section')
   const status = find('strong')
-  const mini = find('[data-act="map"] svg')
+  const mini = find('[data-act="map"] svg'), region = find('.sky b')
+  // The small map shows about 120 m around whoever stands still, and further ahead the faster they go.
+  const corner = find('[data-act="map"]')
+  let around = 120, side = 0, looked = 0
+  function look(pose: Pose) {
+    const now = performance.now(), wanted = Math.min(330, 120 + 17 * Math.max(0, Math.abs(pose.speed) - 1.5))
+    // Backs off quickly and comes closer at leisure.
+    around += (wanted - around) * (1 - Math.exp(-Math.min(100, now - looked) / (wanted > around ? 700 : 1500)))
+    looked = now
+    const next = Math.min(92, around * map.scale)
+    if (Math.abs(next - side) < side * .004) return false
+    side = next
+    corner.style.setProperty('--pin', (side / 92).toFixed(3))
+    return true
+  }
   const clock = find('time'), skyIcon = find('.sky span'), found = find('.found')
   let lastClock = '', hideFound = 0
   let lastIcon: '' | 'cloudy' | 'rain' | 'moon' | 'sun' = ''
@@ -88,6 +106,16 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   let previousArrow = ''
   let previousDistance = ''
 
+  // Names of the places found so far, and which way to go for the next one.
+  function finds(pose: Point) {
+    const { journal } = data
+    if (!journal) return ''
+    const known = journal.all.filter(p => journal.found.has(p.id)), away = (p: Point) => Math.hypot(p.x - pose.x, p.z - pose.z)
+    const next = journal.all.filter(p => !journal.found.has(p.id)).sort((a, b) => away(a) - away(b))[0]
+    const hint = next && `${findTexts.next} ${Math.max(10, Math.round(away(next) / 10) * 10)} ${es.meters} ${findTexts.towards} ${findTexts.compass[(Math.round(Math.atan2(next.x - pose.x, pose.z - next.z) / Math.PI * 4) + 8) % 8]!}`
+    return `<small class="hint">${hint ?? findTexts.all}</small>${known.length ? `<ul class="finds">${known.map(p => `<li>${escapeText(p.name)}</li>`).join('')}</ul>` : ''}`
+  }
+
   function show(next: Panel) {
     if (!state) return
     panel = next
@@ -96,19 +124,23 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
 
   function render(snapshot: GameState) {
     const { mission, pose, vehicle, completed } = state = snapshot
+    map.refine(1.5, picture => { for (const image of root.querySelectorAll('.relief')) image.setAttribute('href', picture) })
     const order = 'orderId' in mission ? data.orders.find(item => item.id === mission.orderId) : data.orders[0]
     const done = !!order && completed.includes(order.id)
     const pickup = mission.phase === 'pickup'
     const target = pickup || mission.phase === 'delivery'
       ? data.places.find(place => place.id === (pickup ? order?.pickupId : order?.destinationId))
       : undefined
-    const arrow = map.player(pose)
-    if (arrow !== previousArrow) {
+    const arrow = map.player(pose), zoomed = look(pose)
+    if (arrow !== previousArrow || zoomed) {
       player.setAttribute('transform', previousArrow = arrow)
       // The small map follows the rider; the big one shows the whole valley.
-      const [x, z] = map.at(pose), side = 92
-      const from = (at: number) => Math.max(0, Math.min(200 - side, at - side / 2)).toFixed(1)
-      mini.setAttribute('viewBox', `${from(x)} ${from(z)} ${side} ${side}`)
+      const [x, z] = map.at(pose)
+      const from = (at: number) => Math.max(0, Math.min(200 - side, at - side / 2)).toFixed(2)
+      mini.setAttribute('viewBox', `${from(x)} ${from(z)} ${side.toFixed(2)} ${side.toFixed(2)}`)
+      const reach = (o: Point & { size: number }) => Math.hypot(pose.x - o.x, pose.z - o.z) / o.size
+      const here = data.regions?.reduce((best, o) => reach(o) < reach(best) ? o : best).name ?? es.town
+      if (region.textContent !== here) region.textContent = here
     }
     const meters = target ? Math.hypot(pose.x - target.position.x, pose.z - target.position.z) : Infinity
     const near = !!target && meters <= target.radius
@@ -150,10 +182,10 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       body = `${skyMenu()}<small>${es[vehicle]}</small><p>${vehicle === 'bike' ? es.bikeHelp : es.motorHelp} ${es.driveHelp}</p>
         <p>${es.controls} ${ridingHelp[vehicle]}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
     } else if (panel === 'map') {
-      title = es.town
-      body = `<div class="atlas">${find('[data-act="map"]').innerHTML.replace(/viewBox="[^"]*"/, 'viewBox="0 0 200 200"')}</div>
+      title = es.valley
+      body = `<div class="atlas">${mini.outerHTML.replace(/viewBox="[^"]*"/, 'viewBox="0 0 200 200"')}</div>
         <small>▲ ${es.you} ${target ? '<span class="dot">●</span>' + es.goal + ' · ' + escapeText(target.name) : ''}</small>
-        <small class="legend"><i></i>${es.street}<i></i>${es.shortcut}</small>${data.journal ? `<small class="sights">${icon('star')}${skyTexts.places} ${sights}/${data.journal.all.length}</small>` : ''}<small>${access}</small>`
+        <small class="legend"><i></i>${es.street}<i></i>${es.shortcut}</small>${data.journal ? `<small class="sights">${icon('star')}${skyTexts.places} ${sights}/${data.journal.all.length}</small>` : ''}${finds(pose)}<small>${access}</small>`
     } else if (panel === 'phone' && order) {
       title = done ? es.done : escapeText(order.title)
       const place = (id: string) => escapeText(data.places.find(p => p.id === id)?.name)
@@ -210,6 +242,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
     if (event.code === 'Escape') show(panel ? null : 'menu')
     else if (event.code === 'KeyP') show(panel === 'phone' ? null : 'phone')
+    else if (event.code === 'KeyM') show(panel === 'map' ? null : 'map')
     else if (event.code === 'KeyE' && !panel && !interact.hidden) interact.click()
     else if (panel && event.code.startsWith('Arrow')) move(['ArrowUp','ArrowLeft'].includes(event.code) ? -1 : 1)
     else return
@@ -234,6 +267,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       pressed |= 1 << i
       if (held & (1 << i)) continue
       if (i === 9) show(panel ? null : 'menu')
+      else if (i === 8) show(panel === 'map' ? null : 'map')
       else if (!panel && i === 3) show('phone')
       else if (!panel && i === 0 && !interact.hidden) interact.click()
       else if (panel && i === 1) show(null)

@@ -1,4 +1,5 @@
 import { bridge } from './bridge'
+import { gabled, pane } from './carpentry'
 import { balustrade, rockFaces } from './cliffs'
 import { fields } from './fields'
 import { aspen, bush, pine } from './flora'
@@ -6,13 +7,17 @@ import { patches } from './growth'
 import { lookout } from './landform'
 import { lamps } from './layout'
 import {
-  arch, bales, barn, camp, cottage, free, gates, lighthouse, mill, picnic, random, roadLamps, shelters, signs, silo, station, tents, turbines, woods,
+  arch, bales, barn, camp, cottage, free, gates, lighthouse, mill, picnic, random, roadLamps, shelters, signs, silo, station, tents, turbines, ways, woods,
 } from './outland'
-import { createKit, painter, type Brush } from './palette'
+import { createKit, painter, resting, type Brush } from './palette'
+import { table } from './stops/parts'
 import { groundHeight, height, overpass, tooSteep } from './relief'
 import { nearWater } from './pools'
 import { waterworks } from './waterworks'
-import { clearOfRoads, onBridge, routes, townRoad } from './roads'
+import { clearGround } from './junctions'
+import { onBridge, routes, townRoad } from './roads'
+import { still } from './countryside'
+import { inPlot } from './plot'
 import { Group } from 'three'
 
 type Draw = ReturnType<Brush>
@@ -36,32 +41,6 @@ function tower(draw: Draw) {
   for (const y of [4.6, 8.4]) draw('pane', glass, -1.96 + (y - 4.6) * .07, y, 0, .1, .95, .5)
 }
 
-// Plain gabled building; the ridge runs along x.
-function gabled(draw: Draw, w: number, h: number, d: number, wall: string, roof: string, trim: string, rise = d * .36) {
-  draw('box', stone, 0, -.55, 0, w + .16, 1.5, d + .16)
-  draw('box', wall, 0, h / 2, 0, w, h, d)
-  draw('gable', wall, 0, h, 0, w, rise, d)
-  const angle = Math.atan2(rise, d / 2), sheet = Math.hypot(rise, d / 2) * 1.14
-  for (const side of [-1, 1]) {
-    draw('box', roof, 0, h + rise * .44, side * d * .28, w + .7, .15, sheet, 0, side * angle)
-    for (let i = -Math.floor(w / 1.1); i <= w / 1.1; i++)
-      draw('box', roof, i * .55, h + rise * .44 + .09, side * d * .28, .05, .06, sheet, 0, side * angle)
-    for (const end of [-1, 1]) draw('box', trim, end * w / 2, h / 2, side * d / 2, .2, h, .2)
-  }
-}
-function pane(draw: Draw, x: number, y: number, z: number, w: number, h: number, faceX: boolean) {
-  const s = Math.sign(faceX ? x : z)
-  if (faceX) {
-    draw('box', cream, x, y, z, .07, h + .2, w + .2)
-    draw('pane', glass, x + s * .04, y, z, .05, h, w)
-    draw('box', cream, x + s * .07, y, z, .03, .06, w)
-  } else {
-    draw('box', cream, x, y, z, w + .2, h + .2, .07)
-    draw('pane', glass, x, y, z + s * .04, w, h, .05)
-    draw('box', cream, x, y, z + s * .07, w, .06, .03)
-  }
-}
-
 function farm(brush: Brush) {
   const draw = brush(barn.x, barn.z, 0)
   gabled(brush(barn.x, barn.z, Math.PI / 2), 11.4, 4.4, 8.6, '#a8382c', '#4c555c', cream, 3.3)
@@ -77,7 +56,7 @@ function farm(brush: Brush) {
   for (let i = 0; i < 6; i++) drum('pole', '#8f9a9d', 0, .6 + i * 1.4, 0, 2.04, .09, 2.04)
   drum('cone', '#7e8a8f', 0, 8.7, 0, 2.15, 1.5, 2.15)
   for (const [x, z] of bales) {
-    const roll = brush(x, z, x * 1.7)
+    const roll = resting(brush, x, z, x * 1.7)
     roll('pole', '#dcb353', 0, .78, 0, .85, 1.3, .85, 0, 0, Math.PI / 2)
     roll('pole', '#b98d38', 0, .78, 0, .5, 1.32, .5, 0, 0, Math.PI / 2)
   }
@@ -100,7 +79,7 @@ function crops(brush: Brush) {
       if (inset < 3.2 * patches(x, z, 3.4, 14) - .7 || random() < .05 + .5 * Math.max(0, .36 - vigour) * 4) continue
       const stray = f.crop === 'wheat' ? .7 : .3
       const p = { x: x + stray * (random() - .5) + .55 * Math.sin(z * .23 + f.x), z: z + .5 * (random() - .5) }
-      if (!clearOfRoads(p, .7) || bales.some(([bx, bz]) => Math.hypot(p.x - bx, p.z - bz) < 1.5)) continue
+      if (!clearGround(p, .7) || bales.some(([bx, bz]) => Math.hypot(p.x - bx, p.z - bz) < 1.5)) continue
       // Sunflowers all look the same way, towards the morning sun.
       const turn = random(), draw = brush(p.x, p.z, f.crop === 'sunflower' ? Math.PI / 2 + turn - .5 : turn * 6, false), r = random()
       if (f.crop === 'wheat') {
@@ -130,7 +109,7 @@ function crops(brush: Brush) {
 
 function campsite(brush: Brush) {
   for (const [x, z, yaw, colour] of tents) {
-    const draw = brush(x, z, yaw)
+    const draw = resting(brush, x, z, yaw)
     draw('gable', colour, 0, -.05, 0, 2.7, 1.55, 2.3)
     draw('box', '#fff1d0', 1.36, .5, 0, .04, 1, .75)
     for (const side of [-1, 1]) for (const end of [-1.3, 1.3]) draw('box', cream, end, .3, side * 1.4, .02, .02, .9, 0, side * .55)
@@ -139,7 +118,7 @@ function campsite(brush: Brush) {
   for (let i = 0; i < 9; i++) fire('leaf', i % 2 ? stone : '#6f6a62', Math.sin(i * .7) * .55, .08, Math.cos(i * .7) * .55, .17, .14, .16, i)
   for (const a of [0, 1.05, 2.1]) fire('box', '#4b3324', 0, .13, 0, .11, .11, .8, a, .2)
   for (const a of [.4, 2.5, 4.3]) {
-    fire('pole', timber, Math.sin(a) * 2, .24, Math.cos(a) * 2, .2, 1.5, .2, a, 0, Math.PI / 2)
+    resting(brush, camp.x + Math.sin(a) * 2, camp.z + Math.cos(a) * 2, a)('pole', timber, 0, .18, 0, .2, 1.5, .2, 0, 0, Math.PI / 2)
   }
   // Strings of lights between two poles.
   for (const [x, z] of [[-3.4, 2.6], [3.2, 3.6]] as const) fire('pole', timber, x, 1.5, z, .06, 3.4, .06)
@@ -203,17 +182,10 @@ function details(brush: Brush) {
   top('pole', cream, 2.2, 3, 3, .05, 6.6, .05)
   for (let i = 0; i < 5; i++) top('box', i < 2 ? '#e0a33c' : '#2f7f78', 2.45 + i * .3, 5.75 + .05 * Math.sin(i * 1.7), 3 + .07 * Math.sin(i * 1.4), .31, .95, .03)
 
-  for (const [x, z] of picnic) {
-    const set = brush(x, z)
-    set('box', plank, 0, .76, 0, 1.9, .08, .8)
-    for (const side of [-1, 1]) {
-      set('box', plank, 0, .45, side * .72, 1.9, .07, .28)
-      set('box', timber, side * .7, .36, 0, .09, .82, 1.5)
-    }
-  }
+  for (const [x, z] of picnic) table(brush, x, z)
   // Bus shelters with a lit panel.
   shelters.forEach(([x, z], i) => {
-    const stop = brush(x, z, i ? -Math.PI / 2 : 0)
+    const stop = resting(brush, x, z, i ? -Math.PI / 2 : 0)
     for (const sx of [-1.7, 1.7]) stop('box', iron, sx, 1.2, .4, .09, 2.6, .09)
     stop('pane', glass, 0, 1.35, .45, 3.3, 1.7, .05)
     stop('box', '#c9493b', 0, 2.55, -.1, 3.9, .12, 1.7, 0, .06)
@@ -235,7 +207,7 @@ function details(brush: Brush) {
       gate('glow', '#ffd98c', 0, 4.4, side * 3.6, .24, .34, .24)
     }
   }
-  for (const { x, z, yaw } of signs) {
+  for (const { x, z, yaw } of [...signs, ...ways]) {
     const post = brush(x, z, yaw)
     for (const side of [-.8, .8]) post('box', iron, side, 1.2, -.02, .08, 3.3, .08)
     post('box', '#cfd4d1', 0, 2.35, 0, 2.6, 1.04, .08)
@@ -259,18 +231,22 @@ function rockArch(brush: Brush) {
   }
 }
 
+// Middle of the area a spot belongs to.
+export const middleOf = (x: number, z: number) => ({ x: (Math.floor((x + 100) / 62) + .5) * 62 - 100, z: (Math.floor((z + 100) / 62) + .5) * 62 - 100 })
 export const lanterns: { x: number, y: number, z: number }[] = []
 
-export function outskirts() {
-  const root = new Group(), kit = createKit()
+export function outskirts(kit = createKit()) {
+  const root = new Group()
   lanterns.length = 0
   root.name = 'outskirts'
+  still(root)
   // One set of batches per area, so whatever lies behind the camera is skipped.
   const areas = new Map<string, ReturnType<typeof painter>>()
   const area = (x: number, z: number) => {
     const key = Math.floor((x + 100) / 62) + ':' + Math.floor((z + 100) / 62)
     if (!areas.has(key)) {
       const group = new Group()
+      group.userData.spot = middleOf(x, z)
       root.add(group)
       areas.set(key, painter(group, kit))
     }
@@ -298,14 +274,9 @@ export function outskirts() {
   span.finish()
   root.add(crossing)
 
-  for (const { x, z, h, kind, far } of woods) {
-    const tree = area(x, z)(x, z, x + z, !far)
-    if (far) {
-      // Distant belt: three cones are enough.
-      const tone = ['#1e585c', '#286c66', '#2f6f58'][Math.floor(h * 7) % 3]!
-      tree('pole', '#634338', 0, h * .2, 0, h * .02, h * .5, h * .02)
-      for (const [y, r] of [[.36, .22], [.6, .16], [.83, .1]] as const) tree('fir', tone, 0, h * y, 0, h * r, h * .4, h * r, y * 9)
-    } else if (kind === 'pine') pine(tree, h, 1 + Math.floor(h * 13) % 13)
+  for (const { x, z, h, kind } of woods) {
+    const tree = area(x, z)(x, z, x + z)
+    if (kind === 'pine') pine(tree, h, 1 + Math.floor(h * 13) % 13)
     else if (kind === 'aspen') aspen(tree, h, Math.floor(h * 17), Math.floor(h * 31) % 5 < 2)
     else bush(tree, h, Math.floor(h * 97))
   }
@@ -316,10 +287,12 @@ export function outskirts() {
     const street = route.surface === 'street'
     for (let i = 1; i < route.points.length; i++) {
       const a = route.points[i - 1]!, b = route.points[i]!, l = Math.hypot(b.x - a.x, b.z - a.z)
+      // The open country draws its own.
+      if (!inPlot(b)) continue
       for (let k = 0; k < 20; k++) {
         const t = random(), side = random() < .5 ? -1 : 1, off = route.width / 2 + .5 + 4.2 * random() ** 2
         const p = { x: a.x + (b.x - a.x) * t - (b.z - a.z) / l * side * off, z: a.z + (b.z - a.z) * t + (b.x - a.x) / l * side * off }
-        if (p.z < -28 || townRoad(p) < 7.6 || tooSteep(p) || nearWater(p, .5) || overpass(p) || (Math.abs(p.x - station.x) < 8.7 && p.z > station.z - 11 && p.z < station.z + 3) || !clearOfRoads(p, .4)) continue
+        if (p.z < -28 || townRoad(p) < 7.6 || tooSteep(p) || nearWater(p, .5) || overpass(p) || (Math.abs(p.x - station.x) < 8.7 && p.z > station.z - 11 && p.z < station.z + 3) || !clearGround(p, .4)) continue
         const thick = patches(p.x, p.z, 4.5, 9)
         if (thick < .44) continue
         const tuft = area(p.x, p.z)(p.x, p.z, random() * 6, false), h = .1 + .55 * (thick - .4) + .24 * random() ** 2
@@ -330,7 +303,7 @@ export function outskirts() {
       if (street && !route.deadEnd && i % 4 === 0) for (const side of [-1, 1]) {
         const off = route.width / 2 + .55
         const p = { x: a.x - (b.z - a.z) / l * side * off, z: a.z + (b.x - a.x) / l * side * off }
-        if (onBridge(p.z) || overpass(p) || townRoad(p) < 9 || !clearOfRoads(p, .4)) continue
+        if (onBridge(p.z) || overpass(p) || townRoad(p) < 9 || !clearGround(p, .4)) continue
         const post = area(p.x, p.z)(p.x, p.z, Math.atan2(b.x - a.x, b.z - a.z), false)
         post('box', '#eef0ea', 0, .42, 0, .11, 1, .08)
         post('box', '#23282b', 0, .76, 0, .115, .16, .085)

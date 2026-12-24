@@ -66,8 +66,15 @@ export function createKit() {
 
 export function painter(root: Group, { shapes, material, finishes } = createKit()) {
   const batches = new Map<string, { mesh: keyof typeof shapes, shadow: boolean, items: [Matrix4, Color][] }>()
-  function brush(x0 = 0, z0 = 0, yaw = 0, shadow = true, elevation = height({ x: x0, z: z0 })) {
-    const base = new Matrix4().makeRotationY(yaw).setPosition(x0, elevation, z0)
+  // `lay` tilts what is drawn with the ground, for benches, tables and anything else that would
+  // otherwise stand on one leg on a hillside.
+  function brush(x0 = 0, z0 = 0, yaw = 0, shadow = true, elevation = height({ x: x0, z: z0 }), lay = false) {
+    const base = new Matrix4().makeRotationY(yaw)
+    if (lay) {
+      const e = .8, dx = height({ x: x0 + e, z: z0 }) - height({ x: x0 - e, z: z0 }), dz = height({ x: x0, z: z0 + e }) - height({ x: x0, z: z0 - e })
+      base.premultiply(new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(-dx, 2 * e, -dz).normalize())))
+    }
+    base.setPosition(x0, elevation, z0)
     return (mesh: keyof typeof shapes, color: string, x: number, y: number, z: number,
       w: number, h: number, d: number, ry = 0, rx = 0, rz = 0) => {
       const key = mesh + shadow
@@ -94,3 +101,5 @@ export function painter(root: Group, { shapes, material, finishes } = createKit(
   return { brush, finish }
 }
 export type Brush = ReturnType<typeof painter>['brush']
+// A brush for something small that follows the slope it stands on.
+export const resting = (brush: Brush, x: number, z: number, yaw = 0) => brush(x, z, yaw, true, undefined, true)

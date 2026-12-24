@@ -2,7 +2,7 @@ import type { Bus } from '../core/bus'
 import type { AudioPort, DriveFeedback, GameState } from '../core/contracts'
 import { driveMix } from './mix'
 
-export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade'
+export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow'
 
 function synth(context: AudioContext) {
   const master = context.createGain()
@@ -156,6 +156,18 @@ function synth(context: AudioContext) {
         hiss(2300, .5 * strength, .42, .03)
         for (let i = 0; i < 5; i++) blip(700 + Math.random() * 1300, .05 * strength, .05, .16 + i * .055)
       }
+      else if (kind === 'gravel') {
+        // Stones clicking against each other and against the rim.
+        for (let i = 0; i < Math.min(4, 1 + strength); i++) blip(2300 + Math.random() * 2900, .05 + .05 * Math.random(), .018, Math.random() * .07)
+        hiss(3100 + Math.random() * 900, Math.min(.2, .06 + .03 * strength), .06)
+      }
+      // A bleat is one note that trembles.
+      else if (kind === 'bleat') for (let i = 0; i < 9; i++) blip(395 + 36 * (i % 2) + 40 * strength - i * 5, .1 * (1 - i / 11), .07, i * .052)
+      else if (kind === 'moo') for (let i = 0; i < 16; i++) { const t = i / 15; blip((118 + 44 * Math.sin(Math.PI * t) + 14 * strength) * (1 + .01 * (i % 2)), .16 * Math.sin(Math.PI * (t * .9 + .05)), .12, i * .058); blip(262 + 90 * Math.sin(Math.PI * t), .035, .1, i * .058) }
+      else if (kind === 'cluck') for (let i = 0; i < 3; i++) { blip(720 + 260 * strength + (i === 2 ? 240 : 0), .07, .045, i * .14); hiss(1900, .04, .03, i * .14) }
+      else if (kind === 'quack') for (let i = 0; i < 2 + Math.round(strength); i++) for (let k = 0; k < 3; k++) blip(330 - k * 34 + 60 * strength, .08, .05, i * .19 + k * .032)
+      else if (kind === 'meow') for (let i = 0; i < 13; i++) { const t = i / 12; blip((470 + 330 * Math.sin(Math.PI * t ** .7) + 90 * strength) * (1 + .012 * (i % 2)), .075 * Math.sin(Math.PI * (t * .9 + .06)), .07, i * .034) }
+      else if (kind === 'bark') for (const delay of strength > .5 ? [0, .24] : [0]) { hiss(900, .2, .07, delay); blip(300 + 90 * strength, .2, .06, delay); blip(210 + 60 * strength, .16, .09, delay + .035) }
       else if (kind === 'wade') hiss(800 + Math.random() * 900, .1 + .26 * strength, .2)
       else if (kind === 'honk') for (const delay of [0, .2]) for (const pitch of [392, 494]) blip(pitch, .13, .16, delay)
       else if (kind === 'found') for (const [i, pitch] of [587, 740, 880, 1175].entries()) blip(pitch, .2, .5, i * .09)

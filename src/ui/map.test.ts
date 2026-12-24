@@ -20,3 +20,14 @@ it('shades the same elevation differently on opposite slopes', () => {
   expect(sample(.15)).toBeGreaterThan(sample(0))
   expect(sample(-.15)).toBeLessThan(sample(0))
 })
+
+it('names regions, draws ponds and keeps pins apart from the drawing', () => {
+  const map = chart([], [{ x: 500, z: 900 }], {
+    regions: [{ name: 'Llano', x: 100, z: 100, label: { x: 72, z: 65 } }], sights: [{ id: 'mill', x: 0, z: 0 }],
+    ponds: [[{ x: 0, z: 0 }, { x: 9, z: 0 }, { x: 9, z: 9 }]],
+  })
+  expect(map.svg).toContain(`class="region" transform="${map.marker({ x: 72, z: 65 })}"`)
+  expect(map.svg).toContain('<polygon')
+  expect(map.svg).toMatch(/data-sight="mill"[^>]*><g class="pin">/)
+  expect(map.scale).toBeCloseTo(160 / 929)
+})

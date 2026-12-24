@@ -8,7 +8,7 @@ const spread = (values: number[]) => {
 }
 
 it('grows in stands and glades instead of on a grid', () => {
-  const near = woods.filter(t => !t.far && t.kind !== 'bush')
+  const near = woods.filter(t => t.kind !== 'bush')
   const closest = near.map(a => Math.min(...near.filter(b => b !== a).map(b => Math.hypot(a.x - b.x, a.z - b.z))))
   expect(Math.min(...closest)).toBeGreaterThan(.9)
   // A jittered grid stays below .35; clumps with open ground between them go well above.

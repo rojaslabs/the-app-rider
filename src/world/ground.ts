@@ -1,17 +1,20 @@
 import {
-  BufferGeometry, DataTexture, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter,
-  Mesh, SRGBColorSpace,
+  BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, SRGBColorSpace,
 } from 'three'
+import { block } from './block'
 import { StreetMaterial } from './materials'
 import { obstacles } from './layout'
 import { pavementGeometry } from './pavement'
-import { Box3, Group, Sphere, Vector3 } from 'three'
-import { fields } from './fields'
+import { fieldsNear } from './fields'
+import { beyond, floorAt, lagoonAt, woodland } from './country'
 import { natural } from './landform'
+import { patches } from './growth'
+import { plot } from './plot'
+import { roadAt } from './roads'
 import { crossings, groundHeight, pebbles, vertexHeight } from './relief'
 
 const span = 128, scale = 16, size = span * scale
-const left = -42, north = -42
+const left = -42, north0 = -42
 
 // Painted coverage with a one texel soft edge.
 const cover = (distance: number) => Math.min(1, Math.max(0, distance * scale + .5))
@@ -23,7 +26,7 @@ function groundMap() {
   // Slow waves across the whole map, split by the sum of angles into one table per axis.
   const waves = (kx: number, kz: number) => {
     const table = (k: number, from: number) => Array.from({ length: size }, (_, i) => k * (from + (i + .5) / scale))
-    const a = table(kx, left), b = table(kz, north)
+    const a = table(kx, left), b = table(kz, north0)
     return [a.map(Math.sin), a.map(Math.cos), b.map(Math.sin), b.map(Math.cos)] as const
   }
   const [s1, c1, s2, c2] = waves(.58, .3), [s3, c3, s4, c4] = waves(1.28, -.96)
@@ -32,12 +35,12 @@ function groundMap() {
     r += (cr - r) * amount; g += (cg - g) * amount; b += (cb - b) * amount
   }
   for (let row = 0; row < size; row++) {
-    const z = north + (row + .5) / scale
-    const dz = Math.abs(z - 8) - 32
+    const z = north0 + (row + .5) / scale
+    const dz = Math.abs(z - block.z) - block.d
     for (let col = 0; col < size; col++) {
       const x = left + (col + .5) / scale
-      const dx = Math.abs(x - 22) - 22
-      const road = dx > 0 && dz > 0 ? Math.sqrt(dx * dx + dz * dz) : Math.abs(Math.max(dx, dz))
+      const dx = Math.abs(x - block.x) - block.w, bend = dx > -block.r && dz > -block.r
+      const road = Math.abs((bend ? Math.sqrt((dx + block.r) ** 2 + (dz + block.r) ** 2) : Math.max(dx, dz) + block.r) - block.r)
       const trail = x >= 0 && x <= 24 && z <= 6 && z >= -24 ? Math.abs(5 * x + 4 * z - 24) / Math.sqrt(41) : 100
       const i = (row * size + col) * 4
       const hash = Math.imul(col, 73856093) ^ Math.imul(row, 19349663)
@@ -69,7 +72,7 @@ function groundMap() {
         r = 208; g = 196; b = 173
         tone = grain * 9 + variation * .5
         if (road < 5.2) tone += 24
-        const joint = Math.abs(dx > dz ? z : x) % 1.6
+        const joint = bend ? Math.atan2(dx + block.r, dz + block.r) * 13.4 % 1.6 : Math.abs(dx > dz ? z : x) % 1.6
         if (joint < .065 || Math.abs(road - 6.85) < .05) tone -= 30
       } else if (Math.abs(z - 8) < 1.35 + grain * .3 && x > 0 && x < 12) {
         const fade = Math.max(0, Math.min(1, (12 - x) / 4))
@@ -85,10 +88,10 @@ function groundMap() {
   }
   for (const { x, z, w, d, r } of obstacles) {
     const reach = r + .95
-    for (let row = Math.max(0, Math.floor((z - d - reach - north) * scale)); row < Math.min(size, (z + d + reach - north) * scale); row++) {
+    for (let row = Math.max(0, Math.floor((z - d - reach - north0) * scale)); row < Math.min(size, (z + d + reach - north0) * scale); row++) {
       for (let col = Math.max(0, Math.floor((x - w - reach - left) * scale)); col < Math.min(size, (x + w + reach - left) * scale); col++) {
         const distance = Math.hypot(Math.max(0, Math.abs(left + col / scale - x) - w),
-          Math.max(0, Math.abs(north + row / scale - z) - d))
+          Math.max(0, Math.abs(north0 + row / scale - z) - d))
         const shade = 1 - .48 * Math.max(0, 1 - distance / reach) ** 2
         const i = (row * size + col) * 4
         for (let k = i; k < i + 3; k++) pixels[k] = pixels[k]! * shade
@@ -105,8 +108,11 @@ function groundMap() {
   return map
 }
 
+const steepness = (x: number, z: number) => Math.hypot(groundHeight({ x: x + .7, z }) - groundHeight({ x: x - .7, z }), groundHeight({ x, z: z + .7 }) - groundHeight({ x, z: z - .7 })) / 1.4
+
 // Linear colour of the land outside the painted town: meadow, forest floor, crops and beach.
-export function biome(x: number, z: number) {
+// `slope` spares four samples to whoever already knows it.
+export function biome(x: number, z: number, slope = steepness(x, z), y = natural(x, z)) {
   const color: [number, number, number] = [.33, .455, .093]
   const mix = (r: number, g: number, b: number, amount: number) => {
     const t = Math.max(0, Math.min(1, amount))
@@ -114,59 +120,89 @@ export function biome(x: number, z: number) {
   }
   const wave = Math.sin(x * .11) * 3 + Math.sin(z * .17) * 2
   mix(.40, .43, .075, .5 + .5 * Math.sin(x * .05 + Math.sin(z * .041) * 2))
-  mix(.13, .2, .062, (-40 - x + wave) / 9 * Math.min(1, (56 - z) / 12))
-  for (const f of fields) mix(f.soil[0], f.soil[1], f.soil[2], Math.min(1, 1.5 - Math.max(Math.abs(x - f.x) / f.w, Math.abs(z - f.z) / f.d) * 1) * 4 - 2)
-  mix(.42, .4, .28, (natural(x, z) - 40) / 40)
+  const far = z < -29 ? 0 : beyond(x, z)
+  if (far < 1) mix(.13, .2, .062, Math.max(0, -40 - x + wave) / 9 * Math.max(0, Math.min(1, (56 - z) / 12)) * (1 - far))
+  // Needles under the forest, drier pastures between the groves.
+  if (far) {
+    const wild = woodland(x, z)
+    mix(.45, .43, .13, far * .7 * patches(x, z, 70, 21) * (1 - wild))
+    mix(.13, .2, .062, far * (patches(x, z, 27, 1) * 1.5 + wild - 1.15) * 1.6)
+  }
+  for (const f of fieldsNear(x, z)) mix(f.soil[0], f.soil[1], f.soil[2], Math.min(1, 1.5 - Math.max(Math.abs(x - f.x) / f.w, Math.abs(z - f.z) / f.d) * 1) * 4 - 2)
+  mix(.42, .4, .28, (y - 40) / 40)
   // Bare rock wherever grass could not hold on.
-  const slope = Math.hypot(groundHeight({ x: x + .7, z }) - groundHeight({ x: x - .7, z }), groundHeight({ x, z: z + .7 }) - groundHeight({ x, z: z - .7 })) / 1.4
   mix(.44, .315, .19, (slope - .75) / .45)
   mix(.55, .43, .23, (-25.6 - z + wave * .2) / 1.6)
+  const floor = floorAt(x, z)
+  if (floor) mix(floor.tint[0]!, floor.tint[1]!, floor.tint[2]!, floor.amount)
   return color
 }
 
-export function groundMesh() {
-  const geometry = new BufferGeometry()
-  const positions: number[] = [], uv: number[] = []
-  // Squares grouped in blocks, so whatever is out of view is never drawn.
-  const blocks = new Map<string, number[]>()
-  // One-metre squares wherever anyone can ride, coarser towards the horizon.
-  const xs = [-330, -290, -255, -225, -200, -186, -174, -164, -155, -147, -140, -134, -129, -125, -121, -118, ...Array.from({ length: 258 }, (_, i) => -115 + i), 149, 162, 184, 216, 260, 314, 375]
-  const zs = [...Array.from({ length: 183 }, (_, i) => north + i), 143, 146, 150, 155, 161, 168, 176, 185, 196, 210, 230, 258, 312, 370]
-  const biomes: number[] = [], banks: number[] = []
-  for (const z of zs) for (const x of xs) {
-    const i = positions.length / 3
-    positions.push(x, vertexHeight(x, z), z)
-    uv.push((x - left) / span, (z - north) / span)
-    biomes.push(...biome(x, z))
-    banks.push(pebbles({ x, z }))
-    if (x !== xs[0] && z !== zs[0]) {
-      const above = i - xs.length
-      const key = Math.floor((x - .5) / 48) + ':' + Math.floor((z - .5) / 48)
-      if (!blocks.has(key)) blocks.set(key, [])
-      blocks.get(key)!.push(above - 1, i - 1, above, i - 1, i, above)
+// One material for all the land, with the painted town in its texture.
+let soil: StreetMaterial | undefined
+export const paint = () => soil ??= new StreetMaterial(groundMap())
+
+// A square of land as triangles `step` metres wide. It works row by row, so whoever builds it can
+// stop between rows and go on in the next frame. Coarse squares hang a skirt over their edges, which
+// hides the seams, and pass a little below the roads.
+export function* patch(west: number, north: number, size: number, step: number, level: (x: number, z: number) => number = vertexHeight) {
+  const fine = step === 1, n = size / step, wide = n + 3
+  const heights = new Float32Array(wide * wide)
+  for (let j = 0; j < wide; j++) {
+    const z = north + (j - 1) * step
+    for (let i = 0; i < wide; i++) {
+      const x = west + (i - 1) * step
+      heights[j * wide + i] = level(x, z) - (fine || !roadAt({ x, z }, 5) ? 0 : .55)
     }
+    yield
   }
-  geometry.setIndex([...blocks.values()].flat())
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-  geometry.setAttribute('biome', new Float32BufferAttribute(biomes, 3))
-  geometry.setAttribute('bank', new Float32BufferAttribute(banks, 1))
-  geometry.computeVertexNormals()
-  const material = new StreetMaterial(groundMap()), ground = new Group()
-  for (const indices of blocks.values()) {
-    const part = new BufferGeometry()
-    for (const [name, attribute] of Object.entries(geometry.attributes)) part.setAttribute(name, attribute)
-    part.setIndex(indices)
-    // The buffers are shared: measure only the corners this block uses.
-    part.boundingBox = new Box3()
-    const corner = new Vector3()
-    for (const i of indices) part.boundingBox.expandByPoint(corner.fromBufferAttribute(geometry.attributes.position!, i))
-    part.boundingSphere = part.boundingBox.getBoundingSphere(new Sphere())
-    const block = new Mesh(part, material)
-    block.receiveShadow = true
-    ground.add(block)
+  const skirt = fine ? 0 : 1, m = n + 1 + 2 * skirt, count = m * m
+  const positions = new Float32Array(count * 3), uv = new Float32Array(count * 2), biomes = new Float32Array(count * 3)
+  const banks = new Float32Array(count), normals = new Float32Array(count * 3)
+  for (let b = 0; b < m; b++) {
+    const j = Math.max(0, Math.min(n, b - skirt)), z = north + j * step
+    for (let a = 0; a < m; a++) {
+      const i = Math.max(0, Math.min(n, a - skirt)), x = west + i * step, at = (j + 1) * wide + i + 1, k = b * m + a
+      const dx = (heights[at + 1]! - heights[at - 1]!) / (2 * step), dz = (heights[at + wide]! - heights[at - wide]!) / (2 * step)
+      const hem = skirt && (a === 0 || b === 0 || a === m - 1 || b === m - 1) ? 1.2 + .6 * step : 0, y = heights[at]!, l = Math.hypot(dx, 1, dz)
+      positions.set([x, y - hem, z], k * 3)
+      normals.set([-dx / l, 1 / l, -dz / l], k * 3)
+      uv.set([(x - left) / span, (z - north0) / span], k * 2)
+      biomes.set(biome(x, z, Math.hypot(dx, dz), y), k * 3)
+      const shore = lagoonAt(x, z)
+      banks[k] = fine ? Math.max(pebbles({ x, z }), 1 - Math.abs(shore - .98) / .16) : Math.max(0, 1 - Math.abs(shore - .98) / .16)
+    }
+    yield
   }
-  const pavement = new Mesh(pavementGeometry(({ x, z }) => [(x - left) / span, (z - north) / span]), material)
+  const index: number[] = []
+  for (let b = 1; b < m; b++) for (let a = 1; a < m; a++) {
+    const i = b * m + a, above = i - m
+    index.push(above - 1, i - 1, above, i - 1, i, above)
+  }
+  const geometry = new BufferGeometry()
+  geometry.setIndex(index)
+  geometry.setAttribute('position', new BufferAttribute(positions, 3))
+  geometry.setAttribute('normal', new BufferAttribute(normals, 3))
+  geometry.setAttribute('uv', new BufferAttribute(uv, 2))
+  geometry.setAttribute('biome', new BufferAttribute(biomes, 3))
+  geometry.setAttribute('bank', new BufferAttribute(banks, 1))
+  const mesh = new Mesh(geometry, paint())
+  mesh.receiveShadow = true
+  return mesh
+}
+
+// Runs a job that could be spread over many frames all at once.
+export function finish<T>(job: Generator<void, T>): T {
+  for (;;) {
+    const { done, value } = job.next()
+    if (done) return value
+  }
+}
+
+export function groundMesh() {
+  const ground = new Group(), { west, north, size, columns, rows } = plot
+  for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) ground.add(finish(patch(west + i * size, north + j * size, size, 1)))
+  const pavement = new Mesh(pavementGeometry(({ x, z }) => [(x - left) / span, (z - north0) / span]), paint())
   pavement.receiveShadow = true
   ground.add(pavement)
   return ground

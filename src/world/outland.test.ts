@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { discoveries } from '../data/discoveries'
-import { bounds } from './landform'
+import { zonesNear } from './zones'
 import { landmarks, station, woods } from './outland'
 import { roadAt, routes } from './roads'
 import { terrain } from './terrain'
@@ -16,16 +16,25 @@ it('keeps buildings, posts and trunks off every road', () => {
   }
 })
 
-it('plants woods in the playable area and a belt around it', () => {
-  expect(woods.filter(t => !t.far).length).toBeGreaterThan(150)
-  expect(woods.some(t => t.far && t.x < bounds.west)).toBe(true)
+it('plants woods around the villa and all over the open country', () => {
+  expect(woods.length).toBeGreaterThan(150)
+  // Thick forest in the western sierra, scattered groves in the farmland.
+  const count = (x: number, z: number) => zonesNear({ x, z }, 90).reduce((sum, o) => sum + o.trees.length, 0)
+  expect(count(-330, 300)).toBeGreaterThan(3 * count(300, 300))
+  expect(count(300, 300)).toBeGreaterThan(20)
 })
 
 it('lets a bicycle reach every place from one of the roads around it', () => {
-  for (const { x, z, radius, name } of discoveries) {
+  // The heart of the maze has to be found: country.test.ts looks for the way.
+  for (const { id, x, z, radius, name } of discoveries) {
+    if (id === 'maze') continue
     // Below the corniche the closest road may be up on the wall, out of reach.
-    const reached = routes.map(r => {
-      const near = [...r.points].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]!
+    const closest = routes.map(r => {
+      const away = (p: { x: number, z: number }) => Math.hypot(p.x - x, p.z - z)
+      const near = r.points.reduce((best, p) => away(p) < away(best) ? p : best)
+      return { near, away: away(near) }
+    }).sort((a, b) => a.away - b.away).slice(0, 6)
+    const reached = closest.map(({ near }) => {
       const end = terrain.resolve(near, { x, z }, .45, 'bike').position
       return Math.hypot(end.x - x, end.z - z)
     })

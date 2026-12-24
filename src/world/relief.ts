@@ -1,4 +1,5 @@
 import type { Point } from '../core/contracts'
+import { cornerAt } from './junctions'
 import { cliffs, natural, smooth } from './landform'
 import { beds, bedsNear, pools } from './pools'
 import { ringAt } from './ringline'
@@ -10,13 +11,19 @@ const sunk = .14, shoulder = .9
 function cut(x: number, z: number) {
   const land = natural(x, z)
   if (onBridge(z) || townRoad({ x, z }) < 5) return land
-  // Blend the cuttings of all nearby roads; the one underfoot wins outright.
+  // Under the asphalt the ground follows the surface itself, so it never shows through at a junction.
+  const above = roadAt({ x, z }, 0)
+  if (above && !above.past && above.own >= 1) return roadLevel(above, { x, z }) - sunk
+  const corner = cornerAt({ x, z })
+  if (corner && corner.rim < .6) return corner.level - sunk * corner.own
+  // Blend the cuttings of all nearby roads.
   let sum = 0, weight = 0
   for (const hit of roadsNear({ x, z })) {
     // Side roads end under the ring: they must not cut into the wall across it.
     if (hit.past && !(hit.route.deadEnd && hit.s)) continue
     const out = hit.distance - hit.route.width / 2
-    const reach = hit.route.name === 'ring' ? 20 - 17.4 * cliffs(hit.s) : hit.route.name === 'lookout' ? 7 : hit.route.surface === 'street' ? 20 : 15
+    // Banks get narrower towards the water, so the beach runs on without a step.
+    const reach = Math.min(1.5 + .9 * (z + 29), hit.route.name === 'ring' ? 20 - 17.4 * cliffs(hit.s) : hit.route.name === 'lookout' ? 7 : hit.route.surface === 'street' ? 20 : 15)
     const pull = 1 - smooth((out - (reach < 5 ? 1 : 2)) / reach)
     if (!pull) continue
     const share = pull / (1.0001 - pull)
@@ -107,15 +114,17 @@ export const span = (() => {
 })()
 export const overpass = ({ x, z }: Point) => Math.abs(x - span.x) < span.reach && Math.abs(z - span.z) < span.route.width / 2 + 2.2
 
-// Whole metres are asked for over and over, by the mesh, the wheels and the scenery.
-const west = -126, north = -90, columns = 286, rows = 250
-const known = new Float64Array(columns * rows).fill(NaN)
+// Whole metres are asked for over and over, by the mesh, the wheels and the scenery. They are kept in
+// squares of 64 m, made the first time anybody looks there.
+const side = 64, west = -1024, north = -1024, across = 40
+const known: (Float64Array | undefined)[] = []
 export function vertexHeight(x: number, z: number) {
   const i = x - west, j = z - north
-  if (i < 0 || j < 0 || i >= columns || j >= rows || !Number.isInteger(i) || !Number.isInteger(j)) return carve(x, z)
-  const at = j * columns + i
-  if (Number.isNaN(known[at])) known[at] = carve(x, z)
-  return known[at]!
+  if (i < 0 || j < 0 || i >= across * side || j >= across * side || !Number.isInteger(i) || !Number.isInteger(j)) return carve(x, z)
+  const square = (j >> 6) * across + (i >> 6), at = (j & 63) * side + (i & 63)
+  const heights = known[square] ??= new Float64Array(side * side).fill(NaN)
+  if (Number.isNaN(heights[at]!)) heights[at] = carve(x, z)
+  return heights[at]!
 }
 
 // Match the two triangles of each metre square, including their shared diagonal.
@@ -133,6 +142,9 @@ export function height(p: Point) {
   const deck = onBridge(p.z) || overpass(p)
   // A wheel turned against the railing still rests on the deck.
   const hit = townRoad(p) < 5 ? undefined : roadAt(p, deck ? 2 : shoulder)
+  // Rounded corners of a junction, between two roads.
+  const corner = deck || townRoad(p) < 5 || (hit && hit.distance <= hit.route.width / 2) ? undefined : cornerAt(p)
+  if (corner) return corner.rim <= 0 ? corner.level : corner.level + (groundHeight(p) - corner.level) * Math.min(1, corner.rim / shoulder)
   if (!hit) return groundHeight(p)
   const out = hit.distance - hit.route.width / 2
   let level = roadLevel(hit, p)
@@ -158,11 +170,12 @@ export const crossings = [[0, 1, true], [0, -12, true], [44, 14, true], [20, -24
 // Raised pavement on both sides of the street loop, 5 to 6.9 m from its centre line.
 export function curb({ x, z }: Point) {
   if (z < -29) return 0
-  const dx = Math.abs(x - 22) - 22, dz = Math.abs(z - 8) - 32
-  const road = dx > 0 && dz > 0 ? Math.hypot(dx, dz) : Math.abs(Math.max(dx, dz))
+  const road = townRoad({ x, z })
   if (road <= 5 || road >= 6.92) return 0
   // Avenues and paths leave the loop through gaps in the pavement.
-  if (roadAt({ x, z }, .35)) return 0
+  // The path along the beach takes over at this corner.
+  if (x > 44 && z < -23.5) return 0
+  if (roadAt({ x, z }, .35) || (cornerAt({ x, z })?.rim ?? 1) < .12) return 0
   // The gravel trail cuts through at ground level.
   if (x >= 0 && x <= 24 && z <= 6 && z >= -24 && Math.abs(5 * x + 4 * z - 24) / Math.sqrt(41) < 2.5) return 0
   const edge = Math.min(1, (road - 5) / .1, (6.92 - road) / .1)

@@ -2,7 +2,7 @@ import { generator, patches, thicket } from './growth'
 import { landmarks, woods } from './outland'
 import { rail } from './parapet'
 import { nearWater } from './pools'
-import { clearOfRoads } from './roads'
+import { clearGround } from './junctions'
 
 const cream = '#f3debb', pine = '#365c5a', coral = '#ad4f37'
 export const homes = [
@@ -37,7 +37,7 @@ for (let i = 0; i < 420; i++) {
   const band = i % 3, t = luck(), deep = luck(), size = luck()
   const x = band === 0 ? -29 + 7 * deep : band === 1 ? 68 + 7 * deep : -28 + 100 * t, z = band === 2 ? 62 + 6 * deep : -26 + 92 * t
   const h = 3.4 + 9 * size ** 1.5
-  if (patches(x, z, 13, 6) < .5 || !clearOfRoads({ x, z }, 2) || nearWater({ x, z }, 1.8) || !beds.fits(x, z, 1 + .1 * h)
+  if (patches(x, z, 13, 6) < .5 || !clearGround({ x, z }, 2) || nearWater({ x, z }, 1.8) || !beds.fits(x, z, 1 + .1 * h)
     || homes.some(([hx, hz]) => Math.hypot(x - hx, z - hz) < 6.5) || woods.some(o => Math.hypot(o.x - x, o.z - z) < 2.2)) continue
   beds.add(x, z, 1 + .1 * h)
   trees.push([x, z, h])
@@ -81,5 +81,5 @@ for (const [x, z, yaw, length] of fences) {
   const w = yaw ? (length - 1) / 2 : 0, d = yaw ? 0 : (length - 1) / 2
   obstacles.push({ x: x - w, z: z + d, w, d, r: .16, long: true })
 }
-obstacles.push(...landmarks, ...woods.filter(t => !t.far).map(({ x, z, h }) => ({ x, z, w: 0, d: 0, r: .035 * h })))
+obstacles.push(...landmarks, ...woods.map(({ x, z, h }) => ({ x, z, w: 0, d: 0, r: .035 * h })))
 obstacles.push(...rail.map(({ x, z }) => ({ x, z, w: 0, d: 0, r: .16 })))

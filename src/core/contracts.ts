@@ -36,6 +36,8 @@ export interface Terrain {
     position: Point
     blocked: boolean
   }
+  // Depth of the water to wade through, in metres; 0 on dry land.
+  wade?(p: Point): number
   // Lasting edge (wall, railing, shore) on the way ahead: how far it is and the turn, right
   // positive, that would run along it. `bend` is how much the path curves, in radians per metre.
   ahead?(from: Point, yaw: number, bend: number, reach: number, vehicle: Vehicle): { distance: number, turn: number } | undefined

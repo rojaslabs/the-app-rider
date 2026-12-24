@@ -1,7 +1,10 @@
+import { beyond, core, open, smooth } from './country'
 import { ringAt, ringLength } from './ringline'
 
-// Natural ground before any road is cut into it. The town block keeps its hand-made hills;
-// beyond it the land rises into rolling country, a lookout hill and a lighthouse headland.
+export { smooth } from './country'
+
+// Natural ground before any road is cut into it. The town block keeps its hand-made hills; beyond it
+// the land rises into rolling country, a lookout hill, a lighthouse headland and then the open valley.
 
 // Longitudinal section through the bakery hill, from the beach to the southern ridge.
 const section = [
@@ -9,24 +12,19 @@ const section = [
   [33, 1.44], [55, 4.1], [68, 3.2], [135, 11],
 ] as const
 
-export function smooth(t: number) {
-  const u = Math.min(1, Math.max(0, t))
-  return u * u * (3 - 2 * u)
-}
 const mound = (x: number, z: number, cx: number, cz: number, radius: number, rise: number) =>
   rise * smooth(1 - Math.hypot(x - cx, z - cz) / radius)
 
-// Playable area. The ring road runs inside it; dense forest and hills close the horizon.
-export const bounds = { west: -106, east: 136, north: -29, south: 134 }
 export const lookout = { x: -72, z: 85 }, headland = { x: 118, z: -17 }
 
 const yards = [[62, 121, 9.5, 7.5, 9.2], [124, 62, 6, 8, 4.4]] as const
 
+// How the bottom of the lake falls away from the beach, in metres per metre.
+const bottom = (x: number) => .18 * (1 + .17 * Math.sin(x * .24) + .08 * Math.sin(x * .69))
+// Where the water reaches `depth` metres, off the beach at `x`.
+export const offshore = (x: number, depth: number) => -29 - (.12 + .4 + depth) / bottom(x)
 function country(x: number, z: number) {
-  if (z < -29) {
-    const cove = .17 * Math.sin(x * .24) + .08 * Math.sin(x * .69)
-    return .12 + (z + 29) * (.18 + cove * .18)
-  }
+  if (z < -29) return .12 + (z + 29) * bottom(x)
   let y = section[0][1] as number
   for (let i = 1; i < section.length; i++) {
     const [start, low] = section[i - 1]!
@@ -97,6 +95,14 @@ function mountain(x: number, z: number, land: number) {
 }
 
 export function natural(x: number, z: number) {
+  const out = z < core.north ? 0 : beyond(x, z)
+  if (out >= 1) return open(x, z)
+  const y = home(x, z)
+  return out ? y + (open(x, z) - y) * out : y
+}
+
+// The hand-made land of the villa, the ring road and its mountain.
+function home(x: number, z: number) {
   let y = country(x, z)
   if (z < -29) return y
   y = mountain(x, z, y)

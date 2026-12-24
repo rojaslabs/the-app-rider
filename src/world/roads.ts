@@ -2,6 +2,8 @@ import type { Point } from '../core/contracts'
 import { natural, smooth, summit } from './landform'
 import { curve, ringPoints, step } from './ringline'
 
+export { townRoad } from './block'
+
 export type Road = { points: readonly Point[], width: number, surface: 'street' | 'trail' }
 export type RoadPoint = Point & { y: number, s: number } // s: metres from the start
 export type Route = Omit<Road, 'points'> & {
@@ -46,13 +48,38 @@ function profile(points: readonly (Point & { s: number })[], closed: boolean, re
   })
 }
 
+// Never steeper than `grade`: the road cuts into the hill or stands on a bank instead. It stays level
+// where it leaves another road.
+function gentle(points: readonly { s: number }[], y: readonly number[], grade: number, [from, to]: readonly [number | undefined, number | undefined] = [undefined, undefined]) {
+  const low = [...y], high = [...y], n = y.length
+  for (let i = 1; i < n; i++) {
+    const rise = grade * (points[i]!.s - points[i - 1]!.s)
+    low[i] = Math.min(low[i]!, low[i - 1]! + rise)
+    high[i] = Math.max(high[i]!, high[i - 1]! - rise)
+  }
+  for (let i = n - 2; i >= 0; i--) {
+    const rise = grade * (points[i + 1]!.s - points[i]!.s)
+    low[i] = Math.min(low[i]!, low[i + 1]! + rise)
+    high[i] = Math.max(high[i]!, high[i + 1]! - rise)
+  }
+  const total = points[n - 1]!.s, flat = 9
+  return low.map((v, i) => {
+    let level = (v + high[i]!) / 2
+    for (const [end, away] of [[from, points[i]!.s], [to, total - points[i]!.s]] as const) if (end !== undefined) {
+      const spare = grade * Math.max(0, away - flat)
+      level = Math.max(end - spare, Math.min(end + spare, level))
+    }
+    return level
+  })
+}
+
 const ramp = (t: number) => .85 * t + .15 * smooth(t)
 
 function route(name: string, surface: Road['surface'], width: number, points: readonly (readonly [number, number])[],
-  options: { closed?: boolean, reach?: number, ease?: [number, number], ends?: readonly [number | undefined, number | undefined], bumps?: boolean, climb?: number, deadEnd?: boolean } = {}): Route {
-  const { closed = false, reach = 15, ease = [0, 0], ends, bumps, climb, deadEnd = false } = options
+  options: { closed?: boolean, reach?: number, ease?: [number, number], ends?: readonly [number | undefined, number | undefined], bumps?: boolean, climb?: number, deadEnd?: boolean, grade?: number } = {}): Route {
+  const { closed = false, reach = 15, ease = [0, 0], ends, bumps, climb, deadEnd = false, grade } = options
   const line = curve(points, closed)
-  const y = profile(line, closed, reach, surface === 'street' ? 1.1 : .25, ends)
+  const level = profile(line, closed, reach, surface === 'street' ? 1.1 : .25, ends), y = grade ? gentle(line, level, grade, ends) : level
   const length = line[line.length - 1]!.s
   // A steady ramp from the first level to the last.
   if (climb !== undefined) {
@@ -72,9 +99,10 @@ function route(name: string, surface: Road['surface'], width: number, points: re
 // Rolling lumps of the bike park, faded out near both ends.
 const rollers = (s: number, length: number) => .3 * (1 - Math.cos(s * Math.PI * 2 / 12)) * smooth((s - 14) / 8) * smooth((length - s - 14) / 8)
 
-const at = (r: Route, x: number, z: number) => {
-  const far = (p: RoadPoint) => Math.hypot(p.x - x, p.z - z)
-  return [...r.points].sort((a, b) => far(a) - far(b))[0]!
+export const at = (r: Route, x: number, z: number) => {
+  let best = r.points[0]!, least = Infinity
+  for (const p of r.points) { const far = (p.x - x) ** 2 + (p.z - z) ** 2; if (far < least) { least = far; best = p } }
+  return best
 }
 
 export const ring = route('ring', 'street', 9, ringPoints, { closed: true, reach: 15 })
@@ -86,15 +114,43 @@ const camp = junction(-64, -2), beach = junction(97, -28), hill = junction(-65, 
 const avenues = [
   route('west', 'street', 7, [[0, 33], [-16, 33], [-40, 33.5], [west.x, west.z]], { ease: [16, 0], climb: west.y }),
   route('east', 'street', 7, [[44, 33], [60, 33], [84, 32.5], [east.x, east.z]], { ease: [16, 0], ends: [undefined, east.y] }),
-  route('south', 'street', 7, [[44.5, 40], [44.5, 56], [46, 82], [south.x, south.z]], { ease: [18, 0], ends: [undefined, south.y] }),
+  route('south', 'street', 7, [[44, 30], [44.1, 38], [44.6, 56], [46, 82], [south.x, south.z]], { ease: [22, 0], ends: [undefined, south.y] }),
 ]
 const joined = (r: Route, x: number, z: number) => at(r, x, z)
+
+// Roads of the open country. The long one leaves the ring by the lighthouse, passes the harbour, the
+// plain and the sierra, and comes back along the western shore: with the bridge it closes a loop.
+const coastGate = junction(110, 11), lakeGate = junction(-60.5, -13), southGate = junction(45, 111)
+const circuit = route('circuit', 'street', 9, [
+  [coastGate.x, coastGate.z], [128, 9.5], [156, 15], [196, 30], [246, 38], [300, 47], [352, 52], [404, 56], [444, 78], [462, 122], [456, 172], [434, 220],
+  [420, 272], [424, 326], [438, 380], [430, 436], [404, 486], [394, 540], [408, 596], [404, 652], [368, 700], [312, 722], [252, 726], [192, 742], [132, 762],
+  [70, 774], [10, 776], [-46, 762], [-92, 734], [-122, 696], [-150, 664], [-192, 654], [-230, 672], [-268, 664], [-288, 628], [-296, 584], [-326, 548],
+  [-372, 530], [-400, 494], [-396, 446], [-376, 404], [-378, 356], [-398, 306], [-396, 252], [-376, 204], [-382, 152], [-396, 104], [-380, 54], [-336, 24],
+  [-280, 10], [-224, 0], [-168, -8], [-112, -13], [-80, -15], [lakeGate.x, lakeGate.z],
+], { reach: 24, grade: .13, ends: [coastGate.y, lakeGate.y] })
+const middle = (x: number, z: number) => at(circuit, x, z)
+const plaza = middle(70, 774), cityGate = middle(424, 326)
+const valley = route('valley', 'street', 7, [
+  [southGate.x, southGate.z], [46.5, 128], [50, 156], [50, 196], [66, 232], [88, 276], [92, 326], [74, 376], [54, 424], [58, 478], [84, 526], [98, 576], [88, 630], [70, 684], [66, 730], [plaza.x, plaza.z],
+], { reach: 21, grade: .13, ends: [southGate.y, plaza.y] })
+const fork = at(valley, 90, 300)
+const plainRoad = route('plain', 'street', 7, [
+  [fork.x, fork.z], [128, 304], [176, 292], [226, 298], [276, 316], [330, 322], [380, 318], [cityGate.x, cityGate.z],
+], { reach: 21, grade: .13, ends: [fork.y, cityGate.y] })
+// Puerto Viejo: a street along the water between two gates of the coast road, and another through the middle.
+const harbourWest = middle(323, 49), harbourEast = middle(447, 84), harbourGate = middle(386, 54)
+const port = route('port', 'street', 7, [
+  [harbourWest.x, harbourWest.z], [324, 24], [329, 0], [346, -10.5], [386, -11], [426, -10.5], [444, -1], [450, 22], [451, 52], [harbourEast.x, harbourEast.z],
+], { reach: 9, grade: .12, ends: [harbourWest.y, harbourEast.y] })
+const quayside = at(port, 386, -11)
+const market = route('market', 'street', 7, [[harbourGate.x, harbourGate.z], [386, 30], [386, 10], [quayside.x, quayside.z]], { reach: 9, grade: .12, ends: [harbourGate.y, quayside.y] })
+export const highways: readonly Route[] = [circuit, valley, plainRoad, port, market]
 const parkWest = joined(avenues[2]!, 45.4, 74), parkEast = joined(avenues[1]!, 84, 32.5)
 const woods = joined(avenues[0]!, -45, 33.4)
 const paths = [
   // Along the beach, from the corner of town to the lighthouse.
-  route('coast', 'trail', 3.4, [[46, -25.6], [58, -26], [74, -25.4], [88, -26], [beach.x, beach.z]], { reach: 8, ease: [8, 0], ends: [undefined, beach.y] }),
-  route('lighthouse', 'trail', 3.4, [[cape.x, cape.z], [109, -11.5], [112.6, -13.6], [114, -16.6]], { reach: 5, ends: [cape.y, undefined], deadEnd: true }),
+  route('coast', 'trail', 3.4, [[42.6, -22.6], [48, -25], [58, -26], [74, -25.4], [88, -26], [beach.x, beach.z]], { reach: 8, ease: [12, 0], ends: [undefined, beach.y] }),
+  route('lighthouse', 'trail', 3.4, [[cape.x, cape.z], [109, -11.5], [112.4, -13.6], [114.5, -16]], { reach: 5, ends: [cape.y, undefined], deadEnd: true }),
   // Through the pines and past the campsite.
   route('forest', 'trail', 3.4, [[woods.x, woods.z], [-43, 21], [-38, 7], [-42, -8], [-53, -6], [camp.x, camp.z]],
     { reach: 7, ends: [woods.y, camp.y] }),
@@ -109,23 +165,64 @@ const paths = [
 const pumps = junction(61, 109), barnyard = junction(111, 60), sails = joined(paths[3]!, 68, 79.5)
 const spurs = [
   route('station', 'street', 15, [[pumps.x, pumps.z], [61.6, 114], [62, 121.8]], { reach: 3, ends: [pumps.y, 9.2], deadEnd: true }),
-  route('farm', 'trail', 3.6, [[barnyard.x, barnyard.z], [115, 61.4], [118.6, 63]], { reach: 4, ends: [barnyard.y, undefined], deadEnd: true }),
+  route('farm', 'trail', 3.6, [[barnyard.x, barnyard.z], [115.4, 61.6], [118.9, 63]], { reach: 4, ends: [barnyard.y, undefined], deadEnd: true }),
   route('mill', 'trail', 3, [[sails.x, sails.z], [69.8, 83], [70.4, 87]], { reach: 4, ends: [sails.y, undefined], deadEnd: true }),
 ]
-export const routes: readonly Route[] = [ring, ...avenues, ...paths, ...spurs]
+// Gravel through the wild side of the country.
+const orchard = at(valley, 56, 470), saddle = middle(-150, 664), pines = middle(-376, 204), cove = middle(-280, 10), quay = middle(246, 38)
+const halfway = at(plainRoad, 226, 298), meadows = middle(252, 726), bankWest = middle(-46, 762), bankEast = middle(100, 768)
+const tracks = [
+  // Over the sierra, from the valley to the pass.
+  route('sierra', 'trail', 3.8, [[orchard.x, orchard.z], [20, 486], [-22, 478], [-60, 500], [-92, 534], [-132, 540], [-160, 570], [-150, 612], [saddle.x, saddle.z]],
+    { reach: 12, grade: .17, ends: [orchard.y, saddle.y] }),
+  // Along the western pine forest.
+  route('pines', 'trail', 3.6, [[pines.x, pines.z], [-344, 194], [-316, 166], [-322, 128], [-300, 92], [-304, 52], [cove.x, cove.z]],
+    { reach: 12, grade: .17, ends: [pines.y, cove.y] }),
+  // Between vineyards and hedges, from the coast road to the southern one.
+  route('hedges', 'trail', 3.6, [[quay.x, quay.z], [262, 78], [270, 122], [246, 162], [252, 206], [232, 252], [halfway.x, halfway.z]],
+    { reach: 12, grade: .17, ends: [quay.y, halfway.y] }),
+  route('vines', 'trail', 3.6, [[halfway.x, halfway.z], [222, 340], [246, 388], [232, 438], [196, 480], [204, 534], [246, 572], [262, 624], [244, 672], [meadows.x, meadows.z]],
+    { reach: 12, grade: .17, ends: [halfway.y, meadows.y] }),
+  // Round the lagoon.
+  route('lagoon', 'trail', 3.6, [[bankWest.x, bankWest.z], [-62, 802], [-66, 846], [-34, 886], [16, 898], [62, 880], [84, 840], [bankEast.x, bankEast.z]],
+    { reach: 12, grade: .17, ends: [bankWest.y, bankEast.y] }),
+]
+// Ways to the doors of what stands a little apart, and one long way down from the pass.
+const lane = (name: string, from: RoadPoint, points: readonly (readonly [number, number])[], width = 3.4) =>
+  route(name, 'trail', width, [[from.x, from.z], ...points], { reach: 7, grade: .17, ends: [from.y, undefined], deadEnd: true })
+const [sierra, pinewood, , , shoreline] = tracks as [Route, Route, Route, Route, Route]
+const summitGate = middle(-230, 672), finish = at(shoreline, -66, 846)
+const lanes = [
+  route('descent', 'trail', 3.6, [[summitGate.x, summitGate.z], [-238, 706], [-214, 738], [-232, 776], [-204, 812], [-164, 800], [-140, 830], [-108, 858], [finish.x, finish.z]],
+    { reach: 10, grade: .125, ends: [summitGate.y, finish.y], bumps: true }),
+  lane('fair', at(plainRoad, 254, 308), [[254, 300], [254, 291]], 4.4),
+  lane('observatory', middle(-300, 577), [[-286, 563], [-271, 551]]),
+  lane('castle', at(sierra, -132, 540), [[-138, 528], [-147, 513]]),
+  lane('maze', at(shoreline, 68, 874), [[74, 888], [81, 898.6]]),
+  lane('airfield', middle(432, 352), [[450, 350], [468, 348]]),
+  lane('cinema', middle(421, 262), [[411, 257], [401, 252]], 4.4),
+  lane('treehouse', at(pinewood, -300, 92), [[-287, 104], [-273, 118]]),
+  lane('bandstand', at(valley, 90, 334), [[72, 337], [53, 335]]),
+  lane('breeze', middle(404, 584), [[419, 578], [433, 573]]),
+  lane('mine', middle(-326, 548), [[-340, 562], [-352, 578]]),
+]
+// The old pier reaches out over the lake: its boards are drawn with the harbour.
+const pier = route('pier', 'street', 5, [[quayside.x, quayside.z], [386, -22], [386, -40], [386, -76]], { reach: 3, ends: [quayside.y, undefined], climb: 1.3, deadEnd: true })
+export const routes: readonly Route[] = [ring, ...avenues, ...highways, ...paths, ...spurs, ...tracks, ...lanes, pier]
 
 type Piece = { route: Route, a: RoadPoint, b: RoadPoint, rank: number }
 export type RoadHit = { route: Route, distance: number, side: number, s: number, y: number, x: number, z: number, own: number, rank: number, past: boolean }
 
 // Pieces indexed by eight-metre cells, each listed wherever it can matter.
 const cell = 8, influence = 22
-const cells = new Map<string, Piece[]>()
+const cells = new Map<number, Piece[]>(), square = (cx: number, cz: number) => (cx + 5000) * 10000 + cz + 5000
+const piecesNear = (p: Point) => cells.get(square(Math.floor(p.x / cell), Math.floor(p.z / cell)))
 routes.forEach((r, rank) => {
   for (let i = 1; i < r.points.length; i++) {
     const a = r.points[i - 1]!, b = r.points[i]!, reach = influence + 1
     for (let cx = Math.floor((Math.min(a.x, b.x) - reach) / cell); cx <= Math.floor((Math.max(a.x, b.x) + reach) / cell); cx++) {
       for (let cz = Math.floor((Math.min(a.z, b.z) - reach) / cell); cz <= Math.floor((Math.max(a.z, b.z) + reach) / cell); cz++) {
-        const key = cx + ',' + cz
+        const key = square(cx, cz)
         if (!cells.has(key)) cells.set(key, [])
         cells.get(key)!.push({ route: r, a, b, rank })
       }
@@ -154,7 +251,7 @@ function probe({ route: r, a, b, rank }: Piece, p: Point): RoadHit {
 // Every road within reach, once each, with the closest point on it.
 export function roadsNear(p: Point) {
   const found: { piece: Piece, away: number }[] = []
-  for (const piece of cells.get(Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell)) ?? []) {
+  for (const piece of piecesNear(p) ?? []) {
     const away = distanceTo(piece, p)
     if (away - piece.route.width / 2 >= influence) continue
     const known = found.find(o => o.piece.route === piece.route)
@@ -166,7 +263,7 @@ export function roadsNear(p: Point) {
 
 // The road at a point: the widest one covering it, or else whichever edge is closest.
 export function roadAt(p: Point, margin = influence): RoadHit | undefined {
-  const pieces = cells.get(Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell))
+  const pieces = piecesNear(p)
   if (!pieces) return
   let best: RoadHit | undefined, edge = Infinity, order = Infinity
   for (const piece of pieces) {
@@ -182,10 +279,6 @@ export function roadAt(p: Point, margin = influence): RoadHit | undefined {
   return best
 }
 
-export const townRoad = ({ x, z }: Point) => {
-  const dx = Math.abs(x - 22) - 22, dz = Math.abs(z - 8) - 32
-  return dx > 0 && dz > 0 ? Math.hypot(dx, dz) : Math.abs(Math.max(dx, dz))
-}
 export const onBridge = (z: number) => z < waterline
 
 // Level of the finished surface, valid across the road and a little beyond.

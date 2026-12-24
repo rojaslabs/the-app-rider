@@ -15,6 +15,10 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Circunvalación, puente colgante, señalética, faro, granja, molino, camping, café, arco, cultivos y bosques | `src/world/roads.ts`, `src/world/roadmesh.ts`, `src/world/bridge.ts`, `src/world/outskirts.ts`, `src/world/signs.ts`, `src/data/signs.ts` |
 | Farallones, pretil, cascadas, arroyos, alcantarillas, puente de piedra y salpicaduras | `src/world/landform.ts`, `src/world/cliffs.ts`, `src/world/parapet.ts`, `src/world/waterfalls.ts`, `src/world/water.ts`, `src/world/waterworks.ts`, `src/world/splash.ts` |
 | Cielo, hora, clima, lluvia, luces nocturnas, tráfico, globos, turbinas y fogata | `src/world/sky.ts`, `src/world/climate.ts`, `src/world/rainfall.ts`, `src/world/lighting.ts`, `src/world/traffic.ts`, `src/world/attractions.ts` |
+| Valle de 1 km², laguna, bodega, ermita, torre, caleta, colmenar, círculo de piedra y paso de montaña | `src/world/country.ts`, `src/world/zones.ts`, `src/world/countryside.ts`, `src/world/stops/first.ts`, `src/world/undergrowth.ts` |
+| Puerto Viejo, muelle, feria, autocine y su película, aeródromo, globos, invernadero, observatorio, castillo, mina, árbol gigante, casa del árbol, naufragio, playa, dinosaurio, laberinto, molinetes y quiosco | `src/world/stops/`, `src/world/port.ts`, `src/world/rides.ts`, `src/world/maze.ts` |
+| Animales, mariposas, luciérnagas, hojas, piñas, hongos, flores y conchas | `src/world/animals.ts`, `src/world/species.ts`, `src/world/critters.ts`, `src/world/litter.ts` |
+| Reflejos en charcos y piedras sueltas | `src/world/puddles.ts`, `src/world/gravel.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
 | Brisa, motor, cadena, rodadura, lluvia, grillos, timbre, bocina y señales de entrega y choque sintetizados con Web Audio | `src/audio/index.ts`, `src/audio/mix.ts` |
