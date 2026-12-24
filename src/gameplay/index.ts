@@ -1,29 +1,34 @@
 import type { Bus } from '../core/bus'
-import type { Gameplay, GameState, POI, StoragePort } from '../core/contracts'
+import type { CargoFeedback, Gameplay, GameState, Outcome, POI, StoragePort } from '../core/contracts'
+import { isOpen, standing } from '../core/orders'
 import { orders } from '../data'
 import { validSave } from './storage'
 
 export { createStorage } from './storage'
 
-export function createGameplay(bus: Bus, places: readonly POI[], storage: StoragePort): Gameplay {
-  const order = orders[0]
-  const pickup = places.find(place => place.id === order?.pickupId)
-  const destination = places.find(place => place.id === order?.destinationId)
-  if (!order || !pickup || !destination) {
-    throw new Error('Invalid day-one order references')
+// Whatever cannot break always arrives as it left.
+export const arrival = (cargo?: Pick<CargoFeedback, 'state'>): Outcome => cargo?.state === 'damaged' ? 'rough' : 'perfect'
+
+// `outcome` tells how the load is at the moment of handing it over.
+export function createGameplay(bus: Bus, places: readonly POI[], storage: StoragePort, outcome: () => Outcome = arrival): Gameplay {
+  const spots = new Map(places.map(place => [place.id, place]))
+  for (const { id, pickupId, destinationId, requires } of orders) {
+    if (!spots.has(pickupId) || !spots.has(destinationId) || !requires.every(needed => orders.some(order => order.id === needed))) {
+      throw new Error(`Invalid references in order ${id}`)
+    }
   }
 
   const saved = storage.load()
   let state: GameState = validSave(saved) ? saved.state : {
-    day: 1,
     pose: { x: 0, z: 24, yaw: 0, speed: 0 },
     mission: { phase: 'idle' },
     completed: [],
+    results: {},
   }
 
   function commit(patch: Partial<GameState>) {
     state = { ...state, ...patch }
-    storage.save({ version: 1, state })
+    storage.save({ version: 2, state })
     bus.emit('changed', state)
   }
 
@@ -33,28 +38,22 @@ export function createGameplay(bus: Bus, places: readonly POI[], storage: Storag
       state = { ...state, pose: { ...pose } }
     },
     dispatch(action) {
-      const { mission } = state
-      const orderId = order.id
-      switch (action.type) {
-        case 'accept':
-          if (mission.phase === 'idle' && action.orderId === orderId && !state.completed.includes(orderId)) {
-            commit({ mission: { phase: 'pickup', orderId } })
-          }
-          return
-        case 'interact': {
-          if (mission.phase !== 'pickup' && mission.phase !== 'delivery') return
-          const { position, radius } = mission.phase === 'pickup' ? pickup : destination
-          if (Math.hypot(state.pose.x - position.x, state.pose.z - position.z) > radius) return
-          if (mission.phase === 'pickup') {
-            commit({ mission: { phase: 'delivery', orderId } })
-          } else {
-            commit({ mission: { phase: 'idle' }, completed: [...state.completed, orderId] })
-            bus.emit('delivered', order)
-          }
-          return
-        }
-        case 'nextDay':
-          return
+      const { mission, pose, completed } = state
+      if (action.type === 'accept') {
+        const order = orders.find(({ id }) => id === action.orderId)
+        if (mission.phase === 'idle' && order && isOpen(order, completed)) commit({ mission: { phase: 'pickup', orderId: order.id } })
+        return
+      }
+      if (mission.phase === 'idle') return
+      const order = orders.find(({ id }) => id === mission.orderId)!
+      const { position, radius } = spots.get(mission.phase === 'pickup' ? order.pickupId : order.destinationId)!
+      if (Math.hypot(pose.x - position.x, pose.z - position.z) > radius) return
+      if (mission.phase === 'pickup') {
+        commit({ mission: { phase: 'delivery', orderId: order.id } })
+      } else if (Math.abs(pose.speed) < standing) {
+        const result = outcome()
+        commit({ mission: { phase: 'idle' }, completed: [...completed, order.id], results: { ...state.results, [order.id]: result } })
+        bus.emit('delivered', { order, outcome: result })
       }
     },
   }

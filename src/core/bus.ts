@@ -3,7 +3,7 @@ import type { Events } from './contracts'
 export class Bus {
   private listeners: { [K in keyof Events]: Set<(payload: Events[K]) => void> } = {
     action: new Set(), changed: new Set(), collision: new Set(),
-    delivered: new Set(), dayEnd: new Set(),
+    delivered: new Set(),
   }
 
   on<K extends keyof Events>(key: K, listener: (payload: Events[K]) => void) {

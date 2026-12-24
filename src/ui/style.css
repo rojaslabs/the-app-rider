@@ -105,6 +105,7 @@
   background: #ffae4c;
   color: #35221c;
 }
+.junco .early { background: #f6ead0; opacity: .9 }
 .junco .rope {
   position: absolute;
   left: 50%;
@@ -140,7 +141,8 @@
 .junco time { font-variant-numeric: tabular-nums }
 .junco .chips { display: flex; flex-wrap: wrap; gap: 6px }
 .junco .chips button { flex: 1 1 auto; min-height: 38px; padding: 6px 9px; border-radius: 11px; font-size: 13px }
-.junco .ticket .load { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 8px; width: 100%; margin-top: 7px; padding: 6px 10px; text-align: left; background: #0e2c3b; color: #f6ead0 }
+.junco .ticket .load { box-sizing: border-box; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 8px; width: 100%; margin-top: 7px; padding: 6px 10px; text-align: left; background: #0e2c3b; color: #f6ead0 }
+.junco .ticket .load[hidden] { display: none }
 .junco .load svg { width: 18px; height: 18px }
 .junco .load b { font-size: 12px }
 .junco .load i { display: block; min-height: 1.1em; font: 700 12px/1.1 system-ui; color: #a9d8c2 }
@@ -154,6 +156,13 @@
 .junco .load:is([data-mood=leaning], [data-mood=sloshing], [data-mood=gust]) s { background: #ffc75a }
 .junco .load:is([data-mood=risky], [data-mood=damaged], [data-mood=wild], [data-mood=pulling], [data-mood=tight]) i { color: #ff8f78 }
 .junco .load:is([data-mood=risky], [data-mood=damaged], [data-mood=wild]) s { background: #ff6f55 }
+.junco .notes { display: grid; gap: 12px }
+.junco article { display: grid; gap: 5px; padding: 13px 15px; border-radius: 4px 18px 18px; background: #fffaf0; box-shadow: 0 2px 0 #144a4226 }
+.junco article > b { font: bold 19px/1.1 Georgia, serif }
+.junco article p { margin: 2px 0 4px }
+.junco article button { margin-top: 5px }
+.junco section article .primary { background: var(--ink) }
+.junco section > .notes:has(article) ~ button:last-child { background: #ebe8d3; color: inherit }
 .junco dialog:has(.cargo) { width: min(860px, 100vw - 28px); max-height: 92dvh }
 .junco .cargo { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px }
 .junco section .cargo button { display: grid; justify-items: start; align-content: start; gap: 4px; padding: 11px 13px; text-align: left; font-weight: 500 }

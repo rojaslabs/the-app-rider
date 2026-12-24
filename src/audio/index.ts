@@ -228,7 +228,6 @@ export function createAudio(bus: Bus): AudioPort & {
   const off = [
     bus.on('collision', () => sound?.play(110)),
     bus.on('delivered', () => sound?.play(523, 659, 784, 1047)),
-    bus.on('dayEnd', () => sound?.play(784, 659, 523)),
   ]
   return {
     async unlock() {

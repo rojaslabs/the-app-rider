@@ -3,8 +3,10 @@ import type { CargoKind, DriveFeedback, GameState, HUD, Order, POI, Point, Pose 
 import { chart, type Region, type Road } from './map'
 import type { Land } from './relief'
 import { icon } from './icons'
+import { isOpen, standing } from '../core/orders'
 import { es } from './es'
 import { cargoList, cargoTexts } from '../data/cargo'
+import { people } from '../data/people'
 import { skyTexts } from '../data/sky'
 import { findTexts } from '../data/discoveries'
 import { ridingHelp } from '../data/riding'
@@ -22,7 +24,8 @@ type Data = {
   ponds?: readonly (readonly Point[])[]
   regions?: readonly (Region & { size: number })[]
   almanac?: Almanac
-  cargo?: { readonly kind: CargoKind, carry(kind: CargoKind): void }
+  // What is on the rack. With `carry` any load can be tried out, whatever the order says.
+  cargo?: { readonly kind: CargoKind, carry?: ((kind: CargoKind) => void) | undefined }
   journal?: { all: readonly (Point & { id: string, name: string })[], found: ReadonlySet<string> }
 }
 // Clock and weather, as the menu sees them.
@@ -41,7 +44,7 @@ function escapeText(text = '') {
 
 export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { readonly paused: boolean, announce(name: string, note: string): void } {
   const map = chart(data.roads, data.places.map(place => place.position), { ...data, sights: data.journal?.all })
-  const root = document.createElement('div')
+  const chooser = !!data.cargo?.carry, root = document.createElement('div')
   root.className = 'junco'
   root.innerHTML = `
     <div class="ticket">
@@ -49,7 +52,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       <strong role="status"></strong>
       <div class="route"><span class="distance"></span><span class="ground"></span><span class="speed"></span></div>
       <button data-act="phone" class="primary">${icon('phone')}${es.phone}<kbd>P</kbd></button>
-      ${data.cargo ? `<button data-act="load" class="load" aria-label="${cargoTexts.open}">${icon('box')}<span><b></b><i></i></span><u><s></s></u><kbd>C</kbd></button>` : ''}
+      ${data.cargo ? `<${chooser ? `button data-act="load" aria-label="${cargoTexts.open}"` : 'div'} class="load">${icon('box')}<span><b></b><i></i></span><u><s></s></u>${chooser ? '<kbd>C</kbd></button>' : '</div>'}` : ''}
     </div>
     <div class="tools">
       <button data-act="menu" aria-label="${es.menu}">${icon('menu')}</button>
@@ -104,6 +107,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     if (key === lastLoad) return
     lastLoad = key
     const chip = find('.load'), centred = kind === 'liquid' || kind === 'light'
+    chip.hidden = kind === 'normal' && !chooser
     chip.dataset.mood = mood
     chip.dataset.gauge = centred ? 'centre' : kind === 'delicate' || kind === 'alive' ? 'bar' : 'none'
     chip.style.setProperty('--level', String(level))
@@ -156,8 +160,8 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   function render(snapshot: GameState) {
     const { mission, pose, completed } = state = snapshot
     map.refine(1.5, picture => { for (const image of root.querySelectorAll('.relief')) image.setAttribute('href', picture) })
-    const order = 'orderId' in mission ? data.orders.find(item => item.id === mission.orderId) : data.orders[0]
-    const done = !!order && completed.includes(order.id)
+    const order = mission.phase === 'idle' ? undefined : data.orders.find(item => item.id === mission.orderId)
+    const done = !order && completed.length > 0
     const pickup = mission.phase === 'pickup'
     const target = pickup || mission.phase === 'delivery'
       ? data.places.find(place => place.id === (pickup ? order?.pickupId : order?.destinationId))
@@ -178,18 +182,21 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     const range = target ? `${Math.ceil(meters)} ${es.meters}` : ''
     if (range !== previousDistance) distance.textContent = previousDistance = range
     if (interact.hidden === near) interact.hidden = !near
+    const early = near && !pickup && Math.abs(pose.speed) >= standing
 
     const sights = data.journal?.found.size ?? 0
-    const key = [mission.phase, order?.id, done, panel, muted, sights, data.almanac?.still && data.almanac.now.hour, data.almanac?.chosen].join('|')
+    const key = [mission.phase, order?.id, completed.length, early, panel, muted, sights, data.almanac?.still && data.almanac.now.hour, data.almanac?.chosen].join('|')
     if (signature === key) return
     signature = key
     goal.setAttribute('visibility', target ? 'visible' : 'hidden')
     if (target) goal.setAttribute('transform', map.marker(target.position))
     const verb = pickup ? es.pickup : es.delivery
     for (const pin of root.querySelectorAll<SVGElement>('[data-sight]')) pin.classList.toggle('known', !!data.journal?.found.has(pin.dataset.sight!))
-    status.textContent = target ? `${verb} · ${target.name}` : done ? es.done : es.available
-    if (done) status.innerHTML = `${icon('check')} ${es.done}`
-    interact.innerHTML = `${icon('box')}${verb}<kbd>E</kbd>`
+    const messages = order ? [] : data.orders.filter(item => isOpen(item, completed)).slice(0, 3)
+    status.textContent = target ? `${verb} · ${target.name}` : es.available
+    if (done) status.innerHTML = `${icon('check')} ${es.done}${messages.length ? `<small>${es.another}</small>` : ''}`
+    interact.classList.toggle('early', early)
+    interact.innerHTML = early ? es.stop : `${icon('box')}${verb}<kbd>E</kbd>`
     if (!panel) {
       if (dialog.open) dialog.close()
       return
@@ -210,23 +217,27 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     if (panel === 'menu') {
       title = es.menu
       body = `${skyMenu()}<p>${es.bikeHelp} ${es.driveHelp}</p>
-        <p>${es.controls} ${ridingHelp}</p><p>${towHelp}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
+        <p>${es.controls} ${chooser ? cargoTexts.help : ''} ${ridingHelp}</p><p>${towHelp}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
     } else if (panel === 'map') {
       title = es.valley
       body = `<div class="atlas">${mini.outerHTML.replace(/viewBox="[^"]*"/, 'viewBox="0 0 200 200"')}</div>
         <small>▲ ${es.you} ${target ? '<span class="dot">●</span>' + es.goal + ' · ' + escapeText(target.name) : ''}</small>
         <small class="legend"><i></i>${es.street}<i></i>${es.shortcut}</small>${data.journal ? `<small class="sights">${icon('star')}${skyTexts.places} ${sights}/${data.journal.all.length}</small>` : ''}${finds(pose)}<small>${es.bikeRange}</small>`
-    } else if (panel === 'load' && data.cargo) {
+    } else if (panel === 'load' && data.cargo?.carry) {
       title = cargoTexts.title
       body = `<div class="cargo">${cargoList.map(o => `<button data-act="cargo:${o.id}" aria-pressed="${data.cargo!.kind === o.id}"><b>${o.name}</b><span>${o.about}</span><small>${o.values}</small><small><em>${cargoTexts.try}:</em> ${o.test}</small></button>`).join('')}</div>
         <small>${cargoTexts.reset}</small>`
-    } else if (panel === 'phone' && order) {
-      title = done ? es.done : escapeText(order.title)
+    } else if (panel === 'phone') {
+      title = messages.length ? es.messages : order ? es.active : es.done
       const place = (id: string) => escapeText(data.places.find(p => p.id === id)?.name)
-      body = done ? `<p>${es.thanks}</p>${button('replay', es.replay)}` :
-        `<p>${place(order.pickupId)} → ${place(order.destinationId)}</p>
-        ${mission.phase === 'idle' ? `<small>${es.bikeRange}</small>
-          ${button('accept', es.accept)}` : `<small>${es.active}</small>${button('back', es.resume)}`}`
+      const note = (item: Order) => {
+        const { name = '', from = '' } = people[item.person] ?? {}
+        return `<article><b>${escapeText(name)}</b><small>${escapeText(from)}</small><p>${escapeText(item.message)}</p>
+          <small>${icon('box')}${cargoTexts.title} · ${cargoList.find(o => o.id === item.cargo)!.name}</small><small>${place(item.pickupId)} → ${place(item.destinationId)}</small>
+          ${order ? '' : `<button data-act="accept" data-order="${item.id}" class="primary">${es.accept}</button>`}</article>`
+      }
+      body = order ? note(order) + button('back', es.resume)
+        : `${messages.length ? `<div class="notes">${messages.map(note).join('')}</div>` : `<p>${es.quiet}</p>`}${done ? button('replay', es.replay) : ''}`
     }
     section.innerHTML = `<h2>${title}</h2>${body}`
     dialog.setAttribute('aria-label', title)
@@ -238,7 +249,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   }
 
   root.onclick = event => {
-    const act = (event.target as Element).closest('button')?.dataset.act
+    const { act, order } = (event.target as Element).closest('button')?.dataset ?? {}
     if (!act || !state) return
     if (act.startsWith('hour:')) {
       data.almanac?.setHour(act.length > 5 ? Number(act.slice(5)) : undefined)
@@ -248,7 +259,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       render(state)
     } else if (act.startsWith('cargo:')) {
       const chosen = cargoList.find(o => o.id === act.slice(6))
-      if (chosen) data.cargo?.carry(chosen.id)
+      if (chosen) data.cargo?.carry?.(chosen.id)
       show(null)
     } else if (act === 'phone' || act === 'menu' || act === 'map' || act === 'load') show(act)
     else if (act === 'back') show(null)
@@ -257,9 +268,9 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       muted = !muted
       document.dispatchEvent(new CustomEvent('rider-mute', { detail: muted }))
       render(state)
-    } else if (act === 'accept' && data.orders[0]) {
+    } else if (act === 'accept' && order) {
       show(null)
-      bus.emit('action', { type: 'accept', orderId: data.orders[0].id })
+      bus.emit('action', { type: 'accept', orderId: order })
     } else if (act === 'interact') bus.emit('action', { type: 'interact' })
   }
   dialog.oncancel = event => {
@@ -276,7 +287,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     if (event.code === 'Escape') show(panel ? null : 'menu')
     else if (event.code === 'KeyP') show(panel === 'phone' ? null : 'phone')
     else if (event.code === 'KeyM') show(panel === 'map' ? null : 'map')
-    else if (event.code === 'KeyC' && data.cargo) show(panel === 'load' ? null : 'load')
+    else if (event.code === 'KeyC' && chooser) show(panel === 'load' ? null : 'load')
     else if (event.code === 'KeyE' && !panel && !interact.hidden) interact.click()
     else if (panel && event.code.startsWith('Arrow')) move(['ArrowUp','ArrowLeft'].includes(event.code) ? -1 : 1)
     else return

@@ -60,33 +60,39 @@ export interface World extends Terrain {
   places: readonly POI[]
 }
 
-export type Day = 1 | 2 | 3
-export type Order = {
+// How a load arrived: only what can break ever arrives 'rough'.
+export type Outcome = 'perfect' | 'rough'
+export type Order = Readonly<{
   id: string
-  day: Day
-  title: string
+  chain: string // the story it belongs to
+  requires: readonly string[] // orders to deliver before this one opens
+  person: string // who asks for it, and waits at the destination
+  message: string
+  cargo: CargoKind
   pickupId: string
   destinationId: string
-  size: number
-}
+  reactions: Readonly<Record<Outcome, string>>
+  change?: string // what is different in the valley from then on
+  after?: string // message for whoever did not see it happen
+}>
 export type Mission =
-  | { phase: 'idle' | 'dayEnd' }
+  | { phase: 'idle' }
   | { phase: 'pickup' | 'delivery'; orderId: string }
 
 export type GameState = Readonly<{
-  day: Day
   pose: Pose
   mission: Readonly<Mission>
-  completed: readonly string[]
+  completed: readonly string[] // in the order they were delivered
+  results: Readonly<Record<string, Outcome>> // one for each completed order
 }>
-export type SaveV1 = { version: 1; state: GameState }
+export type SaveV2 = { version: 2; state: GameState }
 export interface StoragePort {
-  load(): SaveV1 | null
-  save(snapshot: SaveV1): void
+  load(): SaveV2 | null
+  save(snapshot: SaveV2): void
 }
 export type Action =
   | { type: 'accept'; orderId: string }
-  | { type: 'interact' | 'nextDay' }
+  | { type: 'interact' }
 export interface Gameplay {
   state: GameState
   dispatch(action: Action): void
@@ -98,6 +104,5 @@ export type Events = {
   action: Action
   changed: GameState
   collision: Point
-  delivered: Order
-  dayEnd: Day
+  delivered: { order: Order, outcome: Outcome }
 }

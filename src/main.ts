@@ -3,10 +3,11 @@ import { createAudio, type Cue } from './audio'
 import { createCamera } from './camera'
 import { Bus } from './core/bus'
 import type { CargoKind, GameState } from './core/contracts'
+import { standing } from './core/orders'
 import { orders } from './data'
 import { cargoList } from './data/cargo'
 import { es } from './data/es'
-import { createGameplay, createStorage } from './gameplay'
+import { arrival, createGameplay, createStorage } from './gameplay'
 import { createInput } from './input'
 import { rumble } from './input/rumble'
 import { createHUD } from './ui'
@@ -132,24 +133,28 @@ const rig = createCamera()
 const view = { ...world, resolve: sweepView }
 const bus = new Bus()
 const storage = createStorage()
-const game = createGameplay(bus, world.places, storage)
+const game = createGameplay(bus, world.places, storage, () => arrival(driver.feedback?.cargo))
 const audio = createAudio(bus)
 const journal = createDiscoveries(discoveries)
-// The load under trial is remembered apart from the delivery.
-const cargoKey = 'app-rider-carga'
-let carried: CargoKind = 'normal'
-try { carried = cargoList.find(o => o.id === localStorage.getItem(cargoKey))?.id ?? carried } catch { /* Sin almacenamiento se parte con la normal. */ }
+// The rack holds what the order says. While developing, any other load can be tried out and is remembered.
+const trying = import.meta.env.DEV, cargoKey = 'app-rider-carga'
+const ordered = ({ mission }: GameState): CargoKind => mission.phase === 'delivery' ? orders.find(({ id }) => id === mission.orderId)!.cargo : 'normal'
+let strapped = ordered(game.state), carried = strapped
+if (trying && carried === 'normal') try { carried = cargoList.find(o => o.id === localStorage.getItem(cargoKey))?.id ?? carried } catch { /* Sin almacenamiento se parte con la normal. */ }
 function carry(kind: CargoKind) {
   carried = kind
   driver.carry(kind)
+}
+function tryOut(kind: CargoKind) {
+  carry(kind)
   try { localStorage.setItem(cargoKey, kind) } catch { /* Sin espacio: vale solo para esta sesión. */ }
 }
 const hud = createHUD(document.querySelector('#hud')!, bus, {
   orders, places: world.places, roads, land, ponds, regions, brooks: beds.map(bed => bed.line), almanac, journal,
-  cargo: { get kind() { return carried }, carry },
+  cargo: { get kind() { return carried }, carry: trying ? tryOut : undefined },
   replay() {
     const fresh = createGameplay(new Bus(), world.places, { load: () => null, save() {} })
-    storage.save({ version: 1, state: fresh.state })
+    storage.save({ version: 2, state: fresh.state })
     location.reload()
   },
 })
@@ -165,6 +170,8 @@ for (const layer of [lakeLayer, pondLayer, puddleLayer]) reflected(driver.model,
 
 function sync(state: GameState) {
   marker.target(destination(state.mission, orders, world.places))
+  const cargo = ordered(state)
+  if (cargo !== strapped) carry(strapped = cargo)
 }
 bus.on('action', action => {
   game.dispatch(action)
@@ -225,6 +232,8 @@ function tick(now: number) {
     audio.cue('bell')
     const answer = traffic.hail(driver.focus)
     if (answer) audio.cue(answer)
+    // Whoever is waiting hears it too.
+    if (Math.abs(pose.speed) < standing) bus.emit('action', { type: 'interact' })
   }
   if (!hud.paused) {
     const { position, rotation } = driver.model

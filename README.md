@@ -1,14 +1,16 @@
 # App Rider · Villa Junco
 
-Prototipo de la fase 1. Hay un pedido en la mañana del día 1. Lleva dos pancitos de anís al embarcadero.
+Reparte pedidos en bicicleta por el valle. Cada entrega abre la siguiente: la primera cadena, **Vuelve la música**, tiene cuatro.
 
 ## Jugar
 
-1. Abre el teléfono con **P**. Acepta el pedido.
+1. Abre el teléfono con **P**. Lee los mensajes y acepta un pedido. Ninguno vence.
 2. Sigue recto hasta el círculo frente a Panadería Miga. Frena con **Espacio** y recoge con **E**.
 3. Sigue la calle hasta el lago y gira a la derecha. También puedes tomar el sendero diagonal desde la panadería.
-4. Pulsa **E** en el círculo del embarcadero para entregar.
-5. Para probar la otra ruta, abre el teléfono y elige **Volver a jugar desde el inicio**. Esto reemplaza el guardado del prototipo.
+4. Detente en el círculo del embarcadero y pulsa **E** o toca el timbre (**Q**) para entregar.
+5. Vuelve al teléfono: hay un mensaje nuevo. Después vienen la harina del molino, la torta para el quiosco y los faroles de Puerto Viejo.
+
+**Volver a jugar desde el inicio**, en el teléfono, reinicia la cadena completa.
 
 ## Explorar la pradera
 
@@ -60,7 +62,7 @@ Frena mientras giras para derrapar y salir apuntando a otro lado. Si vas directo
 
 ## Cargas de prueba
 
-Con **C** eliges qué llevas atrás. Cada carga cambia algo distinto: normal, delicada, pesada, liviana, viva, líquida, ancha y alta. El panel explica qué hace cada una, sus valores y qué conviene probar.
+Al recoger un pedido, su carga va atrás y cambia la conducción. En modo desarrollo (`npm run dev`), con **C** puedes elegir cualquiera. Cada carga cambia algo distinto: normal, delicada, pesada, liviana, viva, líquida, ancha y alta. El panel explica qué hace cada una, sus valores y qué conviene probar.
 
 ## Conducción
 

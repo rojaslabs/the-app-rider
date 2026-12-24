@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
-import type { Pose, SaveV1 } from '../../src/core/contracts'
+import type { Pose, SaveV2 } from '../../src/core/contracts'
 
 test('entrega y recarga', async ({ page }, info) => {
   test.setTimeout(240_000)
   await page.setViewportSize({ width: 800, height: 480 })
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  const saved = () => page.evaluate((): SaveV1['state'] => JSON.parse(localStorage.getItem('app-rider')!).state)
+  const saved = () => page.evaluate((): SaveV2['state'] => JSON.parse(localStorage.getItem('app-rider')!).state)
   const shot = async (name: string) => page.screenshot({ path: info.outputPath(name + '.png') })
   const button = (act: string) => page.locator(`button[data-act="${act}"]`)
   await page.goto('/')

@@ -1,6 +1,6 @@
 # Integración prevista
 
-Las firmas viven en src/core/contracts.ts y el bus síncrono en src/core/bus.ts. La escena jugable se ensambla en src/main.ts. La fase 1 implementa un pedido, sin transición al día 2. El coordinador inyecta un Bus compartido y las dependencias al construir los módulos.
+Las firmas viven en src/core/contracts.ts y el bus síncrono en src/core/bus.ts. La escena jugable se ensambla en src/main.ts. Los pedidos se definen en src/data/orders.ts y se abren en cadena. El coordinador inyecta un Bus compartido y las dependencias al construir los módulos.
 
 ## Fotograma
 
@@ -68,15 +68,22 @@ El arranque muestra primero el HUD y compila los sombreadores en paralelo (`comp
 - DriveFeedback suma cargo y Driver suma carry(tipo). Con la carga normal no se informa nada.
 - Las formas compartidas (`sketch`, `clay`, `hen`) viven en `src/core/shapes` para que src/vehicles no dependa de src/world.
 - El audio suma las señales gravel, bleat, moo, cluck, quack, bark, meow, crack, creak, slosh, coo, toot y rope, y engine(cercanía, velocidad, esfuerzo) para un motor próximo.
+- Desaparecen los días: Day, Order.day, title y size, GameState.day, la acción nextDay y el evento dayEnd.
+- Order pasa a tener id, chain, requires, person, message, cargo, pickupId, destinationId, reactions (perfect y rough), change y after, estos dos opcionales. Outcome es 'perfect' o 'rough'.
+- GameState suma results, con el resultado de cada pedido completado. El evento delivered lleva el pedido y su resultado. SaveV1 pasa a SaveV2.
+- createGameplay recibe además una función que dice cómo está la carga al entregarla. Las reglas compartidas entre el juego y el HUD, isOpen y standing, viven en src/core/orders.ts.
+- HUD.cargo.carry es opcional: solo existe en modo desarrollo y es lo que habilita la tecla C.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 
 ## Estado y eventos
 
-C es dueño de Gameplay.state. D emite action desde controles y teléfono. El coordinador conecta action con dispatch. C valida interact por distancia al POI dentro de su radio, avanza de pickup a delivery y al entregar añade el pedido a completed, vuelve a idle y emite delivered, o dayEnd al tercero. NextDay solo avanza hasta el día 3.
+C es dueño de Gameplay.state. D emite action desde controles y teléfono. El coordinador conecta action con dispatch. C valida interact por distancia al POI dentro de su radio, avanza de pickup a delivery y al entregar, solo con la bici detenida, añade el pedido a completed y su resultado a results, vuelve a idle y emite delivered. Accept solo vale para un pedido abierto y sin otro en curso. Tocar el timbre detenido también emite interact.
 
-C emite changed con la instantánea tras cada transición, sin emitir por cada movimiento. D renderiza cada changed y actualiza posición y distancia en cada fotograma. El coordinador pausa la conducción con HUD.paused. El coordinador desbloquea el audio de D con unlock desde el primer gesto y escucha collision, delivered y dayEnd. Guarda las bajas que devuelve on y ejecútalas en dispose.
+Un pedido se abre cuando todos los de requires están completados. Para agregar una cadena basta con sumar sus pedidos a src/data/orders.ts y sus personas a src/data/people.ts.
 
-C proporciona catálogos por ID estable. PickupId y destinationId referencian POI de B. Size cuenta plazas de carga. C valida referencias y guarda SaveV1 en localStorage bajo app-rider tras transiciones. Load devuelve null ante datos ausentes, inválidos o de versión desconocida.
+C emite changed con la instantánea tras cada transición, sin emitir por cada movimiento. D renderiza cada changed y actualiza posición y distancia en cada fotograma. El coordinador pausa la conducción con HUD.paused. El coordinador desbloquea el audio de D con unlock desde el primer gesto y escucha collision y delivered. Guarda las bajas que devuelve on y ejecútalas en dispose.
+
+C proporciona catálogos por ID estable. PickupId y destinationId referencian POI de B. C valida referencias y guarda SaveV2 en localStorage bajo app-rider tras transiciones. Load migra la versión 1 y devuelve null ante datos ausentes, inválidos o de versión desconocida: la partida empieza de nuevo.
 
 ## Pruebas aisladas
 

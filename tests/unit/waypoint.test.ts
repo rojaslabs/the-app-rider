@@ -1,10 +1,11 @@
 import { Mesh, Vector3 } from 'three'
 import { expect, test } from 'vitest'
+import type { Order } from '../../src/core/contracts'
 import { createWaypoint, destination } from '../../src/waypoint'
 
 test('el marcador sigue los puntos del pedido y se oculta al terminar', () => {
-  const orders = [{ id: 'bun', day: 1, title: 'Pan', size: 1, pickupId: 'a',
-    destinationId: 'b' }] as const
+  const orders: Order[] = [{ id: 'bun', chain: 'pan', requires: [], person: 'ana', message: 'Pan', cargo: 'normal', pickupId: 'a',
+    destinationId: 'b', reactions: { perfect: 'Rico', rough: 'Rico igual' } }]
   const places = ['a', 'b'].map((id, x) => ({ id, name: id, position: { x, z: 0 }, radius: 4 }))
   const marker = createWaypoint()
   for (const phase of ['pickup', 'delivery'] as const) {

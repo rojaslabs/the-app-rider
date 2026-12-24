@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { Pose, SaveV1 } from '../../src/core/contracts'
+import type { Pose, SaveV2 } from '../../src/core/contracts'
 
 // Start at the gap opposite the bakery. Movement after loading uses the game controls.
 test('cruza la pradera, regresa a la calle y aprovecha la bajada', async ({ page }, info) => {
@@ -9,9 +9,9 @@ test('cruza la pradera, regresa a la calle y aprovecha la bajada', async ({ page
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', event => { if (event.type() === 'error') errors.push(event.text()) })
   await page.addInitScript(() => {
-    const snapshot: SaveV1 = {
-      version: 1, state: {
-        day: 1, completed: [],
+    const snapshot: SaveV2 = {
+      version: 2, state: {
+        completed: [], results: {},
         mission: { phase: 'idle' }, pose: { x: 0, z: 8, yaw: Math.PI / 2, speed: 0 },
       },
     }

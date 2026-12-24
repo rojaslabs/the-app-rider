@@ -12,7 +12,7 @@ export const cargoList: readonly { id: CargoKind, name: string, about: string, v
   { id: 'tall', name: 'Alta', about: 'Sube el centro de peso y se ladea al andar lento.', values: 'Desequilibrio +60 % bajo 3 m/s · giro 15 % más abierto', test: 'Rápido va estable, lento exige corregir.' },
 ]
 export const cargoTexts = {
-  title: 'Carga', open: 'Elegir carga', try: 'Prueba', values: 'Valores', reset: 'Elegir de nuevo la deja como nueva.',
+  title: 'Carga', open: 'Elegir carga', help: 'En desarrollo, C elige cualquier carga.', try: 'Prueba', values: 'Valores', reset: 'Elegir de nuevo la deja como nueva.',
   states: {
     carried: '', intact: 'Intacta', leaning: 'Se ladea', risky: '¡Cuidado!', damaged: 'Dañada', still: 'Quieta', sloshing: 'Se mece', wild: '¡Descontrolada!',
     quiet: 'Tranquila', restless: 'Inquieta…', pulling: '¡Tira!', calm: 'Calmada', breeze: 'Brisa', gust: 'Ráfaga', fits: 'Cabes', tight: 'No cabes', wobbly: 'Se ladea', steady: 'Estable',

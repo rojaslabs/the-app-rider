@@ -6,13 +6,13 @@ import { createDriver } from '../../src/vehicles'
 import { createGameplay } from '../../src/gameplay'
 import { orders } from '../../src/data'
 import { destination } from '../../src/waypoint'
-import type { Pose, SaveV1 } from '../../src/core/contracts'
+import type { Pose, SaveV2 } from '../../src/core/contracts'
 
 const world = createWorld(new Scene())
 test('pedido en calles de Villa Junco', () => {
   const bus = new Bus()
-  let snapshot: SaveV1 | null = null
-  const storage = { load: () => snapshot, save: (value: SaveV1) => { snapshot = value } }
+  let snapshot: SaveV2 | null = null
+  const storage = { load: () => snapshot, save: (value: SaveV2) => { snapshot = value } }
   const game = createGameplay(bus, world.places, storage)
   bus.on('action', action => game.dispatch(action))
   bus.emit('action', { type: 'accept', orderId: orders[0]!.id })
