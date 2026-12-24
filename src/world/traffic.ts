@@ -1,11 +1,10 @@
 import { Group } from 'three'
 import type { Point } from '../core/contracts'
 import { carKit, settle } from './cars'
+import { fleet, type VehicleType } from './fleet'
 import { highways, ring, type Route } from './roads'
 import { movers } from './terrain'
 
-const bodies = [-1.15, 0, 1.15] as const, girth = .95
-const colours = ['#2f7f78', '#d9a13b', '#c9493b', '#e9e4d6', '#3f5f8a', '#6c4a63']
 const network: readonly Route[] = [ring, ...highways]
 // Where a road starts or ends on another one.
 type Gate = { host: Route, at: number, guest: Route, end: 0 | 1 }
@@ -32,13 +31,17 @@ function onLane(route: Route, s: number, way: number): Heading {
 }
 
 type Car = {
-  model: Group, body: { x: number, z: number, r: number }[]
+  type: VehicleType, model: Group, body: { x: number, z: number, r: number }[]
   roams: boolean
   // The way ahead as a line of points three metres apart, how far along it the car is, and where it ends.
   path: Heading[], gone: number, route: Route, s: number, way: number
   speed: number, waiting: number, stuck: number, blocker: Car | undefined
 }
 const stride = 3, turn = 9
+// Room to spare: beside whatever is in the way, beside the rider, and ahead of the bumper for them.
+const beside = .1, elbow = 1, distance = 1.9
+// How far apart two of them must be to stop minding each other.
+const sight = (a: VehicleType, b: VehicleType) => 34 + (a.length + b.length) / 2 - fleet.car.length
 
 // Cars keep to the right, follow each other, give way at junctions and wait behind the rider. Some
 // belong to the ring road. The others roam the country around the rider, wherever that is.
@@ -83,10 +86,10 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
     }
   }
   const cars: Car[] = Array.from({ length: count + roaming }, (_, i) => {
-    const model = build(colours[i % colours.length]!), body = bodies.map(() => ({ x: 0, z: 0, r: girth }))
+    const type: VehicleType = fleet.car, model = build(type, type.colours[i % type.colours.length]!), body = type.circles.map(({ r }) => ({ x: 0, z: 0, r }))
     root.add(model)
     movers.push(...body)
-    const car = { model, body, roams: i >= count } as Car
+    const car = { type, model, body, roams: i >= count } as Car
     if (i < count) start(car, ring, ring.length * i / count + 20, i % 2 ? 1 : -1)
     return car
   })
@@ -97,7 +100,7 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
       let pick = random() * total
       const route = network.find(o => (pick -= o.length) < 0) ?? ring, s = turn + 1 + random() * (route.length - 2 * turn - 2)
       const p = onLane(route, s, 1), away = Math.hypot(p.x - rider.x, p.z - rider.z)
-      if (away < 170 || away > 340 || cars.some(o => o !== car && o.path && Math.hypot(o.model.position.x - p.x, o.model.position.z - p.z) < 26)) continue
+      if (away < 170 || away > 340 || cars.some(o => o !== car && o.path && Math.hypot(o.model.position.x - p.x, o.model.position.z - p.z) < sight(car.type, o.type) - 8)) continue
       start(car, route, s, (rider.x - p.x) * p.ux + (rider.z - p.z) * p.uz > 0 ? 1 : -1)
       return
     }
@@ -114,8 +117,8 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
     }
     const a = path[0]!, b = path[1]!, t = car.gone / (Math.hypot(b.x - a.x, b.z - a.z) || 1)
     const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, ux = a.ux + (b.ux - a.ux) * t, uz = a.uz + (b.uz - a.uz) * t, yaw = Math.atan2(ux, uz)
-    settle(car.model, x, z, yaw)
-    bodies.forEach((d, i) => Object.assign(car.body[i]!, { x: x + Math.sin(yaw) * d, z: z + Math.cos(yaw) * d }))
+    settle(car.model, x, z, yaw, car.type.axle)
+    car.type.circles.forEach(({ at }, i) => Object.assign(car.body[i]!, { x: x + Math.sin(yaw) * at, z: z + Math.cos(yaw) * at }))
   }
 
   // Returns true on the frame somebody loses their patience.
@@ -130,8 +133,8 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
         }
         car.model.visible = away < 420
       }
-      const { x, z } = car.model.position
-      const others = cars.filter(o => o !== car && Math.hypot(o.model.position.x - x, o.model.position.z - z) < 34
+      const { x, z } = car.model.position, { type } = car, half = type.length / 2
+      const others = cars.filter(o => o !== car && Math.hypot(o.model.position.x - x, o.model.position.z - z) < sight(type, o.type)
         // Of two that block each other, the first one goes. Nobody waits for ever.
         && !(o.blocker === car && cars.indexOf(car) < cars.indexOf(o)) && !(car.stuck > 6 && o === car.blocker))
       const watch = Math.hypot(rider.x - x, rider.z - z) < 40
@@ -144,20 +147,21 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
         far += Math.hypot(p.x - q.x, p.z - q.z)
         if (far < 14) bend = Math.max(bend, Math.acos(Math.max(-1, Math.min(1, from.ux * p.ux + from.uz * p.uz))))
         if (far < .5) continue
-        for (const o of others) if (o.body.some(b => Math.hypot(b.x - p.x, b.z - p.z) < 1.95)) {
+        for (const o of others) if (o.body.some(b => Math.hypot(b.x - p.x, b.z - p.z) < type.width / 2 + b.r + beside)) {
           // Closer than the point itself: every point answers for the stretch before it.
-          if (far - 3.6 < gap) { gap = far - 3.6; car.blocker = o; blocked = false }
+          const d = far - stride / 2 - half
+          if (d < gap) { gap = d; car.blocker = o; blocked = false }
         }
         const l = far > 0 ? Math.max(0, Math.min(1, ((rider.x - q.x) * (p.x - q.x) + (rider.z - q.z) * (p.z - q.z)) / ((p.x - q.x) ** 2 + (p.z - q.z) ** 2 || 1))) : 1
-        if (watch && Math.hypot(rider.x - q.x - (p.x - q.x) * l, rider.z - q.z - (p.z - q.z) * l) < 1.9) {
-          const d = far - (1 - l) * Math.hypot(p.x - q.x, p.z - q.z) - 4
-          if (d > -3 && d < gap) { gap = d; blocked = true; car.blocker = undefined }
+        if (watch && Math.hypot(rider.x - q.x - (p.x - q.x) * l, rider.z - q.z - (p.z - q.z) * l) < type.width / 2 + elbow) {
+          const d = far - (1 - l) * Math.hypot(p.x - q.x, p.z - q.z) - half - distance
+          if (d > -half - type.width / 2 && d < gap) { gap = d; blocked = true; car.blocker = undefined }
         }
         if (gap < Infinity) break
       }
-      const cruise = car.route === ring ? 8.5 : 12, i = cars.indexOf(car)
-      const goal = Math.min(cruise * (.86 + .05 * (i % 4)), 14 / Math.max(.2, 2.2 * bend), Math.max(0, (gap - 1.2) * .75))
-      car.speed += Math.max(-9 * dt, Math.min(2.2 * dt, goal - car.speed))
+      const { pace } = type, cruise = (car.route === ring ? pace.ring : pace.open) * pace.tempers[cars.indexOf(car) % pace.tempers.length]!
+      const goal = Math.min(cruise, 14 / Math.max(.2, 2.2 * bend), Math.max(0, (gap - 1.2) * .75))
+      car.speed += Math.max(-9 * dt, Math.min(type.accel * dt, goal - car.speed))
       car.waiting = blocked && car.speed < 1 ? car.waiting + dt : 0
       car.stuck = car.speed < .5 ? car.stuck + dt : 0
       if (car.waiting > 3.5) { honk = true; car.waiting = -7 }

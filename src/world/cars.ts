@@ -3,13 +3,14 @@ import {
   TorusGeometry, Vector3, type BufferGeometry,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { fleet, type VehicleType } from './fleet'
 import { fuse } from './fuse'
 import { cars } from './layout'
 import { height } from './relief'
 
 const up = new Vector3(0, 1, 0)
 
-// Saloons with rounded bodywork. The front faces +Z; length 4.2 m, width 1.8 m.
+// Bodywork of the whole fleet. The front faces +Z.
 export function carKit() {
   const paints = new Map<string, MeshStandardMaterial>()
   function material(color: string, roughness = .7, metalness = 0) {
@@ -19,13 +20,14 @@ export function carKit() {
   }
 
   const lamps = { front: material('#fff3cd', .15, .2), rear: material('#a8231f', .25, .2) }
-  // One set of geometry per colour, however many cars wear it.
+  // One set of geometry per kind and colour, however many of them drive around.
   const built = new Map<string, Group>()
-  function build(colour: string) {
-    if (!built.has(colour)) built.set(colour, assemble(colour))
-    return built.get(colour)!.clone()
+  function build({ id }: VehicleType, colour: string) {
+    const key = `${id} ${colour}`
+    if (!built.has(key)) built.set(key, saloon(colour))
+    return built.get(key)!.clone()
   }
-  function assemble(colour: string) {
+  function saloon(colour: string) {
     const loose: Mesh<BufferGeometry, MeshStandardMaterial>[] = []
     const paint = material(colour, .32, .25), glass = material('#325670', .08, .55)
     const chrome = material('#c9d0d2', .25, .6), rubber = material('#1d2023', .85)
@@ -125,18 +127,18 @@ export function carKit() {
 }
 
 // Rest the wheels on the slope.
-export function settle(car: Group, x: number, z: number, yaw: number) {
+export function settle(car: Group, x: number, z: number, yaw: number, axle: number) {
   const reach = (s: number) => height({ x: x + Math.sin(yaw) * s, z: z + Math.cos(yaw) * s })
-  const front = reach(1.3), back = reach(-1.3)
-  car.rotation.set(-Math.atan((front - back) / 2.6), yaw, 0, 'YXZ')
+  const front = reach(axle), back = reach(-axle)
+  car.rotation.set(-Math.atan((front - back) / (2 * axle)), yaw, 0, 'YXZ')
   car.position.set(x, (front + back) / 2, z)
 }
 
 export function parkedCars() {
   const root = new Group(), { build } = carKit()
   for (const [x, z, yaw, colour] of cars) {
-    const car = build(colour)
-    settle(car, x, z, yaw)
+    const car = build(fleet.car, colour)
+    settle(car, x, z, yaw, fleet.car.axle)
     root.add(car)
   }
   return root
