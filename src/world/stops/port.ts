@@ -1,3 +1,4 @@
+import { height } from '../relief'
 import { building } from '../building'
 import { gabled, pane } from '../carpentry'
 import { portHomes, portStyles } from '../port'
@@ -91,7 +92,8 @@ export const portStops: readonly Site[] = [
       }
       for (const x of [373, 381.4, 391, 400, 410]) bench(brush, x, -24.2, Math.PI)
       const boards = brush(pier.x, 0, 0, true, 0), tones = [plank, '#9a7048', '#b58a5c', '#a0764a']
-      for (let z = pier.from, i = 0; z > pier.to; z -= .5, i++) boards('box', tones[(i * 7) % 4]!, .03 * Math.sin(i * 3), Math.min(deck, 1.16 + (pier.from - z) * .012) - .06, z, 5.1, .1, .45)
+      // Each board lies right under the wheels, so that tyres and their marks stay on top of it.
+      for (let z = pier.from, i = 0; z > pier.to; z -= .5, i++) boards('box', tones[(i * 7) % 4]!, .03 * Math.sin(i * 3), height({ x: pier.x, z }) - .045, z, 5.1, .1, .45)
       for (let z = -29.5, i = 0; z > pier.to; z -= 4, i++) for (const side of [-2.45, 2.45]) {
         boards('pole', '#5f4a38', side, -.9, z, .17, 4.6, .17)
         boards('box', cream, side, deck + .55, z, .1, 1.1, .1)
