@@ -63,13 +63,13 @@ export function createWorld(scene: Scene, options: Options = {}): Scenery {
   scene.fog = mist
   const sun = new DirectionalLight()
   sun.castShadow = true
-  const reach = 58
+  const reach = 50
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 190 })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.mapSize.set(3072, 3072)
-  sun.shadow.normalBias = .045
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.normalBias = .055
   sun.shadow.bias = -.00045
-  sun.shadow.radius = 1.35
+  sun.shadow.radius = 1.15
   const fill = new HemisphereLight()
   root.add(groundMesh(), ...stretches.filter(inPlot).map(roadMesh), parkedCars(), sun, sun.target, fill)
 

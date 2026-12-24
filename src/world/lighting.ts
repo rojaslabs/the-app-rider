@@ -1,21 +1,21 @@
 import { Group, PointLight, SpotLight, Vector3 } from 'three'
 import type { Pose } from '../core/contracts'
 
-type Spot = { x: number, y: number, z: number }
+type Spot = { x: number, y: number, z: number, fire?: boolean }
 
 // A handful of real lights hop between the lamps closest to the rider, plus the two of the bicycle.
+// By day none of them exists: every pixel would pay for lights that nobody sees.
 export function createLighting(lanterns: readonly Spot[], fire: Spot, count = 4) {
+  const steady: readonly Spot[] = [...lanterns, { x: fire.x, y: fire.y, z: fire.z, fire: true }]
   const root = new Group()
   const lights = Array.from({ length: count }, () => {
     const light = new PointLight('#ffc27a', 0, 17, 1.5)
     root.add(light)
     return { light, at: undefined as Spot | undefined, level: 0 }
   })
-  const blaze = new PointLight('#ff8a3c', 0, 13, 1.6)
-  blaze.position.set(fire.x, fire.y, fire.z)
   const beam = new SpotLight('#fff0cf', 0, 36, .36, .9, 1)
   const tail = new PointLight('#ff2a18', 0, 5, 1.5)
-  root.add(blaze, beam, beam.target, tail)
+  root.add(beam, beam.target, tail)
   const ahead = new Vector3()
   let extra: readonly Spot[] = []
   return {
@@ -23,7 +23,9 @@ export function createLighting(lanterns: readonly Spot[], fire: Spot, count = 4)
     // More lamps, on top of the ones that were always there.
     add(spots: readonly Spot[]) { extra = spots },
     update(dt: number, seconds: number, night: number, pose: Pose, ground: number, rear?: { at: Vector3, braking: boolean }) {
-      const near = [...lanterns, ...extra].map(spot => ({ spot, d: Math.hypot(spot.x - pose.x, spot.z - pose.z) }))
+      root.visible = night > .01
+      if (!root.visible) return
+      const near = [...steady, ...extra].map(spot => ({ spot, d: Math.hypot(spot.x - pose.x, spot.z - pose.z) }))
         .sort((a, b) => a.d - b.d).slice(0, count).map(({ spot }) => spot)
       const free = near.filter(spot => !lights.some(({ at }) => at === spot))
       for (const lamp of lights) {
@@ -32,11 +34,13 @@ export function createLighting(lanterns: readonly Spot[], fire: Spot, count = 4)
         lamp.level += ((leaving ? 0 : 1) - lamp.level) * (1 - Math.exp(-6 * dt))
         if (leaving && lamp.level < .03) {
           lamp.at = free.shift()
-          if (lamp.at) lamp.light.position.set(lamp.at.x, lamp.at.y, lamp.at.z)
+          if (lamp.at) {
+            lamp.light.position.set(lamp.at.x, lamp.at.y, lamp.at.z)
+            lamp.light.color.set(lamp.at.fire ? '#ff8a3c' : '#ffc27a')
+          }
         }
-        lamp.light.intensity = 46 * night * lamp.level
+        lamp.light.intensity = (lamp.at?.fire ? 26 + 4.2 * Math.sin(seconds * 13) + 2.6 * Math.sin(seconds * 23) : 46) * night * lamp.level
       }
-      blaze.intensity = (2 + 24 * night) * (1 + .16 * Math.sin(seconds * 13) + .1 * Math.sin(seconds * 23))
       ahead.set(Math.sin(pose.yaw), 0, -Math.cos(pose.yaw))
       beam.position.set(pose.x + ahead.x * .75, ground + 1, pose.z + ahead.z * .75)
       beam.target.position.set(pose.x + ahead.x * 13, ground + .1, pose.z + ahead.z * 13)
