@@ -1,4 +1,4 @@
-import { Color, Matrix4, Vector3, type Texture } from 'three'
+import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix4, RedFormat, RepeatWrapping, Vector3, type Texture } from 'three'
 
 // Uniforms shared by reference between every material that reacts to weather and time.
 export const climate = {
@@ -15,7 +15,24 @@ export const climate = {
   sceneOn: { value: 0 },
 }
 
+// Chance laid out once in a picture: reading it costs a fraction of working it out for every pixel, and
+// from afar it blurs instead of flickering.
+const chance = 256, dots = new Uint8Array(chance * chance)
+for (let i = 0, seed = 7; i < dots.length; i++) dots[i] = (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 24
+// The same number, 0..1, for whoever needs to know what the ground looks like without drawing it.
+export const dotAt = (i: number, j: number) => dots[(j & chance - 1) * chance + (i & chance - 1)]! / 255
+const speckle = (() => {
+  const picture = new DataTexture(dots, chance, chance, RedFormat)
+  picture.wrapS = picture.wrapT = RepeatWrapping
+  picture.magFilter = LinearFilter
+  picture.minFilter = LinearMipmapLinearFilter
+  picture.generateMipmaps = true
+  picture.needsUpdate = true
+  return { value: picture }
+})()
+
 export const climateUniforms = `
+  uniform sampler2D speckle;
   uniform float wet;
   uniform float rain;
   uniform float night;
@@ -24,7 +41,12 @@ export const climateUniforms = `
   float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float grain(vec2 p) {
     vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-    return mix(mix(hash21(i), hash21(i + vec2(1., 0.)), f.x), mix(hash21(i + vec2(0., 1.)), hash21(i + 1.), f.x), f.y);
+    return texture2D(speckle, (i + f + .5) / ${chance}.).r;
+  }
+  // As sharp far away as it is close by.
+  float crisp(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+    return textureLod(speckle, (i + f + .5) / ${chance}., 0.).r;
   }
 `
 // Wet ground, for fragment shaders only. Goes after the uniforms.
@@ -39,17 +61,20 @@ export const wetGround = `
     vec3 air = sheen * mix(1.04, .7, smoothstep(.1, .8, -normalize(sight).y));
     if (sceneOn < .01 || sight.y > -.001) return air;
     vec4 seen = sceneView * vec4(cameraPosition + sight * (sceneLevel - cameraPosition.y) / sight.y, 1.);
-    vec4 around = texture2D(sceneMap, clamp(seen.xy / seen.w + tilt, .002, .998), blur);
+    vec4 around = textureLod(sceneMap, clamp(seen.xy / seen.w + tilt, .002, .998), blur);
     return mix(air, around.rgb / max(around.a, .001), min(1., around.a) * sceneOn);
   }
   // Darker soaked surface, everything around reflected at grazing angles, puddles and drop rings.
   vec3 soak(vec3 color, vec2 at, float amount, vec3 n, vec3 toEye) {
     if (amount < .01) return color;
-    float pool = smoothstep(.6, .67, grain(at * .37) * .72 + grain(at * 1.3) * .28) * smoothstep(.0, .45, amount);
-    // Two crossed layers of drops: rings that spread, bend the picture and fade.
-    float ring = 0.;
+    float pool = smoothstep(.6, .67, crisp(at * .37) * .72 + crisp(at * 1.3) * .28) * smoothstep(.0, .45, amount);
+    vec3 sight = (vec4(-toEye, 0.) * viewMatrix).xyz, soaked = color * mix(1., .56, amount);
+    float facing = clamp(dot(n, normalize(toEye)), 0., 1.), level = clamp(-normalize(sight).y, 0., 1.);
+    vec2 grit = vec2(grain(at * 13.), grain(at * 11. + 5.)) - .5, breeze = vec2(grain(at * 2.1 + seconds * .7), grain(at * 2.3 - seconds * .6 + 31.)) - .5;
+    // Two crossed layers of drops: rings that spread, bend the picture and fade. Only close by.
+    float ring = 0., close = rain * smoothstep(19., 5., length(toEye));
     vec2 tilt = vec2(0.);
-    for (int i = 0; i < 2; i++) {
+    if (close > .01) for (int i = 0; i < 2; i++) {
       vec2 grid = at * (i == 0 ? 3.4 : 2.3) + float(i) * 7.7, tile = fract(grid) - .5, id = floor(grid);
       float beat = fract(seconds * (i == 0 ? 1.4 : 1.1) + hash21(id));
       vec2 away = tile - (vec2(hash21(id + 7.), hash21(id + 3.)) - .5) * .5;
@@ -57,20 +82,20 @@ export const wetGround = `
       ring += wave;
       tilt += away / max(d, .01) * wave;
     }
-    float close = rain * smoothstep(19., 5., length(toEye));
-    vec2 breeze = vec2(grain(at * 2.1 + seconds * .7), grain(at * 2.3 - seconds * .6 + 31.)) - .5;
-    vec3 sight = (vec4(-toEye, 0.) * viewMatrix).xyz, soaked = color * mix(1., .56, amount);
-    float facing = clamp(dot(n, normalize(toEye)), 0., 1.), level = clamp(-normalize(sight).y, 0., 1.);
-    // Rough asphalt smears the picture; still water shows it whole.
-    float film = amount * (.04 + .5 * pow(1. - facing, 3.5)), glass = pool * (.2 + .7 * pow(1. - level, 3.2));
-    vec3 smeared = mirrored(sight, breeze * .012 + (vec2(grain(at * 13.), grain(at * 11. + 5.)) - .5) * vec2(.012, .05), 2.6);
-    vec3 clean = mirrored(sight, breeze * .006 * (.3 + rain) + tilt * .02 * close, 0.);
-    vec3 wetted = mix(soaked, smeared, min(film, .7) * (1. - pool));
-    wetted = mix(wetted, mix(soaked * .55, clean, clamp(glass, 0., .92)), pool);
+    // Rough asphalt smears the picture; still water shows it whole. Most pixels need just one of them.
+    vec3 wetted = soaked;
+    if (pool < 1.) {
+      float film = amount * (.04 + .5 * pow(1. - facing, 3.5));
+      wetted = mix(soaked, mirrored(sight, breeze * .012 + grit * vec2(.012, .05), 2.6), min(film, .7) * (1. - pool));
+    }
+    if (pool > 0.) {
+      float glass = pool * (.2 + .7 * pow(1. - level, 3.2));
+      wetted = mix(wetted, mix(soaked * .55, mirrored(sight, breeze * .006 * (.3 + rain) + tilt * .02 * close, 0.), clamp(glass, 0., .92)), pool);
+    }
     return wetted + sheen * ring * close * mix(.07, .26, pool);
   }
 `
 export const bindClimate = (uniforms: Record<string, { value: unknown }>) => {
   const { wet, rain, night, seconds, sheen, scene, sceneView, sceneLevel, sceneOn } = climate
-  Object.assign(uniforms, { wet, rain, night, seconds, sheen, sceneMap: scene, sceneView, sceneLevel, sceneOn })
+  Object.assign(uniforms, { speckle, wet, rain, night, seconds, sheen, sceneMap: scene, sceneView, sceneLevel, sceneOn })
 }

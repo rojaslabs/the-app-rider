@@ -1,3 +1,4 @@
+import { dotAt } from './climate'
 import type { Point } from '../core/contracts'
 import { beds, headwaters, landing, pools, streams, type Bend } from './pools'
 import { lagoon, lagoonAt } from './country'
@@ -65,19 +66,11 @@ export const landings = courses.map((course, k) => {
   return { ...course[i]!, lip: course[Math.max(0, lip)]!.time }
 })
 
-const f = Math.fround, fract = (v: number) => f(v - Math.floor(v))
-// The same noise the shaders use, in the same precision, to find the puddles they paint.
-function hash21(x: number, y: number) {
-  let a = fract(f(x * f(123.34))), b = fract(f(y * f(456.21)))
-  const d = f(f(a * f(a + f(45.32))) + f(b * f(b + f(45.32))))
-  a = f(a + d)
-  b = f(b + d)
-  return fract(f(a * b))
-}
+// The same noise the shaders read, to find the puddles they paint.
 function grain(x: number, y: number) {
   const i = Math.floor(x), j = Math.floor(y), ease = (t: number) => t * t * (3 - 2 * t)
   const u = ease(x - i), v = ease(y - j)
-  return (hash21(i, j) * (1 - u) + hash21(i + 1, j) * u) * (1 - v) + (hash21(i, j + 1) * (1 - u) + hash21(i + 1, j + 1) * u) * v
+  return (dotAt(i, j) * (1 - u) + dotAt(i + 1, j) * u) * (1 - v) + (dotAt(i, j + 1) * (1 - u) + dotAt(i + 1, j + 1) * u) * v
 }
 const puddle = ({ x, z }: Point) => grain(x * .37, z * .37) * .72 + grain(x * 1.3, z * 1.3) * .28
 
