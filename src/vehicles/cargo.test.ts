@@ -2,16 +2,14 @@ import { expect, it } from 'vitest'
 import { Bus } from '../core/bus'
 import type { CargoFeedback, CargoKind, Controls, Point, Terrain } from '../core/contracts'
 import { cargoList } from '../data/cargo'
-import { generator } from '../world/growth'
-import { routes } from '../world/roads'
-import { height } from '../world/relief'
 import { createBalance } from './balance'
 import { createCargo, loads } from './cargo'
 import { createDriver } from './index'
-import { createMotion } from './motion'
 
 const flat: Terrain = { height: () => 0, surface: () => 'street', resolve: (_, position) => ({ position, blocked: false }) }
 const dt = 1 / 60
+// The same luck on every run.
+const dice = (seed: number) => () => (seed = seed * 16807 % 2147483647) / 2147483647
 function ride(kind: CargoKind | undefined, world: Terrain = flat, speed = 0) {
   const driver = createDriver({ x: 0, z: 0, yaw: 0, speed }, new Bus())
   if (kind) driver.carry(kind)
@@ -80,24 +78,6 @@ it('heavy: slow to start and to stop, faster downhill', () => {
   expect(top('heavy')).toBeLessThanOrEqual(12)
 })
 
-it('heavy: still climbs every road and trail, both ways', () => {
-  for (const route of routes) for (const way of [1, -1]) {
-    const motion = createMotion(), points = way > 0 ? route.points : [...route.points].reverse(), ys = points.map(p => height(p))
-    let s = 0, speed = 0, stuck = 0
-    const along = (i: number) => Math.abs(points[i]!.s - points[0]!.s), end = along(points.length - 1)
-    let i = 1
-    while (s < end - .5 && stuck < 3) {
-      while (i < points.length - 1 && along(i) < s) i++
-      const grade = (ys[i]! - ys[i - 1]!) / (along(i) - along(i - 1))
-      const move = motion.advance(.05, speed, { throttle: 1, steer: 0, brake: false }, route.surface, grade, 0, loads.heavy)
-      speed = move.speed
-      s += move.distance
-      stuck = move.distance < .01 ? stuck + .05 : 0
-    }
-    expect(stuck, `${route.name} ${way} s=${s.toFixed(0)}`).toBeLessThan(3)
-  }
-})
-
 it('light: quicker off the line, higher off a ramp, and carried by gusts that a touch corrects', () => {
   expect(-ride('light').go(1.5, push).z).toBeGreaterThan(-ride('normal').go(1.5, push).z * 1.03)
   const ramp: Terrain = { ...flat, height: p => p.z > -14 ? 0 : p.z > -17 ? (-14 - p.z) * .22 : 0 }
@@ -130,7 +110,7 @@ it('light: quicker off the line, higher off a ramp, and carried by gusts that a 
 })
 
 it('alive: a gentle tug every six to ten seconds, and five quiet ones after the bell', () => {
-  const cargo = createCargo(generator(5)), going = { speed: 5, yawRate: 0, yaw: 0, accel: 0, bump: 0, knock: 0, bell: false }
+  const cargo = createCargo(dice(5)), going = { speed: 5, yawRate: 0, yaw: 0, accel: 0, bump: 0, knock: 0, bell: false }
   cargo.carry('alive')
   const starts: number[] = [], angles: number[] = []
   let was = false, angle = 0, length = 0

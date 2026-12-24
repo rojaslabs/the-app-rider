@@ -1,7 +1,7 @@
 import { BoxGeometry, BufferGeometry, Group, Mesh, MeshStandardMaterial, type Object3D } from 'three'
 import type { CargoKind } from '../core/contracts'
-import { sketch, type Sketch } from '../world/sketch'
-import { speciesGeometry } from '../world/species'
+import { hen as henShape } from '../core/shapes/hen'
+import { sketch, type Sketch } from '../core/shapes/sketch'
 import type { Cargo } from './cargo'
 
 // What stands on the rack, one group per kind of load. Origin at the top of the rack; backwards is +z.
@@ -76,7 +76,7 @@ export function createLoads(parcel: Object3D[], parent: Group) {
     for (const y of [.12, .25, .38]) { for (const z of [-.2, .2]) draw.box(0, y, z, .42, .035, .02, 0, '#b88a58'); for (const x of [-.2, .2]) draw.box(x, y, 0, .02, .035, .42, 0, '#b88a58') }
     for (let i = 0; i < 9; i++) draw.box(.13 * Math.sin(i * 2.4), .055, .13 * Math.cos(i * 1.7), .14, .012, .02, i, '#e0c070')
   }), coop)
-  const bird = mesh(speciesGeometry('hen'), hen)
+  const bird = mesh(henShape(), hen)
   bird.scale.setScalar(.82)
   bird.position.y = .03
   bird.rotation.y = Math.PI
