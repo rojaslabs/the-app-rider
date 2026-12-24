@@ -1,8 +1,10 @@
-import { Group } from 'three'
-import type { Point } from '../core/contracts'
+import { Group, Vector3 } from 'three'
+import type { Point, Pose } from '../core/contracts'
 import { carKit, settle } from './cars'
-import { fleet, type VehicleType } from './fleet'
+import { fleet, type Horn, type VehicleType } from './fleet'
+import { height } from './relief'
 import { highways, ring, type Route } from './roads'
+import { createRope, type Rope } from './rope'
 import { movers } from './terrain'
 
 const network: readonly Route[] = [ring, ...highways]
@@ -30,27 +32,49 @@ function onLane(route: Route, s: number, way: number): Heading {
   return { x: a.x + (b.x - a.x) * t - uz * lane, z: a.z + (b.z - a.z) * t + ux * lane, ux, uz }
 }
 
+// Whether the lie of the land stands between two points, for somebody on a bicycle.
+function hidden(a: Point, b: Point) {
+  const from = height(a) + 1.7, to = height(b) + 1.9
+  for (let i = 1; i < 16; i++) { const t = i / 16; if (height({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }) > from + (to - from) * t + .3) return true }
+  return false
+}
+
 type Car = {
   type: VehicleType, model: Group, body: { x: number, z: number, r: number }[]
-  roams: boolean
+  roams: boolean, special: boolean
   // The way ahead as a line of points three metres apart, how far along it the car is, and where it ends.
   path: Heading[], gone: number, route: Route, s: number, way: number
   speed: number, waiting: number, stuck: number, blocker: Car | undefined
+  // How far to the right of its lane it keeps to get past the rider.
+  shift: number
+  // Seconds left going slowly after the bell, going fast after the rider let go, not overtaking again,
+  // and until it looks for a better place. `idle` counts since it last had to do with the rider.
+  heed: number, after: number, calm: number, look: number, idle: number
+  rope?: Rope
 }
 const stride = 3, turn = 9
 // Room to spare: beside whatever is in the way, beside the rider, and ahead of the bumper for them.
 const beside = .1, elbow = 1, distance = 1.9
+// The special ones hear the bell from here. They turn up between these distances, closer when it is
+// behind the rider's back.
+const hearing = 25, near = 170, far = 340, back = 110
+// As fast as the rider, they would never meet. So they make up ground while far behind, overtake at a
+// steady pace, and leave the rider in peace for a while.
+const hurry = 11, passing = 10, close = 45, peace = 50
+// To get past a slower rider: how fast it moves aside, how far, and the empty road it needs ahead.
+const aside = 1.5, leftmost = -2.6, rightmost = .95, empty = 55
 // How far apart two of them must be to stop minding each other.
 const sight = (a: VehicleType, b: VehicleType) => 34 + (a.length + b.length) / 2 - fleet.car.length
 
 // Cars keep to the right, follow each other, give way at junctions and wait behind the rider. Some
-// belong to the ring road. The others roam the country around the rider, wherever that is.
-export function createTraffic(count = 6, roaming = 0, random = Math.random) {
+// belong to the ring road. The others roam the country around the rider, wherever that is. The special
+// ones keep to their own roads and do something for whoever rings the bell.
+export function createTraffic(count = 6, roaming = 0, random = Math.random, specials = 0) {
   const root = new Group(), { build, lamps } = carKit()
   for (const [lamp, colour] of [[lamps.front, '#fff0c4'], [lamps.rear, '#ff2a1c']] as const) lamp.emissive.set(colour)
 
   function start(car: Car, route: Route, s: number, way: number) {
-    Object.assign(car, { route, s, way, path: [onLane(route, s, way)], gone: 0, speed: 8, waiting: 0, stuck: 0, blocker: undefined })
+    Object.assign(car, { route, s, way, path: [onLane(route, s, way)], gone: 0, speed: Math.min(8, car.type.pace.open), waiting: 0, stuck: 0, blocker: undefined, shift: 0, heed: 0, after: 0, calm: 0, idle: 0 })
     extend(car)
   }
   // A smooth bend from the end of the path to a lane of another road.
@@ -67,17 +91,24 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
     }
     Object.assign(car, { route, s, way })
   }
+  const allowed = ({ type }: Car, road: Route) => type.routes === 'all' || type.routes.includes(road.name)
+  // On the ring only to change roads: whichever way brings it back sooner.
+  function homeward(car: Car, from: Gate) {
+    const { host } = from, exits = gates.filter(g => g.host === host && g !== from && allowed(car, g.guest))
+    const ahead = (way: number) => Math.min(...exits.map(g => ((way * (g.at - from.at)) % host.length + host.length) % host.length))
+    return ahead(1) < ahead(-1) ? 1 : -1
+  }
   function extend(car: Car) {
     while (car.path.length * stride < 66 + car.gone) {
       const { route, s, way } = car, next = s + way * stride
       const passes = (at: number) => { const ahead = way * (at - s), d = route.closed ? (ahead % route.length + route.length) % route.length : ahead; return d > turn && d <= turn + stride }
-      const exit = car.roams && gates.find(g => g.host === route && passes(g.at))
-      if (exit && random() < .45) {
+      const exit = (car.roams || car.special) && gates.find(g => g.host === route && passes(g.at) && allowed(car, g.guest))
+      if (exit && (car.special || random() < .45)) {
         join(car, exit.guest, exit.end ? exit.guest.length - turn : turn, exit.end ? -1 : 1)
         continue
       }
       if (!route.closed && (next < turn || next > route.length - turn)) {
-        const gate = gates.find(g => g.guest === route && g.end === (way > 0 ? 1 : 0))!, side = random() < .5 ? -1 : 1
+        const gate = gates.find(g => g.guest === route && g.end === (way > 0 ? 1 : 0))!, side = car.special ? homeward(car, gate) : random() < .5 ? -1 : 1
         join(car, gate.host, gate.at + side * turn, side)
         continue
       }
@@ -85,11 +116,20 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
       car.path.push(onLane(route, next, way))
     }
   }
-  const cars: Car[] = Array.from({ length: count + roaming }, (_, i) => {
-    const type: VehicleType = fleet.car, model = build(type, type.colours[i % type.colours.length]!), body = type.circles.map(({ r }) => ({ x: 0, z: 0, r }))
+  const kinds: VehicleType[] = Object.values<VehicleType>(fleet).filter(o => o.share > 0)
+  function lucky() {
+    let pick = random() * kinds.reduce((sum, o) => sum + o.share, 0)
+    return kinds.find(o => (pick -= o.share) < 0) ?? kinds[0]!
+  }
+  const cars: Car[] = Array.from({ length: count + roaming + specials }, (_, i) => {
+    const special = i >= count + roaming, type: VehicleType = special ? lucky() : fleet.car, model = build(type, type.colours[i % type.colours.length]!), body = type.circles.map(({ r }) => ({ x: 0, z: 0, r }))
     root.add(model)
     movers.push(...body)
-    const car = { type, model, body, roams: i >= count } as Car
+    const car = { type, model, body, roams: i >= count && !special, special, look: 0 } as Car
+    if (type.tow) {
+      car.rope = createRope(type.tow.rope)
+      root.add(car.rope.mesh)
+    }
     if (i < count) start(car, ring, ring.length * i / count + 20, i % 2 ? 1 : -1)
     return car
   })
@@ -107,8 +147,63 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
     // The rider is too far from any road.
     if (!car.path) start(car, ring, random() * ring.length, 1)
   }
-  function place(car: Car) {
-    const { path } = car
+  // A special one turns up on its own roads, out of sight and on its way to the rider: better from
+  // behind, going the same way, and best of all up a long climb.
+  function arrive(car: Car, rider: Point) {
+    const found: { route: Route, s: number, way: number, score: number, away: number, p: Point }[] = []
+    for (const route of network) if (route !== ring && allowed(car, route)) for (let s = turn + 1 + random() * 24; s < route.length - turn; s += 24) for (const way of [1, -1]) {
+      const p = onLane(route, s, way), away = Math.hypot(p.x - rider.x, p.z - rider.z)
+      // Riders only look ahead.
+      const behind = (p.x - rider.x) * pace.x + (p.z - rider.z) * pace.z < -.5 * away * Math.hypot(pace.x, pace.z) && Math.hypot(pace.x, pace.z) > 2
+      if (away < (behind ? back : near) || away > far || cars.some(o => o !== car && o.path && Math.hypot(o.model.position.x - p.x, o.model.position.z - p.z) < sight(car.type, o.type) - 8)) continue
+      // What the way ahead is like, up to where the rider is.
+      let least = away, until = 0
+      for (let d = 24; d < 480; d += 24) {
+        const at = s + way * d
+        if (at < 0 || at > route.length) break
+        const q = onLane(route, at, way), gap = Math.hypot(q.x - rider.x, q.z - rider.z)
+        if (gap < least) { least = gap; until = d }
+      }
+      const meet = onLane(route, s + way * until, way), rise = height(meet) - height(p)
+      const along = (meet.ux * pace.x + meet.uz * pace.z) / Math.max(1, Math.hypot(pace.x, pace.z))
+      const score = (least < 40 ? 3 : least < away - 60 ? 1.5 : 0) + Math.max(-.5, Math.min(1.5, rise / 14)) + 1.2 * along + (behind ? .4 + 1.6 * (1 - away / far) : 0) + .8 * random()
+      found.push({ route, s, way, score, away: behind ? far : away, p })
+    }
+    found.sort((a, b) => b.score - a.score)
+    const best = found.find(o => o.away > 260 || hidden(rider, o.p))
+    if (best) start(car, best.route, best.s, best.way)
+    else if (!car.path) {
+      const route = network.find(o => o !== ring && allowed(car, o))!
+      start(car, route, turn + 1 + random() * (route.length - 2 * turn - 2), 1)
+    }
+    return !!best
+  }
+  // Which way to lean out of the lane to get past somebody slow, if there is room.
+  function dodge(car: Car, rider: Point, cruise: number) {
+    const { x, z } = car.model.position, { type, shift } = car, half = type.length / 2, room = type.width / 2 + elbow + .15
+    const at = car.path[0]!, beside = (rider.x - x) * at.ux + (rider.z - z) * at.uz
+    let side = Infinity
+    if (Math.abs(beside) < half) side = (rider.z - z) * at.ux - (rider.x - x) * at.uz + shift
+    else if (beside > 0 && Math.hypot(rider.x - x, rider.z - z) < 26) {
+      let least = Infinity
+      for (const p of car.path) {
+        const dx = rider.x - p.x, dz = rider.z - p.z, away = Math.hypot(dx, dz)
+        if (away < least) { least = away; side = dz * p.ux - dx * p.uz }
+      }
+    }
+    if (Math.abs(side) >= room || Math.hypot(pace.x, pace.z) > .92 * cruise) return 0
+    const left = side - room, right = side + room, passed = Math.abs(beside) < half && Math.abs(shift) > .5
+    const free = left >= leftmost && !cars.some(o => {
+      if (o === car || !o.path) return false
+      const dx = o.model.position.x - x, dz = o.model.position.z - z, ahead = dx * at.ux + dz * at.uz
+      return ahead > -6 && Math.hypot(dx, dz) < empty && o.path[0]!.ux * at.ux + o.path[0]!.uz * at.uz < .3
+    })
+    if (right <= rightmost && (!free || right < -left)) return right
+    // Halfway through there is no going back.
+    return free ? left : passed ? Math.max(shift, -2.35) : 0
+  }
+  function place(car: Car, lean = 0) {
+    const { path, shift } = car
     while (path.length > 2) {
       const l = Math.hypot(path[1]!.x - path[0]!.x, path[1]!.z - path[0]!.z)
       if (car.gone < l) break
@@ -116,15 +211,48 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
       path.shift()
     }
     const a = path[0]!, b = path[1]!, t = car.gone / (Math.hypot(b.x - a.x, b.z - a.z) || 1)
-    const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, ux = a.ux + (b.ux - a.ux) * t, uz = a.uz + (b.uz - a.uz) * t, yaw = Math.atan2(ux, uz)
+    const ux = a.ux + (b.ux - a.ux) * t, uz = a.uz + (b.uz - a.uz) * t, yaw = Math.atan2(ux, uz) - lean
+    const x = a.x + (b.x - a.x) * t - uz * shift, z = a.z + (b.z - a.z) * t + ux * shift
     settle(car.model, x, z, yaw, car.type.axle)
     car.type.circles.forEach(({ at }, i) => Object.assign(car.body[i]!, { x: x + Math.sin(yaw) * at, z: z + Math.cos(yaw) * at }))
   }
 
-  // Returns true on the frame somebody loses their patience.
-  function update(dt: number, rider: Point, night: number) {
+  // The rider's own speed, worked out from one frame to the next.
+  const pace = { x: 0, z: 0 }, last = { x: 0, z: 0, known: false }
+  let offered: Car | undefined, tightened = false
+  const knot = new Vector3()
+  const tied = (car: Car) => car.model.localToWorld(knot.set(0, car.type.tow!.height, -car.type.length / 2 - .06))
+  const engine = { near: 0, speed: 0, effort: 0 }
+
+  // Returns true on the frame somebody loses their patience. `hand` is where the rider holds the rope
+  // that `anchor` offered, while they do.
+  function update(dt: number, rider: Point, night: number, hand?: Vector3) {
     let honk = false
+    if (dt > 0 && last.known && Math.hypot(rider.x - last.x, rider.z - last.z) < 25 * dt + .5) {
+      const blend = 1 - Math.exp(-6 * dt)
+      pace.x += ((rider.x - last.x) / dt - pace.x) * blend
+      pace.z += ((rider.z - last.z) / dt - pace.z) * blend
+    }
+    Object.assign(last, { x: rider.x, z: rider.z, known: true })
+    tightened = false
+    engine.near = 0
     for (const car of cars) {
+      const pulling = !!hand && car === offered
+      let away = 0
+      if (car.special) {
+        const { x, z } = car.model.position
+        away = car.path ? Math.hypot(x - rider.x, z - rider.z) : Infinity
+        car.look -= dt
+        // Never with somebody on the rope, and only once it is out of sight and leaving.
+        const { ux = 0, uz = 0 } = car.path?.[0] ?? {}, leaving = (rider.x - x) * ux + (rider.z - z) * uz < 0
+        if (!pulling && car.look <= 0 && (away > 390 || ((leaving || car.stuck > 9 || car.idle > 45) && away > 120 && hidden(rider, { x, z })))) {
+          if (arrive(car, rider)) place(car)
+          else if (away === Infinity) place(car)
+          car.look = 2
+          away = Math.hypot(car.model.position.x - rider.x, car.model.position.z - rider.z)
+        }
+        car.model.visible = away < 420
+      }
       if (car.roams) {
         const { x, z } = car.model.position, away = car.path ? Math.hypot(x - rider.x, z - rider.z) : Infinity
         if (away > 390 || (car.stuck > 9 && away > 120)) {
@@ -138,6 +266,25 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
         // Of two that block each other, the first one goes. Nobody waits for ever.
         && !(o.blocker === car && cars.indexOf(car) < cars.indexOf(o)) && !(car.stuck > 6 && o === car.blocker))
       const watch = Math.hypot(rider.x - x, rider.z - z) < 40
+      const { tow } = type, { ring: slow, open, tempers } = type.pace
+      let cruise = (car.route === ring ? slow : open) * tempers[cars.indexOf(car) % tempers.length]!, { accel } = type
+      if (tow) {
+        const { ux, uz } = car.path[0]!, ahead = (rider.x - x) * ux + (rider.z - z) * uz
+        const going = pace.x * ux + pace.z * uz, front = ahead < -half - 4
+        // Called from behind, it goes past first: the rope is at the back.
+        const late = !!car.heed && !front && ahead < close && going > tow.waiting - 1 && car.route !== ring
+        for (const timer of ['heed', 'after', 'calm'] as const) if (timer !== 'heed' || !late) car[timer] = Math.max(0, car[timer] - dt)
+        car.idle = pulling || away < close ? 0 : car.idle + dt
+        if (pulling) Object.assign(car, { heed: 0, after: tow.after, calm: peace })
+        if (car.after) { cruise = tow.towing; accel = tow.accel }
+        else if (car.heed) cruise = late ? hurry : tow.waiting
+        else if (car.route !== ring) {
+          if (ahead > 0 && away > close) cruise = hurry
+          else if (!car.calm && away < close && !front && going > 1) cruise = passing
+          else if (away < close && front && going > 1) car.calm ||= peace
+        }
+      }
+      const wanted = tow && !pulling && watch ? dodge(car, rider, cruise) : 0
       let gap = Infinity, bend = 0, blocked = false
       car.blocker = undefined
       let far = -car.gone
@@ -147,27 +294,42 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
         far += Math.hypot(p.x - q.x, p.z - q.z)
         if (far < 14) bend = Math.max(bend, Math.acos(Math.max(-1, Math.min(1, from.ux * p.ux + from.uz * p.uz))))
         if (far < .5) continue
-        for (const o of others) if (o.body.some(b => Math.hypot(b.x - p.x, b.z - p.z) < type.width / 2 + b.r + beside)) {
+        const px = p.x - p.uz * car.shift, pz = p.z + p.ux * car.shift
+        for (const o of others) if (o.body.some(b => Math.hypot(b.x - px, b.z - pz) < type.width / 2 + b.r + beside)) {
           // Closer than the point itself: every point answers for the stretch before it.
           const d = far - stride / 2 - half
           if (d < gap) { gap = d; car.blocker = o; blocked = false }
         }
         const l = far > 0 ? Math.max(0, Math.min(1, ((rider.x - q.x) * (p.x - q.x) + (rider.z - q.z) * (p.z - q.z)) / ((p.x - q.x) ** 2 + (p.z - q.z) ** 2 || 1))) : 1
-        if (watch && Math.hypot(rider.x - q.x - (p.x - q.x) * l, rider.z - q.z - (p.z - q.z) * l) < type.width / 2 + elbow) {
+        // By the time it gets there it may have moved aside.
+        const time = Math.max(0, far - half - distance) / Math.max(2, car.speed), side = car.shift + Math.max(-aside * time, Math.min(aside * time, wanted - car.shift))
+        if (watch && Math.hypot(rider.x + p.uz * side - q.x - (p.x - q.x) * l, rider.z - p.ux * side - q.z - (p.z - q.z) * l) < type.width / 2 + elbow) {
           const d = far - (1 - l) * Math.hypot(p.x - q.x, p.z - q.z) - half - distance
           if (d > -half - type.width / 2 && d < gap) { gap = d; blocked = true; car.blocker = undefined }
         }
         if (gap < Infinity) break
       }
-      const { pace } = type, cruise = (car.route === ring ? pace.ring : pace.open) * pace.tempers[cars.indexOf(car) % pace.tempers.length]!
       const goal = Math.min(cruise, 14 / Math.max(.2, 2.2 * bend), Math.max(0, (gap - 1.2) * .75))
-      car.speed += Math.max(-9 * dt, Math.min(type.accel * dt, goal - car.speed))
+      // Gently on its own account, as hard as it takes for whatever is in the way.
+      const before = car.speed, hard = gap < Infinity ? 9 : type.ease
+      car.speed += Math.max(-hard * dt, Math.min(accel * dt, goal - car.speed))
       car.waiting = blocked && car.speed < 1 ? car.waiting + dt : 0
       car.stuck = car.speed < .5 ? car.stuck + dt : 0
       if (car.waiting > 3.5) { honk = true; car.waiting = -7 }
       car.gone += car.speed * dt
       extend(car)
-      place(car)
+      const slip = Math.min(aside, .4 * car.speed) * dt, step = Math.max(-slip, Math.min(slip, wanted - car.shift))
+      car.shift += step
+      place(car, step ? Math.atan2(step, car.speed * dt) : 0)
+      if (car.special) {
+        const at = Math.max(0, 1 - away / 55) ** 2
+        if (at > engine.near) Object.assign(engine, { near: at, speed: car.speed, effort: Math.max(0, Math.min(1, (car.speed - before) / Math.max(1e-6, dt) / 1.5)) })
+      }
+      if (car.rope && tow) {
+        const { rope, model } = car, yaw = model.rotation.y
+        rope.mesh.visible = away < 120
+        if (rope.mesh.visible && rope.update(dt, tied(car), { x: -Math.sin(yaw), z: -Math.cos(yaw) }, car.speed, pulling ? hand : undefined)) tightened = true
+      }
     }
     lamps.front.emissiveIntensity = .15 + 2.2 * night
     lamps.rear.emissiveIntensity = .2 + 1.3 * night
@@ -177,5 +339,33 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random) {
   function dispose() {
     for (const { body } of cars) for (const b of body) movers.splice(movers.indexOf(b), 1)
   }
-  return { root, cars, update, dispose }
+  // Somebody rang: the closest one with something to offer slows down and answers.
+  function hail(rider: Point): Horn | undefined {
+    const away = (car: Car) => Math.hypot(car.model.position.x - rider.x, car.model.position.z - rider.z)
+    const car = cars.filter(o => o.type.tow && !o.after && away(o) < hearing).sort((a, b) => away(a) - away(b))[0]
+    if (!car) return
+    car.heed = car.type.tow!.wait
+    return car.type.horn
+  }
+  // The tail with a rope closest to the rider. Whoever holds one keeps being offered the same.
+  function anchor(rider: Point, holding = false): Pose | undefined {
+    if (!holding || !offered) {
+      let least = 14
+      offered = undefined
+      for (const car of cars) if (car.type.tow) {
+        const { x, z } = tied(car), away = Math.hypot(x - rider.x, z - rider.z)
+        if (away < least) { least = away; offered = car }
+      }
+    }
+    if (!offered) return
+    const { x, z } = tied(offered)
+    return { x, z, yaw: Math.PI - offered.model.rotation.y, speed: offered.speed }
+  }
+  return {
+    root, cars, update, hail, anchor, dispose,
+    // The engine of the closest special one: how near it sounds, its speed and how hard it works.
+    engine,
+    // True on the frame the rope tightens in the rider's hand.
+    get tightened() { return tightened },
+  }
 }

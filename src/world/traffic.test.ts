@@ -1,8 +1,10 @@
+import { Vector3 } from 'three'
 import { afterEach, expect, it } from 'vitest'
 import { generator } from './growth'
 import { highways, ring, roadAt } from './roads'
 import { movers, terrain } from './terrain'
 import { createTraffic } from './traffic'
+import { fleet } from './fleet'
 
 let traffic: ReturnType<typeof createTraffic>
 afterEach(() => traffic.dispose())
@@ -72,4 +74,94 @@ it('releases its obstacles', () => {
   expect(movers).toHaveLength(6)
   traffic.dispose()
   expect(movers).toHaveLength(0)
+})
+
+it('keeps the pickup on the circuit for twenty minutes without getting stuck', () => {
+  traffic = createTraffic(3, 3, generator(7), 1)
+  const pickup = traffic.cars.find(car => car.type.id === 'pickup')!, circuit = highways[0]!
+  // A rider going about the valley, sometimes far from the circuit.
+  let onRing = 0, idle = 0, longest = 0, met = 0, near = false, ground = 0, touching = 0
+  for (let t = 0; t < 1200; t += .1) {
+    const rider = { x: -180 + 210 * Math.sin(t / 97), z: 390 + 330 * Math.cos(t / 131) }
+    const before = pickup.model.position.clone()
+    traffic.update(.1, rider, 0)
+    const { position } = pickup.model, hit = roadAt(position, 3)
+    expect([circuit, ring], hit?.route.name).toContain(pickup.route)
+    expect(hit && ['circuit', 'ring', 'valley', 'port', 'plain'].includes(hit.route.name)).toBe(true)
+    onRing += pickup.route === ring ? .1 : 0
+    idle = pickup.speed < .5 ? idle + .1 : 0
+    longest = Math.max(longest, idle)
+    const moved = position.distanceTo(before)
+    if (moved < 3) ground += moved
+    const close = position.distanceTo(new Vector3(rider.x, position.y, rider.z)) < 40
+    if (close && !near) met++
+    near = close
+    for (const other of traffic.cars) if (other !== pickup && other.model.position.distanceTo(position) < 2.1) touching++
+  }
+  expect(longest).toBeLessThan(15)
+  expect(ground).toBeGreaterThan(5500)
+  expect(onRing).toBeLessThan(150)
+  expect(touching).toBe(0)
+  expect(met).toBeGreaterThan(3)
+}, 20000)
+
+it('crosses the ring and comes back to the circuit, all by itself', () => {
+  traffic = createTraffic(0, 0, generator(3), 1)
+  const [pickup] = traffic.cars as [typeof traffic.cars[number]], roads: string[] = []
+  // Nobody around: it is never sent anywhere else.
+  const rider = () => ({ x: pickup.model.position.x + 150, z: pickup.model.position.z })
+  for (let t = 0; t < 1200; t += .1) {
+    traffic.update(.1, rider(), 0)
+    if (roads[roads.length - 1] !== pickup.route.name) roads.push(pickup.route.name)
+    expect(pickup.speed).toBeGreaterThan(1.5)
+  }
+  expect(roads.length).toBeGreaterThan(4)
+  roads.slice(1).forEach((name, i) => { expect(new Set([name, roads[i]])).toEqual(new Set(['circuit', 'ring'])) })
+}, 20000)
+
+it('slows down when it hears the bell close by, and only then', () => {
+  traffic = createTraffic(0, 0, generator(3), 1)
+  const [pickup] = traffic.cars as [typeof traffic.cars[number]], { pace, tow } = fleet.pickup
+  const behind = (d: number) => { const yaw = pickup.model.rotation.y, { x, z } = pickup.model.position; return { x: x - Math.sin(yaw) * d, z: z - Math.cos(yaw) * d } }
+  const go = (seconds: number, d: number, hand?: Vector3) => { for (let t = 0; t < seconds; t += .05) traffic.update(.05, behind(d), 0, hand) }
+  go(8, 30)
+  expect(pickup.speed).toBeCloseTo(pace.open, 1)
+  expect(traffic.hail(behind(30))).toBeUndefined()
+  expect(traffic.hail(behind(20))).toBe('toot')
+  go(3, 20)
+  expect(pickup.speed).toBeCloseTo(tow.waiting, 1)
+  go(4.5, 20)
+  expect(pickup.speed).toBeCloseTo(tow.waiting, 1)
+  go(4, 20)
+  expect(pickup.speed).toBeCloseTo(pace.open, 1)
+  // With somebody on the rope it picks up speed gently, and stays there a moment after they let go.
+  const tail = traffic.anchor(behind(4))!
+  expect(Math.hypot(tail.x - pickup.model.position.x, tail.z - pickup.model.position.z)).toBeCloseTo(pickup.type.length / 2, 0)
+  go(1, 4, new Vector3(tail.x, 1, tail.z))
+  expect(pickup.speed).toBeLessThan(pace.open + tow.accel * 1.1)
+  go(5, 4, new Vector3(tail.x, 1, tail.z))
+  expect(pickup.speed).toBeCloseTo(tow.towing, 1)
+  go(3, 5)
+  expect(pickup.speed).toBeCloseTo(tow.towing, 1)
+  go(5, 20)
+  expect(pickup.speed).toBeCloseTo(pace.open, 1)
+})
+
+it('gets past a slow rider when the other lane is free', () => {
+  traffic = createTraffic(0, 0, generator(3), 1)
+  const [pickup] = traffic.cars as [typeof traffic.cars[number]]
+  // Climbing at 3 m/s, forty metres ahead on the same lane.
+  const line = pickup.path.slice(0, 60).map(({ x, z }) => ({ x, z })), at = (s: number) => { const i = Math.min(line.length - 2, Math.floor(s / 3)), t = s / 3 - i, a = line[i]!, b = line[i + 1]!; return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t } }
+  let least = Infinity
+  for (let t = 0; t < 11; t += .05) {
+    const rider = at(20 + 2 * t)
+    traffic.update(.05, rider, 0)
+    least = Math.min(least, ...pickup.body.map(b => Math.hypot(b.x - rider.x, b.z - rider.z) - b.r))
+  }
+  // It went by, leaving room, and returned to its lane.
+  const { x, z } = pickup.model.position, rider = at(42), { ux, uz } = pickup.path[0]!
+  expect((x - rider.x) * ux + (z - rider.z) * uz).toBeGreaterThan(5)
+  expect(least).toBeGreaterThan(.6)
+  for (let t = 0; t < 3; t += .05) traffic.update(.05, rider, 0)
+  expect(Math.abs(pickup.shift)).toBeLessThan(.05)
 })
