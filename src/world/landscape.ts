@@ -1,7 +1,7 @@
-import type { Brush } from './palette'
+import { resting, type Brush } from './palette'
 import { aspen, pine } from './flora'
 import { generator, patches } from './growth'
-import { fences, obstacles, rocks, trees } from './layout'
+import { fences, obstacles, planters, rocks, trees } from './layout'
 import { nearWater } from './pools'
 import { segments } from './terrain'
 import { curb, height, overpass } from './relief'
@@ -103,6 +103,24 @@ export function landscape(brush: Brush) {
   }
   for (const [x, z, r] of rocks)
     brush(x, z)('leaf', '#766e60', 0, .23 * r, 0, r, .7 * r, .89 * r, x, .28)
+
+  // The orchard: old boards around dark soil, with cabbages, lettuces and beans up their canes.
+  planters.forEach(([x, z], n) => {
+    const bed = resting(brush, x, z)
+    bed('box', '#54402f', 0, .2, 0, 1.3, .16, 3)
+    for (const side of [-1, 1]) {
+      bed('box', '#8d765c', side * .67, .17, 0, .09, .36, 3.2)
+      bed('box', '#9c8468', 0, .17, side * 1.56, 1.42, .36, .09)
+    }
+    for (let i = 0; i < 12; i++) {
+      const row = i % 3 - 1, along = Math.floor(i / 3) * .76 - 1.14, wide = .3 + .07 * Math.sin(i * 7 + n), kind = (row + n + 1) % 3
+      if (kind === 2) {
+        bed('pole', '#b79a6b', row * .42, .8, along, .018, 1.15, .018, 0, .06 * Math.sin(i * 5), .05)
+        for (let k = 0; k < 3; k++) bed('aspen', k % 2 ? '#5d9a4c' : '#79ae4f', row * .42 + .07 * Math.sin(k * 3 + i), .48 + k * .3, along + .06 * Math.cos(k * 4), .15, .2, .15, i + k)
+        if (i % 2) bed('bud', '#c9402f', row * .42 + .13, .72, along, .05, .06, .05)
+      } else bed('aspen', kind ? '#8fc25a' : '#6fa58b', row * .42, .34, along, wide * .62, .17, wide * .62, i)
+    }
+  })
 
   // Lawns nobody mows too often: tussocks and daisies in uneven patches.
   for (let i = 0; i < 420; i++) {

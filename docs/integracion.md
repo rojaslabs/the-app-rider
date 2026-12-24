@@ -52,6 +52,16 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 Los valores para ajustar jugando están al inicio de `src/vehicles/tow.ts` (alcance, distancia, vaivén, resorte y cuándo se suelta), de `src/world/traffic.ts` (oído, aparición, adelantamiento) y en `tow` de cada fila de `fleet`.
 
+### Atajos con portón
+
+`src/data/shortcuts.ts` describe cada atajo: id, nombre, nota, trazado y posición del portón. `roads.ts` agrega los trazados al final de `lanes`, con el id como nombre de la vía. `src/world/gateways.ts` calcula el rumbo y el ancho del portón, y dónde van los postes, que sí son cuerpos fijos de `layout.ts`.
+
+Los portones cerrados están en `closed` de `src/world/terrain.ts`, una lista que cambia durante la partida. Solo `resolve` la consulta: `ahead` no sabe de ellos, así que la bici no frena antes del golpe. `createGates` (`src/world/shortcuts.ts`) la llena al crearse y saca cada portón al romperse. También dibuja las tablas, las astillas y el letrero.
+
+Las reglas del golpe están en `src/gameplay/shortcuts.ts`. Cada cuadro, antes de `driver.step`, `meet` mira si la rueda que va adelante llegará a un portón. Con 5 m/s o más, main.ts llama a `driver.knock(.9)`, `shortcuts.unlock(id)` y `gates.smash`; más lento, a `driver.knock` con un valor negativo y `gates.shake`. `slowed` da el ritmo de la cámara lenta. Los valores para ajustar jugando están en `breaking`. Los abiertos se guardan aparte bajo `app-rider-atajos`.
+
+Quien pruebe la conducción sin `createGates` tiene todos los atajos abiertos.
+
 El arranque muestra primero el HUD y compila los sombreadores en paralelo (`compileAsync`); el bucle parte cuando terminan. Sin tarjeta gráfica (`software` en `src/main.ts`) se quitan suavizado de bordes, pasto, reflejos del lago, luces móviles y parte del tráfico y la lluvia. Las pruebas e2e corren en ese modo.
 
 Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros y baja o sube los píxeles del dibujo sin cambiar el lienzo: el juego ocupa una esquina y la página la estira. Las luces de noche no existen de día, y sus sombreadores se compilan aparte. La bicicleta y el repartidor son una sola malla (`src/vehicles/weld.ts`). Lo que se dibuja con piezas repetidas y cantidad variable usa `createSlots` (`src/world/slots.ts`), y el ruido del suelo mojado sale de una textura (`dotAt` en `src/world/climate.ts` da los mismos valores en TypeScript).
@@ -79,6 +89,9 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - HUD ofrece message(nombre, texto) para un mensaje recién llegado y scene(activa, palabras?) para la escena de entrega.
 - Driver suma light(nivel), de 0 a 1 según lo oscuro que esté: enciende la luz trasera. createLighting.update recibe dónde está y si frena, para alumbrar el piso.
 - createLighting suma add(faroles) para los que aparecen durante la partida.
+- Driver suma knock(parte): algo del camino cede o devuelve la bici antes del próximo paso. Recibe qué parte de la velocidad queda, negativa si rebota. Es un golpe leve para la carga y nunca bota al repartidor.
+- El HUD acepta shortcuts (vías que el mapa dibuja solo cuando están abiertas) y ofrece hint(texto), un consejo breve. announce recibe un tercer dato opcional, el título chico.
+- El audio suma las señales smash y groan, para la madera que se rompe y la que resiste.
 - HUD.cargo.carry es opcional: solo existe en modo desarrollo y es lo que habilita la tecla C.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 

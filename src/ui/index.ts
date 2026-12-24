@@ -26,6 +26,8 @@ type Data = {
   almanac?: Almanac
   // What is on the rack. With `carry` any load can be tried out, whatever the order says.
   cargo?: { readonly kind: CargoKind, carry?: ((kind: CargoKind) => void) | undefined }
+  // Old ways, drawn on the maps once they are open.
+  shortcuts?: { all: readonly { id: string, road: Road }[], open: ReadonlySet<string> }
   journal?: { all: readonly (Point & { id: string, name: string })[], found: ReadonlySet<string> }
 }
 // Clock and weather, as the menu sees them.
@@ -44,13 +46,16 @@ function escapeText(text = '') {
 
 export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
   readonly paused: boolean
-  announce(name: string, note: string): void
+  // A place, or whatever `kind` says, found for the first time.
+  announce(name: string, note: string, kind?: string): void
+  // A piece of advice, for a moment.
+  hint(text: string): void
   // A letter that has just arrived.
   message(name: string, text: string): void
   // While a delivery is being watched the rest steps aside. `x` and `y` go from 0 to 1 across the screen.
   scene(playing: boolean, words?: { name: string, text: string, x: number, y: number }): void
 } {
-  const map = chart(data.roads, data.places.map(place => place.position), { ...data, sights: data.journal?.all })
+  const map = chart(data.roads, data.places.map(place => place.position), { ...data, sights: data.journal?.all, shortcuts: data.shortcuts?.all })
   const chooser = !!data.cargo?.carry, root = document.createElement('div')
   root.className = 'junco'
   root.innerHTML = `
@@ -124,12 +129,12 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
   }
   // The rope of a passing vehicle: how to take it, and for a moment how to let go.
   const rope = find('.rope')
-  let lastRope = '', since = 0
+  let lastRope = '', since = 0, advice = '', adviceEnds = 0
   function tether(feedback?: DriveFeedback) {
     const { towed } = feedback ?? {}
     if (towed) since ||= performance.now()
     else since = 0
-    const text = towed === false ? towTexts.grab : since && performance.now() - since < 5000 ? towTexts.hold : ''
+    const text = towed === false ? towTexts.grab : since && performance.now() - since < 5000 ? towTexts.hold : performance.now() < adviceEnds ? advice : ''
     if (text === lastRope) return
     lastRope = text
     rope.hidden = !text
@@ -192,14 +197,15 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
     if (interact.hidden === near) interact.hidden = !near
     const early = near && !pickup && Math.abs(pose.speed) >= standing
 
-    const sights = data.journal?.found.size ?? 0
-    const key = [mission.phase, order?.id, completed.length, early, panel, muted, sights, data.almanac?.still && data.almanac.now.hour, data.almanac?.chosen].join('|')
+    const sights = data.journal?.found.size ?? 0, ways = data.shortcuts?.open.size ?? 0
+    const key = [mission.phase, order?.id, completed.length, early, panel, muted, sights, ways, data.almanac?.still && data.almanac.now.hour, data.almanac?.chosen].join('|')
     if (signature === key) return
     signature = key
     goal.setAttribute('visibility', target ? 'visible' : 'hidden')
     if (target) goal.setAttribute('transform', map.marker(target.position))
     const verb = pickup ? es.pickup : es.delivery
     for (const pin of root.querySelectorAll<SVGElement>('[data-sight]')) pin.classList.toggle('known', !!data.journal?.found.has(pin.dataset.sight!))
+    for (const line of root.querySelectorAll<SVGElement>('[data-shortcut]')) line.setAttribute('visibility', data.shortcuts?.open.has(line.dataset.shortcut!) ? 'visible' : 'hidden')
     const messages = order ? [] : data.orders.filter(item => isOpen(item, completed)).slice(0, 3)
     status.textContent = target ? `${verb} · ${target.name}` : es.available
     if (done) status.innerHTML = `${icon('check')} ${es.done}${messages.length ? `<small>${es.another}</small>` : ''}`
@@ -342,7 +348,8 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
   let spoken = ''
   return {
     get paused() { return panel !== null },
-    announce(name, note) { toast('star', `${skyTexts.found} · ${data.journal?.found.size}/${data.journal?.all.length}`, name, note, 5200) },
+    announce(name, note, kind = `${skyTexts.found} · ${data.journal?.found.size}/${data.journal?.all.length}`) { toast('star', kind, name, note, 5200) },
+    hint(text) { advice = escapeText(text); adviceEnds = performance.now() + 4500 },
     message(name, text) { toast('phone', es.message, name, text, 7000) },
     scene(playing, words) {
       root.classList.toggle('watching', playing)

@@ -15,13 +15,16 @@ import { rumble } from './input/rumble'
 import { createHUD } from './ui'
 import { createDriver } from './vehicles'
 import { createWaypoint, destination } from './waypoint'
-import { createWorld, roads } from './world'
+import { createWorld, roads, type Road } from './world'
+import { routes } from './world/roads'
 import { beds } from './world/pools'
 import { land, ponds } from './world/chart'
 import { sweepView } from './world/blockers'
 import { FoliageMaterial, GrassMaterial, StreetMaterial } from './world/materials'
 import { createPigeons } from './world/pigeons'
 import { createProps } from './world/props'
+import { gateways } from './world/gateways'
+import { createGates } from './world/shortcuts'
 import { createRides } from './world/rides'
 import { createAnimals } from './world/animals'
 import { createChanges } from './world/changes'
@@ -38,6 +41,7 @@ import { createPuddles } from './world/puddles'
 import { createGravel } from './world/gravel'
 import { createAttractions } from './world/attractions'
 import { climate } from './world/climate'
+import { closed } from './world/terrain'
 import { createLighting } from './world/lighting'
 import { lanterns } from './world/outskirts'
 import { createRainfall } from './world/rainfall'
@@ -47,7 +51,9 @@ import { createSplash } from './world/splash'
 import { createWaterfalls } from './world/waterfalls'
 import { discoveries } from './data/discoveries'
 import { regions } from './data/regions'
+import { shortcuts as passages, shortcutTexts } from './data/shortcuts'
 import { createDiscoveries } from './gameplay/discoveries'
+import { breaking, createShortcuts, meet, slowed } from './gameplay/shortcuts'
 import { parkingPose } from './parking'
 import { riderSightline } from './sightline'
 import './style.css'
@@ -144,6 +150,10 @@ const storage = createStorage()
 const game = createGameplay(bus, world.places, storage, () => arrival(driver.feedback?.cargo))
 const audio = createAudio(bus)
 const journal = createDiscoveries(discoveries)
+// Before parking the bicycle, which must not stand in a closed gate.
+const shortcuts = createShortcuts(gateways), gates = createGates(world, shortcuts.open)
+scene.add(gates.root)
+reflected(gates.root, undefined, puddleLayer)
 // The rack holds what the order says. While developing, any other load can be tried out and is remembered.
 const trying = import.meta.env.DEV, cargoKey = 'app-rider-carga'
 const ordered = ({ mission }: GameState) => mission.phase === 'delivery' ? orders.find(({ id }) => id === mission.orderId)!.cargo : undefined
@@ -157,8 +167,11 @@ function tryOut(kind: CargoKind) {
   carry(kind)
   try { localStorage.setItem(cargoKey, kind) } catch { /* Sin espacio: vale solo para esta sesión. */ }
 }
+// The map must not give away the ways that are still closed.
+const lanesOf = new Map(gateways.map(({ id }) => [routes.find(r => r.name === id)! as Road, id]))
 const hud = createHUD(document.querySelector('#hud')!, bus, {
-  orders, places: world.places, roads, land, ponds, regions, brooks: beds.map(bed => bed.line), almanac, journal,
+  orders, places: world.places, roads: roads.filter(road => !lanesOf.has(road)), land, ponds, regions, brooks: beds.map(bed => bed.line), almanac, journal,
+  shortcuts: { all: [...lanesOf].map(([road, id]) => ({ id, road })), open: shortcuts.open },
   cargo: { get kind() { return carried ?? 'normal' }, carry: trying ? tryOut : undefined },
   replay() {
     const fresh = createGameplay(new Bus(), world.places, { load: () => null, save() {} })
@@ -268,11 +281,38 @@ let frame = 0
 let previous = performance.now()
 // Time that the last frames took to prepare, without counting what gets built on the way.
 let busy = 8
+// Seconds since a gate broke, for the moment of slow motion that comes with it.
+let since = Infinity
+const steadyPace = matchMedia('(prefers-reduced-motion: reduce)')
+// Before the bicycle moves: does its wheel reach a closed gate on this frame?
+function ram(dt: number, push: number) {
+  const { pose } = game.state, hit = meet(closed, pose, dt, push)
+  if (!hit) return
+  const { gate, breaks, speed } = hit
+  if (breaks) {
+    driver.knock(breaking.keep)
+    shortcuts.unlock(gate.id)
+    gates.smash(gate.id, hit)
+    audio.cue('smash')
+    rumble(.75, 150)
+    if (!steadyPace.matches) since = 0
+    return
+  }
+  const felt = speed > .8
+  driver.knock(felt ? -breaking.bounce : 0)
+  if (!felt) return
+  const strength = Math.min(1, .3 + speed / breaking.speed * .7)
+  gates.shake(gate.id, hit, strength)
+  audio.cue('groan', strength)
+  rumble(.3 * strength, 90)
+  if (shortcuts.advise()) hud.hint(shortcutTexts.slow)
+}
 function tick(now: number) {
   const began = performance.now()
   if (!software && sharpness.frame(now - previous)) soften()
-  const dt = Math.min(.05, Math.max(0, (now - previous) / 1000))
+  const passed = Math.min(.05, Math.max(0, (now - previous) / 1000)), dt = passed * slowed(since)
   previous = now
+  if (!hud.paused) since += passed
   let bell = false
   if (!hud.paused) {
     let controls = input.sample()
@@ -292,6 +332,7 @@ function tick(now: number) {
       canvas.focus({ preventScroll: true })
     }
     driver.tow(traffic.anchor(driver.focus, driver.feedback?.towed))
+    ram(dt, controls.brake ? 0 : controls.throttle)
     game.updatePose(driver.step(dt, controls, world))
     controlsHost.toggleAttribute('data-rope', driver.feedback?.towed !== undefined)
     bell = !!controls.bell
@@ -386,11 +427,17 @@ function tick(now: number) {
       audio.cue('found')
     }
     changes.update(now / 1000, focus)
+    const opened = gates.update(dt, now / 1000, focus)
     lighting.add(changes.lamps)
     attractions.update(now / 1000, dt, sky.night)
     rides.update(now / 1000, dt, sky.night, driver.focus)
     critters.update(dt, now / 1000, sky.night, sky.rain, { x: driver.focus.x, z: driver.focus.z, speed: pose.speed })
     if (!software) lighting.update(dt, now / 1000, sky.night, pose, driver.model.position.y, { at: taillight.getWorldPosition(rear), braking: !!feedback?.braking })
+    const passage = passages.find(({ id }) => id === opened)
+    if (passage) {
+      hud.announce(passage.name, passage.note, `${shortcutTexts.opened} · ${shortcuts.open.size}/${passages.length}`)
+      audio.cue('found')
+    }
     const place = journal.visit(driver.focus)
     if (place) {
       hud.announce(place.name, place.note)

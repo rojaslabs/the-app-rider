@@ -8,6 +8,7 @@ import { waterAt } from './water'
 import { roadAt, routes, townRoad, type Road } from './roads'
 import { walls } from './blockers'
 import { rail } from './parapet'
+import type { Gateway } from './gateways'
 import { obstacles } from './layout'
 import { zonesNear } from './zones'
 import type { Point, Terrain } from '../core/contracts'
@@ -15,6 +16,10 @@ import type { Point, Terrain } from '../core/contracts'
 export type { Road } from './roads'
 // Round bodies in motion, such as traffic, that stop a rider like any other obstacle.
 export const movers: { x: number, z: number, r: number }[] = []
+// Gates of shortcuts that nobody has opened yet. They are not walls to brace for: `ahead` knows nothing
+// about them, so the bicycle arrives at full speed.
+export const closed: Gateway[] = []
+const planks = .07 // half as thick as they feel
 export const roads: readonly Road[] = [
   { surface: 'street', width: 10, points: [...blockLine(0), blockLine(0)[0]!] },
   { surface: 'trail', width: 5, points: [{ x: 0, z: 6 }, { x: 24, z: -24 }] },
@@ -80,6 +85,16 @@ function projectBike(p: Point, radius: number, passing = false): Point {
     if (distance >= limit - 1e-8 || !distance) continue
     x = o.x + (x - o.x) * limit / distance
     z = o.z + (z - o.z) * limit / distance
+  }
+  for (const o of closed) {
+    const dx = x - o.x, dz = z - o.z, limit = radius + planks
+    if (Math.abs(dx) + Math.abs(dz) > 10) continue
+    const cos = Math.cos(o.yaw), sin = Math.sin(o.yaw), along = dx * cos + dz * sin, beside = Math.max(-o.half, Math.min(o.half, along))
+    const ox = dx - cos * beside, oz = dz - sin * beside, distance = Math.hypot(ox, oz)
+    if (!distance) return { x: Infinity, z: Infinity }
+    if (distance >= limit - 1e-8) continue
+    x += ox * (limit / distance - 1)
+    z += oz * (limit / distance - 1)
   }
   for (const o of bodiesAt(p)) {
     const limit = radius + o.r

@@ -31,3 +31,14 @@ it('names regions, draws ponds and keeps pins apart from the drawing', () => {
   expect(map.svg).toMatch(/data-sight="mill"[^>]*><g class="pin">/)
   expect(map.scale).toBeCloseTo(160 / 929)
 })
+
+it('keeps shortcuts out of sight until they open, without moving anything else', () => {
+  const roads = [{ points: [{ x: 0, z: 0 }, { x: 50, z: 0 }], width: 9, surface: 'street' as const }]
+  const road = { points: [{ x: 0, z: 0 }, { x: 0, z: 500 }], width: 3, surface: 'trail' as const }
+  const plain = chart(roads, []), map = chart(roads, [], { shortcuts: [{ id: 'orchard', road }] })
+  const lines = map.svg.match(/<polyline[^>]*data-shortcut="orchard"[^>]*>/g)!
+  expect(lines).toHaveLength(3)
+  for (const line of lines) expect(line).toContain('visibility="hidden"')
+  expect(map.scale).toBe(plain.scale)
+  expect(map.svg.replace(/<polyline[^>]*data-shortcut="orchard"[^>]*>/g, '')).toBe(plain.svg)
+})

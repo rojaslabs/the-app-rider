@@ -1,4 +1,5 @@
 import type { Point } from '../core/contracts'
+import { shortcuts } from '../data/shortcuts'
 import { natural, smooth, summit } from './landform'
 import { curve, ringPoints, step } from './ringline'
 
@@ -205,6 +206,8 @@ const lanes = [
   lane('bandstand', at(valley, 90, 334), [[72, 337], [53, 335]]),
   lane('breeze', middle(404, 584), [[419, 578], [433, 573]]),
   lane('mine', middle(-326, 548), [[-340, 562], [-352, 578]]),
+  // Behind an old gate until somebody breaks it. Last of all, so no other road changes its rank.
+  ...shortcuts.map(o => route(o.id, 'trail', 2.8, o.line, { reach: 6, ease: [12, 12] })),
 ]
 // The old pier reaches out over the lake: its boards are drawn with the harbour.
 const pier = route('pier', 'street', 5, [[quayside.x, quayside.z], [386, -22], [386, -40], [386, -76]], { reach: 3, ends: [quayside.y, undefined], climb: 1.3, deadEnd: true })

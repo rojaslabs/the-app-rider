@@ -8,6 +8,8 @@ Una circunvalación con puente sobre el lago rodea la villa. Tres avenidas, cinc
 
 Algunos vehículos ayudan en vez de estorbar. La camioneta vieja del circuito oye el timbre, baja la velocidad y remolca al repartidor con una cuerda amarilla mientras mantenga el botón. Es un descanso, no un desafío: soltarse nunca bota a nadie y el impulso se conserva. Solo lo que tiene agarre lleva algo amarillo atrás.
 
+Portones de tablas viejas cierran atajos olvidados. Se rompen al cruzarlos con vuelo y quedan abiertos para siempre: es una alegría, no una prueba. Quien llega despacio rebota sin caerse. La franja coral los anuncia de lejos, y ese color no se usa para nada más en el escenario, salvo el marcador de destino.
+
 El valle ocupa 1 km² y crece por etapas: primero el terreno, los caminos y los lugares sueltos; después un barrio nuevo a la vez. Puerto Viejo es el primero. Hay 41 lugares con algo propio que ver o hacer: pedalear sobre el agua, resolver un laberinto, bajar una pista de lomas, espantar ovejas. Ninguno da puntos; se guardan como recuerdo en el mapa. Cada zona tiene carácter y nombre propios (costa, llano, viñedos, sierra, pinar y laguna) y siempre hay más de un camino entre dos puntos. Desde cualquier alto se debe ver el resto del valle.
 
 Los pedidos van en cadena: cada entrega cambia algo visible y permanente en el valle, y ese cambio abre el siguiente pedido. No hay dinero, estrellas, puntaje, plazos ni fracaso. Quien espera reacciona según cómo llegó la carga, pero el pedido se completa y el valle cambia igual. El teléfono muestra hasta tres mensajes a la vez y ninguno vence.

@@ -10,11 +10,13 @@ type Extras = {
   brooks?: readonly (readonly Point[])[] | undefined
   ponds?: readonly (readonly Point[])[] | undefined
   regions?: readonly Region[] | undefined
+  // Drawn from the start but out of sight until each one opens.
+  shortcuts?: readonly { id: string, road: Road }[] | undefined
 }
 
 // One drawing of 200 by 200 for the whole valley. The small map looks at a piece of it from closer,
 // so pins and letters live in groups of class `pin`, which every map draws at its own size.
-export function chart(roads: readonly Road[], places: readonly Point[], { land, sights = [], brooks = [], ponds = [], regions = [] }: Extras = {}) {
+export function chart(roads: readonly Road[], places: readonly Point[], { land, sights = [], brooks = [], ponds = [], regions = [], shortcuts = [] }: Extras = {}) {
   const points = [...roads.flatMap(r => r.points), ...places, { x: -28, z: -29 }, { x: 72, z: 65 }]
   function span(values: number[]) {
     const min = Math.min(...values)
@@ -27,9 +29,9 @@ export function chart(roads: readonly Road[], places: readonly Point[], { land, 
   const project = (point: Point) => [100 + (point.x - x.center) * scale, 100 + (point.z - z.center) * scale].join(',')
   const width = (road: Road) => Math.max(road.surface === 'trail' ? 1 : 1.5, road.width * scale), rim = Math.min(2, 4 * scale)
   // Layer by layer, not road by road: an outline drawn late would cut the road it joins.
-  const paths = roads.map(road => ({ ...road, wide: width(road), path: road.points.map(project).join(' ') }))
+  const paths = [...roads.map(road => ({ road, id: '' })), ...shortcuts].map(({ road, id }) => ({ ...road, id, wide: width(road), path: road.points.map(project).join(' ') }))
   const layer = (surface: Road['surface'], stroke: string, size: (wide: number) => number, more = '') => paths.filter(o => o.surface === surface)
-    .map(o => `<polyline points="${o.path}" stroke="${stroke}" stroke-width="${size(o.wide)}"${more}/>`).join('')
+    .map(o => `<polyline points="${o.path}" stroke="${stroke}" stroke-width="${size(o.wide)}"${more}${o.id ? ` data-shortcut="${o.id}" visibility="hidden"` : ''}/>`).join('')
   const lines = layer('trail', '#c9a468', wide => wide + rim * .8) + layer('street', '#7f9a74', wide => wide + rim) + layer('trail', '#f6d696', wide => wide)
     + layer('trail', '#86502b', wide => Math.min(3, wide * .4), ` stroke-dasharray="${4 * scale} ${7 * scale}"`) + layer('street', '#fff7db', wide => wide)
   const water = brooks.map(line => `<polyline class="brook" points="${line.map(project).join(' ')}" stroke="#60b9bd" stroke-width="${Math.min(2.6, 3.6 * scale)}"/>`).join('')

@@ -11,6 +11,7 @@ import { createSuspension } from './suspension'
 import { createTow, towing } from './tow'
 
 const radius = .34 // of the wheels
+const jolted = .35 // how hard a gate knocks on the wheels, 0..1
 const lean = .09 // towards the outside of a rope, in radians per metre off the wake
 // Small lumps along the path, felt by the rear wheel after the front one.
 const grain = (at: number) => Math.sin(at * 5.3) * .6 + Math.sin(at * 9.7) * .4
@@ -29,7 +30,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
   let slide = 0
   // Stopping by itself in front of an edge: where the tail goes and the speed it started from.
   let saving: { swing: number, from: number } | undefined
-  let rest = 0, tilt = 0, scraping = false, struck = false
+  let rest = 0, tilt = 0, scraping = false, struck = false, jolt = 0, bounced = false
   let bank: number | undefined, bankRate = 0
   let clearDistance = Infinity
   const suspension = createSuspension()
@@ -90,6 +91,17 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     return sign * pace * left
   }
 
+  // Through something that breaks, or back from something that holds.
+  function shove(keep: number) {
+    speed *= keep
+    saving = undefined
+    jolt = Math.abs(speed) > .05 ? jolted : 0
+    if (keep > 0) return
+    motion.cutPower()
+    bounced = keep < 0
+    rest = .12
+  }
+
   // Wind and whatever swings on the rack carry the bicycle sideways.
   function sidle(dt: number, world: Terrain) {
     const off = pulling.push * dt
@@ -130,7 +142,9 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
 
   // Under the rider's own steam.
   function roll(dt: number, controls: Controls, world: Terrain, grade: number) {
-    const facing = yaw, hold = dt > 0 ? brace(dt, controls, world) : 0
+    // After a bounce the rider lets it roll back a little and puts a foot down.
+    bounced &&= speed < 0
+    const facing = yaw, hold = bounced ? 1.7 : dt > 0 ? brace(dt, controls, world) : 0
     const move = motion.advance(dt, speed, hold || rest > 0 ? { ...controls, throttle: 0 } : controls, world.surface({ x, z }), grade, hold, cargo.load)
     feedback = { effort: move.effort, braking: move.braking, ...(move.flow ? { flow: move.flow } : {}) }
     const accel = dt > 0 ? (move.speed - speed) / dt : 0
@@ -230,17 +244,19 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
   function ride(dt: number, controls: Controls, world: Terrain): Pose {
     const start = contact(world, { x, z }, yaw, radius)
     const { move, from, turn, heading, skid, accel, knock } = hang(dt, controls, world) ?? roll(dt, controls, world, start.grade)
+    const shaken = dt ? jolt : 0
+    if (dt) jolt = 0
     const pace = Math.abs(move.speed)
     const ground = move.distance || move.turn ? contact(world, { x, z }, yaw, radius) : start
     const surface = world.surface({ x, z })
     travelled += move.distance
     const rough = Math.min(1, Math.abs(speed)) * (surface === 'offroad' ? .012 : surface === 'trail' ? .007 : .001)
     const ride = suspension.step(dt, ground.front, ground.rear, {
-      accel, knock, rough: [rough * grain(travelled + halfWheelbase), rough * grain(travelled - halfWheelbase)], air: cargo.load.air,
+      accel, knock: Math.max(knock, shaken * .5), rough: [rough * grain(travelled + halfWheelbase), rough * grain(travelled - halfWheelbase)], air: cargo.load.air,
     })
     // Knocking into a step costs some speed, but never stops or reverses the bicycle.
     if (ride.bump > .015) speed -= Math.sign(speed) * Math.min(Math.abs(speed) * .25, ride.bump * 3)
-    const thump = Math.min(1, Math.max(ride.bump - .015, 0) * 14 * Math.min(1, pace / 4) + knock)
+    const thump = Math.min(1, Math.max(ride.bump - .015, 0) * 14 * Math.min(1, pace / 4) + Math.max(knock, shaken))
     feedback = { ...feedback, surface, grade: ground.grade, ...(skid ? { skid } : {}), ...(thump > .05 ? { bump: thump } : {}) }
     if (dt) pulling = cargo.step(dt, { speed, yawRate: turn / dt, yaw, accel, bump: thump > .05 ? thump : 0, knock, bell: !!controls.bell })
     if (cargo.kind === 'liquid' && cargo.feedback(pace).state === 'wild' && !caught) { caught = true; balance.hit(3.4, -pulling.yaw) }
@@ -277,6 +293,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
       show(cargo)
     },
     unload: take,
+    knock: shove,
     light,
     tow: tow.offer,
   }

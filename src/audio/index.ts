@@ -2,7 +2,7 @@ import type { Bus } from '../core/bus'
 import type { AudioPort, DriveFeedback, GameState } from '../core/contracts'
 import { driveMix } from './mix'
 
-export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow' | 'crack' | 'creak' | 'slosh' | 'coo' | 'toot' | 'rope'
+export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow' | 'crack' | 'creak' | 'slosh' | 'coo' | 'toot' | 'rope' | 'smash' | 'groan'
 
 function synth(context: AudioContext) {
   const master = context.createGain()
@@ -190,6 +190,19 @@ function synth(context: AudioContext) {
       else if (kind === 'toot') for (let i = 0; i < 9; i++) for (const [pitch, level] of [[311, .13], [233, .1], [622, .03]] as const) blip(pitch * (i ? 1 : .94), level, .07, .32 + i * .026)
       // Fibres stretching, and the tug at the end.
       else if (kind === 'rope') { for (let i = 0; i < 8; i++) blip(150 + i * 17, .08, .035, i * .028); hiss(1100, .22, .14, .1); blip(88, .24, .12, .2) }
+      // Old wood giving way: a dull blow, dry cracks and the planks coming down one by one.
+      else if (kind === 'smash') {
+        blip(96, .42 * strength, .2)
+        hiss(480, .5 * strength, .16)
+        for (let i = 0; i < 8; i++) { const at = i * .022 * (1 + Math.random()); hiss(1300 + Math.random() * 1700, .4 * strength / (1 + i * .3), .035, at); blip(320 + Math.random() * 420, .13, .035, at) }
+        for (let i = 0; i < 6; i++) { const at = .5 + i * .1 + Math.random() * .08, soft = 1 - i / 8; blip(150 + Math.random() * 110, .17 * soft * strength, .07, at); hiss(900 + Math.random() * 500, .13 * soft * strength, .05, at) }
+      }
+      // The hinges complain and the planks knock against each other.
+      else if (kind === 'groan') {
+        blip(118, .3 * strength, .12)
+        for (let i = 0; i < 15; i++) blip(168 + 62 * Math.sin(i * .42) + Math.random() * 9, .075 * strength * (1 - i / 17), .045, .05 + i * .036)
+        for (const [i, at] of [.04, .2, .37].entries()) hiss(820, .2 * strength / (i + 1), .05, at)
+      }
       else if (kind === 'found') for (const [i, pitch] of [587, 740, 880, 1175].entries()) blip(pitch, .2, .5, i * .09)
       else for (let i = 0; i < 9; i++) hiss(900 + i * 70, .34 - i * .032, .06, i * .075)
     },
