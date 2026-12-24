@@ -11,7 +11,7 @@ export function reflected(root: Object3D, wanted: (node: Object3D) => boolean = 
 
 // What level water sees looking up: the scene from the eye mirrored below its surface, at low
 // resolution. The sky is left out, since the shaders that use the picture already know it.
-export function createEye(layer: number, width: number, height: number, { reach = Infinity, soft = false } = {}) {
+export function createEye(layer: number, width: number, height: number, { reach = Infinity, soft = false, turn = 0 } = {}) {
   const target = new WebGLRenderTarget(width, height, { type: HalfFloatType })
   if (soft) {
     // Smaller and smaller copies, for the blurred reflections of a rough surface.
@@ -23,14 +23,22 @@ export function createEye(layer: number, width: number, height: number, { reach 
   eye.layers.set(layer)
   const matrix = new Matrix4()
   const surface = new Plane(), clip = new Vector4(), q = new Vector4(), ahead = new Vector3(), clear = new Color(), up = new Vector3(0, 1, 0), spot = new Vector3()
-  let busy = false
+  const taken = new Matrix4(), from = new Vector3(), shift = new Matrix4()
+  let busy = false, seen = false, count = turn
 
   // Returns whether there is a new picture.
   function look(renderer: WebGLRenderer, scene: Scene, camera: Camera, level: number) {
     if (busy || !(camera instanceof PerspectiveCamera)) return false
     const { x, y, z } = camera.position
-    if (y <= level) return false
-    eye.position.set(x, 2 * level - y, z)
+    if (y <= level) return seen = false
+    // One picture out of three frames is enough, and those of two waters take turns. In between, the
+    // last one travels along with the camera: what rides with it stays still, and the rest is far.
+    if (seen && count++ % 3) {
+      matrix.multiplyMatrices(taken, shift.makeTranslation(from.x - x, from.y - 2 * level + y, from.z - z))
+      return true
+    }
+    from.set(x, 2 * level - y, z)
+    eye.position.copy(from)
     camera.getWorldDirection(ahead)
     eye.up.set(0, 1, 0).applyQuaternion(camera.quaternion)
     eye.up.y *= -1
@@ -42,6 +50,7 @@ export function createEye(layer: number, width: number, height: number, { reach 
     } else eye.projectionMatrix.copy(camera.projectionMatrix)
     matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1)
       .multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse)
+    taken.copy(matrix)
     // Move the near plane to the surface, so nothing under the water gets into the picture.
     surface.setFromNormalAndCoplanarPoint(up, spot.set(0, level, 0)).applyMatrix4(eye.matrixWorldInverse)
     clip.set(surface.normal.x, surface.normal.y, surface.normal.z, surface.constant)
@@ -70,7 +79,7 @@ export function createEye(layer: number, width: number, height: number, { reach 
     renderer.shadowMap.needsUpdate = pending
     scene.background = background
     busy = false
-    return true
+    return seen = true
   }
   return { texture: target.texture, matrix, look }
 }

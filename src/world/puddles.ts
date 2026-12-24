@@ -7,7 +7,7 @@ import { createEye, puddleLayer } from './vista/mirror'
 // Puddles and wet asphalt mirror whatever stands around the rider. One picture serves them all: it is
 // taken from below the street where the rider looks, and every puddle finds its own piece of it.
 export function createPuddles() {
-  const { texture, matrix, look } = createEye(puddleLayer, 720, 405, { reach: 140, soft: true })
+  const { texture, matrix, look } = createEye(puddleLayer, 720, 405, { reach: 140, soft: true, turn: 1 })
   climate.scene.value = texture
   climate.sceneView.value = matrix
   let level: number | undefined
