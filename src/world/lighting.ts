@@ -16,10 +16,13 @@ export function createLighting(lanterns: readonly Spot[], fire: Spot, count = 4)
   const beam = new SpotLight('#fff0cf', 0, 36, .36, .9, 1)
   root.add(blaze, beam, beam.target)
   const ahead = new Vector3()
+  let extra: readonly Spot[] = []
   return {
     root,
+    // More lamps, on top of the ones that were always there.
+    add(spots: readonly Spot[]) { extra = spots },
     update(dt: number, seconds: number, night: number, pose: Pose, ground: number) {
-      const near = lanterns.map(spot => ({ spot, d: Math.hypot(spot.x - pose.x, spot.z - pose.z) }))
+      const near = [...lanterns, ...extra].map(spot => ({ spot, d: Math.hypot(spot.x - pose.x, spot.z - pose.z) }))
         .sort((a, b) => a.d - b.d).slice(0, count).map(({ spot }) => spot)
       const free = near.filter(spot => !lights.some(({ at }) => at === spot))
       for (const lamp of lights) {

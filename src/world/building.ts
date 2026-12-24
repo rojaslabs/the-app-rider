@@ -93,7 +93,8 @@ export function building(brush: Brush, x: number, z: number, yaw: number, style:
   draw('box', iron, 3.06, 1.42, 0, .08, 2.7, 6.3)
   for (const side of [-1, 1]) {
     const centre = side * 1.98
-    draw('pane', '#203940', 3.11, 1.58, centre, .04, 2.02, 2.14)
+    // Plain dark glass at the bakery: nobody turns the light on before the oven.
+    draw(bakery ? 'box' : 'pane', bakery ? '#1b3036' : '#203940', 3.11, 1.58, centre, .04, 2.02, 2.14)
     // Timber display alcove with pendant lights and stocked shelves.
     for (const edge of [-1, 1])
       draw('box', trim, 3.21, 1.56, centre + edge * 1.1, .26, 2.18, .09)
@@ -107,8 +108,9 @@ export function building(brush: Brush, x: number, z: number, yaw: number, style:
         const offset = centre + j * .207
         const size = .15 + .11 * Math.abs(Math.sin(j * 23 + row + z))
         const color = ['#a85838', '#b89654', '#657568', '#d8ccab'][Math.abs(j + row) % 4]!
-        if (bakery) draw('leaf', '#c38b49', 3.21, level + .12, offset, .08, .09, .094)
-        else if (finish === 'brick') draw('box', color, 3.21, level + size / 2, offset, .11, size, .16)
+        // The bakery has nothing to sell until somebody brings flour: see changes.ts.
+        if (bakery) continue
+        if (finish === 'brick') draw('box', color, 3.21, level + size / 2, offset, .11, size, .16)
         else {
           draw('pole', color, 3.21, level + size / 2, offset, .065, size, .065)
           draw('pole', cream, 3.21, level + size, offset, .034, .065, .034)
@@ -121,7 +123,7 @@ export function building(brush: Brush, x: number, z: number, yaw: number, style:
     draw('box', trim, 3.18, .62, side * 1.98, .2, .09, 2.34)
   }
   draw('box', wood, 3.12, 1.25, 0, .07, 2.5, 1.24)
-  draw('pane', glass, 3.17, 1.62, 0, .04, 1.4, .86)
+  draw(bakery ? 'box' : 'pane', bakery ? '#1b3036' : glass, 3.17, 1.62, 0, .04, 1.4, .86)
   draw('leaf', '#e0b25a', 3.22, 1.1, .42, .06, .06, .06)
   draw('box', trim, 3.12, 3.18, 0, .16, .64, 6.5)
   for (const side of [-1, 1]) {
@@ -139,11 +141,7 @@ export function building(brush: Brush, x: number, z: number, yaw: number, style:
     }
   }
   if (bakery) {
-    for (const side of [-1, 1]) {
-      draw('box', wood, 3.3, .72, side * 2, .34, .12, 1.9)
-      for (let j = -2; j <= 2; j++)
-        draw('leaf', j % 2 ? '#df9c44' : '#f1bb65', 3.34, .9, side * 2 + j * .34, .16, .14, .16)
-    }
+    for (const side of [-1, 1]) draw('box', wood, 3.3, .72, side * 2, .34, .12, 1.9)
     draw('box', iron, 3.55, 3.9, 3.1, 1.1, .08, .08)
     draw('pole', cream, 3.9, 3.42, 3.1, .52, .12, .52, 0, Math.PI / 2)
     draw('leaf', '#d8933f', 3.9, 3.42, 3.19, .4, .23, .07)
