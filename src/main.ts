@@ -102,7 +102,8 @@ const gulls = lakeGulls()
 const attractions = createAttractions()
 const waterfalls = createWaterfalls()
 const splash = createSplash()
-const traffic = createTraffic(software ? 2 : 6, software ? 0 : 7)
+// One of them is special: it does something for whoever rings the bell.
+const traffic = createTraffic(software ? 1 : 6, software ? 0 : 6, Math.random, 1)
 const rainfall = createRainfall(software ? 500 : 2600)
 const rides = createRides(), animals = createAnimals(world)
 // Loose leaves, cones and flowers around the rider; fewer without a graphics card.
@@ -197,6 +198,8 @@ resize()
 
 const velocity = new T.Vector3()
 let nextWade = 0, nextStone = 0, nextVoice = 0
+// Where the rider holds a rope, for the traffic to draw it.
+const grip = driver.model.getObjectByName('grip')!, hand = new T.Vector3()
 let frame = 0
 let previous = performance.now()
 function tick(now: number) {
@@ -209,14 +212,20 @@ function tick(now: number) {
     if ((controls.throttle || controls.steer) && document.activeElement !== canvas) {
       canvas.focus({ preventScroll: true })
     }
+    driver.tow(traffic.anchor(driver.focus, driver.feedback?.towed))
     game.updatePose(driver.step(dt, controls, world))
+    controlsHost.toggleAttribute('data-rope', driver.feedback?.towed !== undefined)
     bell = !!controls.bell
   }
   const feedback = hud.paused ? undefined : driver.feedback
   hud.render(game.state, feedback)
   const { pose } = game.state
   audio.update(hud.paused ? { ...game.state, pose: { ...pose, speed: 0 } } : game.state, feedback)
-  if (bell) audio.cue('bell')
+  if (bell) {
+    audio.cue('bell')
+    const answer = traffic.hail(driver.focus)
+    if (answer) audio.cue(answer)
+  }
   if (!hud.paused) {
     const { position, rotation } = driver.model
     const { skid = 0, bump = 0, surface = 'street' } = feedback ?? {}
@@ -253,7 +262,7 @@ function tick(now: number) {
       nextVoice = now + 420
     }
     const stirred = fallen.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed, wide: .08 },
-      traffic.cars.map(({ model, speed: pace }) => ({ x: model.position.x, z: model.position.z, yaw: Math.PI - model.rotation.y, speed: pace, wide: .95 })), now / 1000)
+      traffic.cars.map(({ model, type, speed: pace }) => ({ x: model.position.x, z: model.position.z, yaw: Math.PI - model.rotation.y, speed: pace, wide: type.width / 2 + .05 })), now / 1000)
     if (stirred.leaves) audio.cue('rustle', Math.min(8, stirred.leaves))
     if (stirred.soft) audio.cue('rustle', 1)
     if (stirred.hard) audio.cue('gravel', stirred.hard)
@@ -274,7 +283,11 @@ function tick(now: number) {
   // Falling water sounds much like a heavy shower.
   audio.ambience(hud.paused ? 0 : Math.max(sky.rain, .9 * waterfalls.near(driver.focus) ** 2), sky.night)
   if (!hud.paused) {
-    if (traffic.update(dt, driver.focus, sky.night)) audio.cue('honk')
+    if (traffic.update(dt, driver.focus, sky.night, feedback?.towed ? grip.getWorldPosition(hand) : undefined)) audio.cue('honk')
+    if (traffic.tightened) {
+      audio.cue('rope')
+      rumble(.3, 90)
+    }
     attractions.update(now / 1000, dt, sky.night)
     rides.update(now / 1000, dt, sky.night, driver.focus)
     critters.update(dt, now / 1000, sky.night, sky.rain, { x: driver.focus.x, z: driver.focus.z, speed: pose.speed })
@@ -285,6 +298,8 @@ function tick(now: number) {
       audio.cue('found')
     }
   }
+  const { engine } = traffic
+  audio.engine(hud.paused ? 0 : engine.near, engine.speed, engine.effort)
   rig.follow(dt, pose, view)
   velocity.set(Math.sin(pose.yaw) * pose.speed, 0, -Math.cos(pose.yaw) * pose.speed)
   rainfall.update(rig.camera, velocity)

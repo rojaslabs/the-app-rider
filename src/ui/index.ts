@@ -8,6 +8,7 @@ import { cargoList, cargoTexts } from '../data/cargo'
 import { skyTexts } from '../data/sky'
 import { findTexts } from '../data/discoveries'
 import { ridingHelp } from '../data/riding'
+import { towHelp, towTexts } from '../data/towing'
 import { createSpeedometer, terrainLabel } from './drive'
 import './style.css'
 
@@ -55,6 +56,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       <button data-act="map" aria-label="${es.map}">${map.svg}<kbd>M</kbd></button>
     </div>
     <button data-act="interact" class="primary" hidden></button>
+    <div class="rope" role="status" hidden></div>
     <div class="found" role="alert"></div>
     <dialog><button data-act="back" aria-label="${es.back}">${icon('close')}</button><section></section></dialog>`
   host.append(root)
@@ -107,6 +109,20 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     chip.style.setProperty('--level', String(level))
     find('.load b').textContent = `${cargoTexts.title} · ${cargoList.find(o => o.id === kind)!.name}`
     find('.load i').textContent = cargoTexts.states[mood]
+  }
+  // The rope of a passing vehicle: how to take it, and for a moment how to let go.
+  const rope = find('.rope')
+  let lastRope = '', since = 0
+  function tether(feedback?: DriveFeedback) {
+    const { towed } = feedback ?? {}
+    if (towed) since ||= performance.now()
+    else since = 0
+    const text = towed === false ? towTexts.grab : since && performance.now() - since < 5000 ? towTexts.hold : ''
+    if (text === lastRope) return
+    lastRope = text
+    rope.hidden = !text
+    const { keys } = towTexts, key = padded ? keys.gamepad : matchMedia('(hover: none)').matches ? keys.touch : keys.keyboard
+    if (text) rope.innerHTML = text.replace('{key}', `<kbd>${key}</kbd>`)
   }
   const ground = find('.ground')
   let lastGround = ''
@@ -194,7 +210,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     if (panel === 'menu') {
       title = es.menu
       body = `${skyMenu()}<p>${es.bikeHelp} ${es.driveHelp}</p>
-        <p>${es.controls} ${ridingHelp}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
+        <p>${es.controls} ${ridingHelp}</p><p>${towHelp}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
     } else if (panel === 'map') {
       title = es.valley
       body = `<div class="atlas">${mini.outerHTML.replace(/viewBox="[^"]*"/, 'viewBox="0 0 200 200"')}</div>
@@ -268,7 +284,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
   }
   window.addEventListener('keydown', keydown)
   let held = 0
-  let gamepadsAllowed = !!navigator.getGamepads
+  let gamepadsAllowed = !!navigator.getGamepads, padded = false
   function poll() {
     if (!gamepadsAllowed) return
     let pad
@@ -279,6 +295,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       gamepadsAllowed = false
       return
     }
+    padded = !!pad
     let pressed = 0
     if (pad) for (let i = 0; i < 16; i++) {
       if (!pad.buttons[i]?.pressed) continue
@@ -310,6 +327,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
       if (!panel) {
         speedometer(snapshot.pose.speed)
         rack(feedback)
+        tether(feedback)
         const terrain = terrainLabel(feedback)
         if (terrain !== lastGround) ground.textContent = lastGround = terrain
       }

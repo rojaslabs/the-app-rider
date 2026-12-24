@@ -8,7 +8,7 @@ export const es = {
   available: 'Un pedido nuevo', active: 'Pedido en curso',
   done: 'Entrega completada', thanks: '¡Gracias por acercarte al lago!',
   mute: 'Silenciar', sound: 'Activar sonido',
-  controls: 'WASD o flechas para conducir · Espacio para frenar · P para el teléfono · M para el mapa · C para la carga · E para interactuar.',
+  controls: 'WASD o flechas para conducir · Espacio para frenar · P para el teléfono · M para el mapa · C para la carga · E para interactuar · F para agarrarte de una cuerda.',
   bikeHelp: 'Toca para dar una pedalada o mantén para seguir pedaleando.',
   driveHelp: 'Usa W o ↑ en teclado, Avanzar en pantalla, RT o la palanca izquierda en mando. Suelta para rodar por inercia.',
   speedUnit: 'km/h',

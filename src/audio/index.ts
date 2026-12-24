@@ -2,7 +2,7 @@ import type { Bus } from '../core/bus'
 import type { AudioPort, DriveFeedback, GameState } from '../core/contracts'
 import { driveMix } from './mix'
 
-export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow' | 'crack' | 'creak' | 'slosh' | 'coo'
+export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow' | 'crack' | 'creak' | 'slosh' | 'coo' | 'toot' | 'rope'
 
 function synth(context: AudioContext) {
   const master = context.createGain()
@@ -68,6 +68,20 @@ function synth(context: AudioContext) {
     source.connect(band).connect(envelope).connect(master)
     source.start(start, Math.random() * 3, length)
   }
+  // An old engine close by: a low growl that stumbles a little on every turn.
+  const motor = context.createOscillator(), cough = context.createOscillator(), growl = context.createBiquadFilter()
+  const uneven = context.createGain(), engine = context.createGain()
+  motor.type = 'sawtooth'
+  cough.type = 'square'
+  growl.frequency.value = 260
+  uneven.gain.value = .35
+  engine.gain.value = 0
+  const throb = context.createGain()
+  throb.gain.value = .65
+  cough.connect(uneven).connect(throb.gain)
+  motor.connect(growl).connect(throb).connect(engine).connect(master)
+  motor.start()
+  cough.start()
   // Rain: a soft wash plus the patter of single drops.
   const wash = context.createBiquadFilter()
   wash.type = 'highpass'
@@ -115,6 +129,14 @@ function synth(context: AudioContext) {
       wind.gain.setTargetAtTime(mix.wind, now, .12)
       chain.frequency.setTargetAtTime(mix.band, now, .06)
       wheel.gain.setTargetAtTime(mix.wheel, now, .05)
+    },
+    // `near` 0..1, speed in m/s and how hard it works, 0..1.
+    engine(near: number, speed: number, effort: number) {
+      const now = context.currentTime, turns = 34 + 4.2 * speed + 14 * effort
+      engine.gain.setTargetAtTime(near * (.3 + .3 * effort), now, .15)
+      motor.frequency.setTargetAtTime(turns, now, .2)
+      cough.frequency.setTargetAtTime(turns / 4, now, .2)
+      growl.frequency.setTargetAtTime(190 + 22 * speed + 220 * effort, now, .2)
     },
     // Rain and the crickets of a dry night.
     ambience(rain: number, night: number) {
@@ -164,6 +186,10 @@ function synth(context: AudioContext) {
       else if (kind === 'bark') for (const delay of strength > .5 ? [0, .24] : [0]) { hiss(900, .2, .07, delay); blip(300 + 90 * strength, .2, .06, delay); blip(210 + 60 * strength, .16, .09, delay + .035) }
       else if (kind === 'wade') hiss(800 + Math.random() * 900, .1 + .26 * strength, .2)
       else if (kind === 'honk') for (const delay of [0, .2]) for (const pitch of [392, 494]) blip(pitch, .13, .16, delay)
+      // One short, slightly hoarse note, once the driver has heard the bell.
+      else if (kind === 'toot') for (let i = 0; i < 9; i++) for (const [pitch, level] of [[311, .13], [233, .1], [622, .03]] as const) blip(pitch * (i ? 1 : .94), level, .07, .32 + i * .026)
+      // Fibres stretching, and the tug at the end.
+      else if (kind === 'rope') { for (let i = 0; i < 8; i++) blip(150 + i * 17, .08, .035, i * .028); hiss(1100, .22, .14, .1); blip(88, .24, .12, .2) }
       else if (kind === 'found') for (const [i, pitch] of [587, 740, 880, 1175].entries()) blip(pitch, .2, .5, i * .09)
       else for (let i = 0; i < 9; i++) hiss(900 + i * 70, .34 - i * .032, .06, i * .075)
     },
@@ -187,6 +213,7 @@ function synth(context: AudioContext) {
 export function createAudio(bus: Bus): AudioPort & {
   update(state: GameState, feedback?: DriveFeedback): void
   cue(kind: Cue, strength?: number): void
+  engine(near: number, speed: number, effort: number): void
   ambience(rain: number, night: number): void
 } {
   let context: AudioContext | undefined
@@ -216,6 +243,7 @@ export function createAudio(bus: Bus): AudioPort & {
     update(state, feedback) { sound?.update(state, feedback) },
     ambience(rain, night) { sound?.ambience(rain, night) },
     cue(kind, strength = 1) { sound?.cue(kind, strength) },
+    engine(near, speed, effort) { sound?.engine(near, speed, effort) },
     dispose() {
       disposed = true
       off.forEach(remove => remove())
