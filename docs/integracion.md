@@ -102,7 +102,7 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - Driver suma knock(parte): algo del camino cede o devuelve la bici antes del próximo paso. Recibe qué parte de la velocidad queda, negativa si rebota. Es un golpe leve para la carga y nunca bota al repartidor.
 - El HUD acepta shortcuts (vías que el mapa dibuja solo cuando están abiertas) y ofrece hint(texto), un consejo breve. announce recibe un tercer dato opcional, el título chico.
 - El audio suma las señales smash y groan, para la madera que se rompe y la que resiste.
-- Aparecen Floor, Crop y Footing. Terrain suma floor, opcional. DriveFeedback suma floor (rueda delantera y trasera), travelled (metros recorridos, también hacia atrás) y corner (0 a 1), todos opcionales. `audio.update` recibe la humedad como tercer parámetro, opcional.
+- Aparecen Floor, Crop y Footing. Terrain suma floor, opcional. DriveFeedback suma floor (rueda delantera y trasera), travelled (metros recorridos, también hacia atrás) y corner (0 a 1), presentes solo si el terreno informa el piso. `audio.update` recibe la humedad como tercer parámetro, opcional.
 - HUD.cargo.carry es opcional: solo existe en modo desarrollo y es lo que habilita la tecla C.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 

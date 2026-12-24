@@ -260,8 +260,10 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     if (ride.bump > .015) speed -= Math.sign(speed) * Math.min(Math.abs(speed) * .25, ride.bump * 3)
     const thump = Math.min(1, Math.max(ride.bump - .015, 0) * 14 * Math.min(1, pace / 4) + Math.max(knock, shaken))
     const wheel = (off: number) => world.floor!({ x: x + Math.sin(yaw) * off, z: z - Math.cos(yaw) * off })
-    if (world.floor) feedback = { ...feedback, floor: { front: wheel(halfWheelbase), rear: wheel(-halfWheelbase) } }
-    feedback = { ...feedback, travelled: ridden, corner: dt ? Math.min(1, Math.abs(speed * turn / dt) / hardest) : 0 }
+    if (world.floor) feedback = {
+      ...feedback, floor: { front: wheel(halfWheelbase), rear: wheel(-halfWheelbase) }, travelled: ridden,
+      corner: dt ? Math.min(1, Math.abs(speed * turn / dt) / hardest) : 0,
+    }
     feedback = { ...feedback, surface, grade: ground.grade, ...(skid ? { skid } : {}), ...(thump > .05 ? { bump: thump } : {}) }
     if (dt) pulling = cargo.step(dt, { speed, yawRate: turn / dt, yaw, accel, bump: thump > .05 ? thump : 0, knock, bell: !!controls.bell })
     if (cargo.kind === 'liquid' && cargo.feedback(pace).state === 'wild' && !caught) { caught = true; balance.hit(3.4, -pulling.yaw) }
