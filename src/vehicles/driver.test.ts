@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import type { Mesh, MeshStandardMaterial } from 'three'
 import { Bus } from '../core/bus'
 import type { Terrain } from '../core/contracts'
 import { createDriver } from './index'
@@ -24,6 +25,20 @@ function run(terrain: Terrain) {
   }
   return { travel, collision }
 }
+
+it('turns the rear light on in the dark, and brighter when braking', () => {
+  const driver = createDriver(start, new Bus())
+  const shines = () => ((driver.model.getObjectByName('taillight') as Mesh).material as MeshStandardMaterial).emissiveIntensity
+  const step = (brake: boolean) => { driver.step(.02, { throttle: 0, steer: 0, brake }, road); return shines() }
+  const day = step(false)
+  driver.light(1)
+  const night = shines()
+  expect(night).toBeGreaterThan(day * 4)
+  for (let i = 0; i < 40; i++) driver.step(.02, { throttle: 1, steer: 0, brake: false }, road)
+  expect(step(true)).toBeGreaterThan(night)
+  driver.light(0)
+  expect(step(false)).toBe(day)
+})
 
 it('reaches the bakery, brakes, turns east and reaches the pier', () => {
   const { travel, collision } = run(road), max = 7

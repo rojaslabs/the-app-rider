@@ -250,6 +250,7 @@ const velocity = new T.Vector3(), lips = new T.Vector3()
 let nextWade = 0, nextStone = 0, nextVoice = 0
 // Where the rider holds a rope, for the traffic to draw it.
 const grip = driver.model.getObjectByName('grip')!, hand = new T.Vector3()
+const taillight = driver.model.getObjectByName('taillight')!, rear = new T.Vector3()
 let frame = 0
 let previous = performance.now()
 function tick(now: number) {
@@ -342,6 +343,7 @@ function tick(now: number) {
   world.setSky(sky, driver.focus, wet)
   world.explore(driver.focus, software ? 3 : 4)
   vista.paint(sky)
+  driver.light(sky.night)
   waterfalls.update(now / 1000, 1 - .75 * sky.night)
   // Falling water sounds much like a heavy shower.
   audio.ambience(hud.paused ? 0 : Math.max(sky.rain, .9 * waterfalls.near(driver.focus) ** 2), sky.night)
@@ -368,7 +370,7 @@ function tick(now: number) {
     attractions.update(now / 1000, dt, sky.night)
     rides.update(now / 1000, dt, sky.night, driver.focus)
     critters.update(dt, now / 1000, sky.night, sky.rain, { x: driver.focus.x, z: driver.focus.z, speed: pose.speed })
-    if (!software) lighting.update(dt, now / 1000, sky.night, pose, driver.model.position.y)
+    if (!software) lighting.update(dt, now / 1000, sky.night, pose, driver.model.position.y, { at: taillight.getWorldPosition(rear), braking: !!feedback?.braking })
     const place = journal.visit(driver.focus)
     if (place) {
       hud.announce(place.name, place.note)

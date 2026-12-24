@@ -36,6 +36,8 @@ export interface Driver {
   carry(kind?: CargoKind): void
   // A copy of what is on the rack, where it is now, for whoever takes it.
   unload(): Object3D
+  // How dark it is, from 0 to 1: the rear light comes on with it.
+  light(level: number): void
   // Tail of the closest vehicle with a rope, once per frame before `step`; nothing when there is none.
   tow(anchor?: { x: number, z: number, yaw: number, speed: number }): void
 }

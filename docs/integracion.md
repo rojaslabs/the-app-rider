@@ -75,6 +75,7 @@ El arranque muestra primero el HUD y compila los sombreadores en paralelo (`comp
 - Driver.carry acepta no recibir nada, que deja la parrilla vacía, y Driver suma unload(), una copia de lo que lleva para quien lo recibe.
 - CameraRig suma stage(toma?): la cámara va con suavidad a mirar desde otro lugar y, sin toma, vuelve tras el repartidor.
 - HUD ofrece message(nombre, texto) para un mensaje recién llegado y scene(activa, palabras?) para la escena de entrega.
+- Driver suma light(nivel), de 0 a 1 según lo oscuro que esté: enciende la luz trasera. createLighting.update recibe dónde está y si frena, para alumbrar el piso.
 - createLighting suma add(faroles) para los que aparecen durante la partida.
 - HUD.cargo.carry es opcional: solo existe en modo desarrollo y es lo que habilita la tecla C.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.

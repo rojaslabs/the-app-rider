@@ -5,7 +5,7 @@ import { turnRate } from './motion'
 import type { Scoot } from './scoot'
 import type { DriveFeedback, Point, Terrain } from '../core/contracts'
 import {
-  CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Object3D,
+  AdditiveBlending, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry,
   Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type BufferGeometry,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -102,8 +102,29 @@ export function createModel() {
     rod(chrome, point(0, 0, -.07), point(0, 0, .07), .025, wheel)
   })
 
-  const lamp = box(0xb8262a, point(.71, .96), .07, .055, .04)
-  lamp.material.emissive.setHex(0xff2310)
+  const lamp = box(0xb8262a, point(.71, .96), .085, .06, .04)
+  lamp.name = 'taillight'
+  lamp.material.emissive.setHex(0xff140a)
+  // A soft glow around it after dark: bright in the middle and nothing at the rim.
+  const disc = new RingGeometry(0, .2, 18, 6), spread = disc.getAttribute('position')
+  disc.setAttribute('color', new Float32BufferAttribute(Array.from({ length: spread.count }, (_, i) => {
+    const by = Math.max(0, 1 - Math.hypot(spread.getX(i), spread.getY(i)) / .2) ** 3
+    return [by, by * .07, by * .03]
+  }).flat(), 3))
+  const glow = new Mesh(disc, new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false }))
+  glow.position.copy(point(.71, .985))
+  glow.rotation.x = -.25
+  body.add(glow)
+  let night = 0, braking = false
+  function shine() {
+    lamp.material.emissiveIntensity = (braking ? 2 : .12) + .9 * night
+    glow.material.opacity = night * (braking ? 1 : .7)
+    glow.visible = night > .02
+  }
+  function light(level: number) {
+    night = level
+    shine()
+  }
 
   // Delivery parcel strapped to the rear rack.
   const rack = .73, load = .7
@@ -195,7 +216,8 @@ export function createModel() {
     const path = distance * Math.hypot(1, feedback.grade ?? 0)
     time += dt
     wheels.forEach(wheel => wheel.rotation.x -= path / radius)
-    lamp.material.emissiveIntensity = feedback.braking ? 2 : .12
+    ;({ braking } = feedback)
+    shine()
     slider.position.y = springs[0]
     wheels[0]!.position.y = radius + springs[1]
     const blend = 1 - Math.exp(-13 * dt)
@@ -275,5 +297,5 @@ export function createModel() {
     return stance
   }
   animate(0, 0, 0, .6, { effort: 0, braking: false }, 0)
-  return { model, rider, animate, show, take }
+  return { model, rider, animate, show, take, light }
 }
