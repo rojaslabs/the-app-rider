@@ -10,6 +10,8 @@ Reparte pedidos en bicicleta por el valle. Cada entrega abre la siguiente: la pr
 4. Detente en el círculo del embarcadero y pulsa **E** o toca el timbre (**Q**) para entregar.
 5. Vuelve al teléfono: hay un mensaje nuevo. Después vienen la harina del molino, la torta para el quiosco y los faroles de Puerto Viejo.
 
+Quien pidió el paquete te espera y te hace señas. Al entregar hay una escena corta que se salta con cualquier control, y después algo cambia en el valle para siempre: con la harina, la panadería enciende el horno y llena la vitrina de pan.
+
 **Volver a jugar desde el inicio**, en el teléfono, reinicia la cadena completa.
 
 ## Explorar la pradera

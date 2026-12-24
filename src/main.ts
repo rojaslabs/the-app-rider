@@ -2,11 +2,12 @@ import * as T from 'three'
 import { createAudio, type Cue } from './audio'
 import { createCamera } from './camera'
 import { Bus } from './core/bus'
-import type { CargoKind, GameState } from './core/contracts'
-import { standing } from './core/orders'
+import type { CargoKind, GameState, Order, Outcome } from './core/contracts'
+import { isOpen, standing } from './core/orders'
 import { orders } from './data'
 import { cargoList } from './data/cargo'
 import { es } from './data/es'
+import { people } from './data/people'
 import { arrival, createGameplay, createStorage } from './gameplay'
 import { createInput } from './input'
 import { rumble } from './input/rumble'
@@ -22,6 +23,8 @@ import { createPigeons } from './world/pigeons'
 import { createProps } from './world/props'
 import { createRides } from './world/rides'
 import { createAnimals } from './world/animals'
+import { createChanges } from './world/changes'
+import { createEncounter } from './world/encounter'
 import { createCritters } from './world/critters'
 import { createLitter } from './world/litter'
 import { stopLights } from './world/stops'
@@ -111,8 +114,10 @@ const rides = createRides(), animals = createAnimals(world)
 const fallen = createLitter(world, software ? .25 : 1), critters = createCritters(world, software ? 6 : 22, software ? 10 : 46)
 const lighting = createLighting([...lanterns, ...stopLights.map(({ x, z, up, level }) => ({ x, y: (level ?? groundHeight({ x, z })) + up, z }))], attractions.fire)
 if (!software) scene.add(lighting.root)
+// What the deliveries have changed, and whoever is waiting for the next one.
+const changes = createChanges(world), encounter = createEncounter({ ...world, resolve: sweepView })
 const almanac = createAlmanac()
-scene.add(attractions.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, wake.root, props.root, rides.root, animals.root, fallen.root, critters.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
+scene.add(changes.root, encounter.root, attractions.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, wake.root, props.root, rides.root, animals.root, fallen.root, critters.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
 // The lake mirrors the north shore, the bridge and whatever moves near them. The lagoon, its own shores.
 const extent = new T.Box3()
 function mirrored(part: T.Object3D) {
@@ -125,7 +130,7 @@ function mirrored(part: T.Object3D) {
 }
 mirrored(world.root)
 for (const { root } of [attractions, traffic, lighting]) for (const layer of [lakeLayer, pondLayer, puddleLayer]) reflected(root, undefined, layer)
-for (const root of [props.root, pigeons.root, rides.root, animals.root]) reflected(root, undefined, puddleLayer)
+for (const root of [props.root, pigeons.root, rides.root, animals.root, changes.root, encounter.root]) reflected(root, undefined, puddleLayer)
 const gravel = software ? undefined : createGravel(world)
 if (gravel) scene.add(gravel.mesh)
 const puddles = software ? undefined : createPuddles()
@@ -138,10 +143,10 @@ const audio = createAudio(bus)
 const journal = createDiscoveries(discoveries)
 // The rack holds what the order says. While developing, any other load can be tried out and is remembered.
 const trying = import.meta.env.DEV, cargoKey = 'app-rider-carga'
-const ordered = ({ mission }: GameState): CargoKind => mission.phase === 'delivery' ? orders.find(({ id }) => id === mission.orderId)!.cargo : 'normal'
+const ordered = ({ mission }: GameState) => mission.phase === 'delivery' ? orders.find(({ id }) => id === mission.orderId)!.cargo : undefined
 let strapped = ordered(game.state), carried = strapped
-if (trying && carried === 'normal') try { carried = cargoList.find(o => o.id === localStorage.getItem(cargoKey))?.id ?? carried } catch { /* Sin almacenamiento se parte con la normal. */ }
-function carry(kind: CargoKind) {
+if (trying && !carried) try { carried = cargoList.find(o => o.id === localStorage.getItem(cargoKey))?.id } catch { /* Sin almacenamiento se parte sin nada. */ }
+function carry(kind?: CargoKind) {
   carried = kind
   driver.carry(kind)
 }
@@ -151,7 +156,7 @@ function tryOut(kind: CargoKind) {
 }
 const hud = createHUD(document.querySelector('#hud')!, bus, {
   orders, places: world.places, roads, land, ponds, regions, brooks: beds.map(bed => bed.line), almanac, journal,
-  cargo: { get kind() { return carried }, carry: trying ? tryOut : undefined },
+  cargo: { get kind() { return carried ?? 'normal' }, carry: trying ? tryOut : undefined },
   replay() {
     const fresh = createGameplay(new Bus(), world.places, { load: () => null, save() {} })
     storage.save({ version: 2, state: fresh.state })
@@ -170,8 +175,6 @@ for (const layer of [lakeLayer, pondLayer, puddleLayer]) reflected(driver.model,
 
 function sync(state: GameState) {
   marker.target(destination(state.mission, orders, world.places))
-  const cargo = ordered(state)
-  if (cargo !== strapped) carry(strapped = cargo)
 }
 bus.on('action', action => {
   game.dispatch(action)
@@ -185,6 +188,46 @@ bus.on('collision', at => {
 })
 bus.on('changed', sync)
 sync(game.state)
+
+changes.show(game.state.completed)
+// Letters on their way to the phone, by the riding time left until each one arrives.
+let letters: { wait: number, person: string, text: string }[] = []
+const letter = (wait: number, person: string, text: string) => letters.push({ wait, person, text })
+// The delivery being watched. Whatever it still has to do happens at once when it is skipped.
+let handover: { order: Order, outcome: Outcome, since: number, taken: boolean, shown: boolean, linger: number } | undefined
+let holding = true
+bus.on('delivered', ({ order, outcome }) => {
+  handover = { order, outcome, since: performance.now(), taken: false, shown: false, linger: 1.4 }
+  holding = true
+  // From afar there is nothing to see: a letter will tell.
+  const { focus } = driver, away = changes.distance(order.change, focus) ?? 0, near = away < 60
+  encounter.expect(order.person, order.destinationId)
+  if (!encounter.begin(driver.unload(), { ...game.state.pose, x: focus.x, z: focus.z }, rig.camera.position, rig.camera.aspect, near ? changes.view(order.change) : undefined)) close()
+  letters = []
+  if (!near && order.after) letter(5, order.person, order.after)
+  for (const next of orders) if (next.requires.includes(order.id) && isOpen(next, game.state.completed)) letter(near ? 4 : 13, next.person, next.message)
+})
+function take() {
+  if (!handover || handover.taken) return
+  handover.taken = true
+  carry(strapped = undefined)
+}
+function reveal() {
+  if (!handover || handover.shown) return
+  handover.shown = true
+  changes.show(game.state.completed, true)
+}
+function close() {
+  if (encounter.playing) encounter.finish()
+  take()
+  reveal()
+}
+// Any control goes back to riding, but not the press that made the delivery.
+function skip() {
+  if (encounter.playing && handover && performance.now() - handover.since > 300) close()
+}
+window.addEventListener('keydown', event => { if (!event.repeat) skip() })
+window.addEventListener('pointerdown', skip)
 
 function unlock() {
   window.removeEventListener('keydown', unlock)
@@ -203,7 +246,7 @@ function resize() {
 window.addEventListener('resize', resize)
 resize()
 
-const velocity = new T.Vector3()
+const velocity = new T.Vector3(), lips = new T.Vector3()
 let nextWade = 0, nextStone = 0, nextVoice = 0
 // Where the rider holds a rope, for the traffic to draw it.
 const grip = driver.model.getObjectByName('grip')!, hand = new T.Vector3()
@@ -214,7 +257,18 @@ function tick(now: number) {
   previous = now
   let bell = false
   if (!hud.paused) {
-    const controls = input.sample()
+    let controls = input.sample()
+    if (encounter.playing) {
+      const pressed = !!(controls.throttle || controls.steer || controls.brake || controls.bell || controls.grab)
+      if (pressed && !holding) skip()
+      holding = pressed
+      // The bicycle waits with a foot on the ground.
+      if (encounter.playing) controls = { throttle: 0, steer: 0, brake: true }
+    } else if (!handover?.linger) {
+      const { mission } = game.state, order = mission.phase === 'delivery' ? orders.find(({ id }) => id === mission.orderId) : undefined
+      encounter.expect(order?.person, order?.destinationId)
+      if (order?.cargo !== strapped) carry(strapped = order?.cargo)
+    }
     // Return focus to the road when driving after a phone or map click.
     if ((controls.throttle || controls.steer) && document.activeElement !== canvas) {
       canvas.focus({ preventScroll: true })
@@ -223,7 +277,7 @@ function tick(now: number) {
     game.updatePose(driver.step(dt, controls, world))
     controlsHost.toggleAttribute('data-rope', driver.feedback?.towed !== undefined)
     bell = !!controls.bell
-  }
+  } else if (encounter.playing) close()
   const feedback = hud.paused ? undefined : driver.feedback
   hud.render(game.state, feedback)
   const { pose } = game.state
@@ -297,6 +351,20 @@ function tick(now: number) {
       audio.cue('rope')
       rumble(.3, 90)
     }
+    const { focus } = driver, events = encounter.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: pose.speed })
+    if (events.taken) take()
+    if (events.reveal || events.ended) reveal()
+    if (events.ended) take()
+    if (handover && !encounter.playing) handover.linger = Math.max(0, handover.linger - dt)
+    for (const post of letters) post.wait -= encounter.playing ? 0 : dt
+    const [post] = letters
+    if (post && post.wait <= 0) {
+      letters.shift()
+      hud.message(people[post.person]!.name, post.text)
+      audio.cue('found')
+    }
+    changes.update(now / 1000, focus)
+    lighting.add(changes.lamps)
     attractions.update(now / 1000, dt, sky.night)
     rides.update(now / 1000, dt, sky.night, driver.focus)
     critters.update(dt, now / 1000, sky.night, sky.rain, { x: driver.focus.x, z: driver.focus.z, speed: pose.speed })
@@ -309,7 +377,16 @@ function tick(now: number) {
   }
   const { engine } = traffic
   audio.engine(hud.paused ? 0 : engine.near, engine.speed, engine.effort)
+  rig.stage(encounter.shot)
   rig.follow(dt, pose, view)
+  const speaking = !hud.paused && handover?.taken && handover.linger > 0
+  if (speaking) {
+    rig.camera.updateMatrixWorld()
+    lips.copy(encounter.mouth).project(rig.camera)
+  }
+  hud.scene(encounter.playing, speaking ? {
+    name: people[handover!.order.person]!.name, text: handover!.order.reactions[handover!.outcome], x: (lips.x + 1) / 2, y: (1 - lips.y) / 2,
+  } : undefined)
   velocity.set(Math.sin(pose.yaw) * pose.speed, 0, -Math.cos(pose.yaw) * pose.speed)
   rainfall.update(rig.camera, velocity)
   clearSight(rig.camera, driver.focus, dt)

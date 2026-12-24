@@ -20,7 +20,9 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Animales, mariposas, luciérnagas, hojas, piñas, hongos, flores y conchas | `src/world/animals.ts`, `src/world/species.ts`, `src/world/critters.ts`, `src/world/litter.ts` |
 | Reflejos en charcos y piedras sueltas | `src/world/puddles.ts`, `src/world/gravel.ts` |
 | Camioneta con cuerda, marcas de derrape y polvo según el suelo | `src/world/cars.ts`, `src/world/fleet.ts`, `src/world/rope.ts`, `src/world/tracks.ts` |
-| Cargas: torta, caja fuerte, globos, gallina, estanque, tablones y cajas apiladas | `src/vehicles/loads.ts`, `src/data/cargo.ts` |
+| Cargas: torta, sacos de harina, globos, gallina, estanque, tablones y cajas apiladas | `src/vehicles/loads.ts`, `src/data/cargo.ts` |
+| Personas: cuerpos, ropa, peinados, sombreros y animaciones | `src/world/folk.ts`, `src/world/looks.ts` |
+| Humo, luz y pan de la panadería, y escena de entrega | `src/world/changes.ts`, `src/world/encounter.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
 | Brisa, cadena, rodadura, lluvia, grillos, timbre, bocinas, motor, cuerda y señales de entrega y choque sintetizados con Web Audio | `src/audio/index.ts`, `src/audio/mix.ts` |

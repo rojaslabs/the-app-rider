@@ -5,7 +5,7 @@ export const es = {
   town: 'Villa Junco', valley: 'Valle del Junco', phone: 'Teléfono', menu: 'Menú',
   map: 'Mapa', north: 'N', you: 'Tú', goal: 'Objetivo', back: 'Volver',
   pickup: 'Recoger', delivery: 'Entregar', accept: 'Aceptar pedido',
-  available: 'Un pedido nuevo', active: 'Pedido en curso', messages: 'Mensajes', another: 'Tienes un mensaje nuevo',
+  available: 'Un pedido nuevo', active: 'Pedido en curso', messages: 'Mensajes', another: 'Tienes un mensaje nuevo', message: 'Mensaje nuevo',
   done: 'Entrega completada', quiet: 'Por ahora no hay más mensajes. El valle es todo tuyo.', stop: 'Detente para entregar',
   mute: 'Silenciar', sound: 'Activar sonido',
   controls: 'WASD o flechas para conducir · Espacio para frenar · P para el teléfono · M para el mapa · E para recoger y entregar, o el timbre (Q) · F para agarrarte de una cuerda.',

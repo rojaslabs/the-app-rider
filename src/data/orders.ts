@@ -6,7 +6,7 @@ export const orders: readonly Order[] = [
     id: 'rolls', chain: 'music', requires: [], person: 'ines', cargo: 'normal', pickupId: 'bakery', destinationId: 'pier',
     message: '¿Me traes dos pancitos de anís? Te espero en el muelle, mirando el lago.',
     reactions: {
-      perfect: '¡Todavía están tibios! Con pan y lago, la mañana está completa.',
+      perfect: '¡Todavía están tibios! Pan de anís frente al lago: no pido nada más.',
       rough: 'Un poco aplastados, pero huelen igual de rico. ¡Gracias!',
     },
   },

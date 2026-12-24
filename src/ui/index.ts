@@ -42,7 +42,14 @@ function escapeText(text = '') {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
 
-export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { readonly paused: boolean, announce(name: string, note: string): void } {
+export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
+  readonly paused: boolean
+  announce(name: string, note: string): void
+  // A letter that has just arrived.
+  message(name: string, text: string): void
+  // While a delivery is being watched the rest steps aside. `x` and `y` go from 0 to 1 across the screen.
+  scene(playing: boolean, words?: { name: string, text: string, x: number, y: number }): void
+} {
   const map = chart(data.roads, data.places.map(place => place.position), { ...data, sights: data.journal?.all })
   const chooser = !!data.cargo?.carry, root = document.createElement('div')
   root.className = 'junco'
@@ -61,6 +68,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     <button data-act="interact" class="primary" hidden></button>
     <div class="rope" role="status" hidden></div>
     <div class="found" role="alert"></div>
+    <div class="bubble" aria-live="polite" hidden></div>
     <dialog><button data-act="back" aria-label="${es.back}">${icon('close')}</button><section></section></dialog>`
   host.append(root)
   function find<T extends Element = HTMLElement>(selector: string) {
@@ -323,13 +331,30 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & { read
     held = pressed
   }
   const off = bus.on('changed', render)
+  function toast(name: 'star' | 'phone', small: string, title: string, text: string, time: number) {
+    found.innerHTML = `${icon(name)}<span><small>${small}</small><b>${escapeText(title)}</b>${escapeText(text)}</span>`
+    found.classList.add('shown')
+    found.classList.toggle('letter', name === 'phone')
+    clearTimeout(hideFound)
+    hideFound = window.setTimeout(() => found.classList.remove('shown'), time)
+  }
+  const bubble = find('.bubble')
+  let spoken = ''
   return {
     get paused() { return panel !== null },
-    announce(name, note) {
-      found.innerHTML = `${icon('star')}<span><small>${skyTexts.found} · ${data.journal?.found.size}/${data.journal?.all.length}</small><b>${escapeText(name)}</b>${escapeText(note)}</span>`
-      found.classList.add('shown')
-      clearTimeout(hideFound)
-      hideFound = window.setTimeout(() => found.classList.remove('shown'), 5200)
+    announce(name, note) { toast('star', `${skyTexts.found} · ${data.journal?.found.size}/${data.journal?.all.length}`, name, note, 5200) },
+    message(name, text) { toast('phone', es.message, name, text, 7000) },
+    scene(playing, words) {
+      root.classList.toggle('watching', playing)
+      const next = words ? `${words.name}|${words.text}` : ''
+      if (next !== spoken) {
+        spoken = next
+        bubble.hidden = !words
+        if (words) bubble.innerHTML = `<b>${escapeText(words.name)}</b>${escapeText(words.text)}`
+      }
+      if (!words) return
+      bubble.style.setProperty('--x', `${(words.x * 100).toFixed(1)}vw`)
+      bubble.style.setProperty('--y', `${(words.y * 100).toFixed(1)}vh`)
     },
     render(snapshot, feedback) {
       render(snapshot)

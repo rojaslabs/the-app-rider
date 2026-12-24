@@ -72,6 +72,10 @@ El arranque muestra primero el HUD y compila los sombreadores en paralelo (`comp
 - Order pasa a tener id, chain, requires, person, message, cargo, pickupId, destinationId, reactions (perfect y rough), change y after, estos dos opcionales. Outcome es 'perfect' o 'rough'.
 - GameState suma results, con el resultado de cada pedido completado. El evento delivered lleva el pedido y su resultado. SaveV1 pasa a SaveV2.
 - createGameplay recibe además una función que dice cómo está la carga al entregarla. Las reglas compartidas entre el juego y el HUD, isOpen y standing, viven en src/core/orders.ts.
+- Driver.carry acepta no recibir nada, que deja la parrilla vacía, y Driver suma unload(), una copia de lo que lleva para quien lo recibe.
+- CameraRig suma stage(toma?): la cámara va con suavidad a mirar desde otro lugar y, sin toma, vuelve tras el repartidor.
+- HUD ofrece message(nombre, texto) para un mensaje recién llegado y scene(activa, palabras?) para la escena de entrega.
+- createLighting suma add(faroles) para los que aparecen durante la partida.
 - HUD.cargo.carry es opcional: solo existe en modo desarrollo y es lo que habilita la tecla C.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 
@@ -84,6 +88,12 @@ Un pedido se abre cuando todos los de requires están completados. Para agregar 
 C emite changed con la instantánea tras cada transición, sin emitir por cada movimiento. D renderiza cada changed y actualiza posición y distancia en cada fotograma. El coordinador pausa la conducción con HUD.paused. El coordinador desbloquea el audio de D con unlock desde el primer gesto y escucha collision y delivered. Guarda las bajas que devuelve on y ejecútalas en dispose.
 
 C proporciona catálogos por ID estable. PickupId y destinationId referencian POI de B. C valida referencias y guarda SaveV2 en localStorage bajo app-rider tras transiciones. Load migra la versión 1 y devuelve null ante datos ausentes, inválidos o de versión desconocida: la partida empieza de nuevo.
+
+### Cambios del valle y escena de entrega
+
+`src/world/changes.ts` recibe los pedidos completados con show(completados, recién) y calcula qué cambios se ven; nunca se guardan aparte. Cada cambio declara su lugar, desde dónde mirarlo y cómo se dibuja. Se construye la primera vez que el repartidor se acerca y se oculta al alejarse. Con `recién` se ve ocurrir; sin él aparece ya hecho, como al cargar la partida. Para un cambio nuevo basta agregar su dibujo con el mismo id que `change` en el pedido. Un pedido cuyo cambio aún no tiene dibujo se completa igual.
+
+`src/world/folk.ts` modela personas con un esqueleto de 11 huesos y una sola malla; `src/world/looks.ts` describe a cada una. `src/world/encounter.ts` decide dónde espera la persona del pedido y dirige la escena: expect(persona, lugar), begin(carga, repartidor, cámara, proporción, vista), update y finish. main.ts pausa la conducción mientras dura y ejecuta de una vez lo que falte si se salta.
 
 ## Pruebas aisladas
 
