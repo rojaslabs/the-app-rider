@@ -10,6 +10,7 @@ import {
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { createRider, type Stance } from './rider'
+import { weld } from './weld'
 
 const rubber = 0x1f2428, teal = 0x159f9d, cream = 0xf0e6cc, leather = 0x5d3d29
 const chrome = 0xc3cbcd, dark = 0x3a4247, kraft = 0xd68a43, tape = 0xffdf98
@@ -26,7 +27,7 @@ export function createModel() {
   const body = new Group()
   body.name = 'body'
   model.add(body)
-  const paints = new Map<number, MeshStandardMaterial>()
+  const paints = new Map<number, MeshStandardMaterial>(), parts = new Set<Mesh<BufferGeometry, MeshStandardMaterial>>()
   function part(geometry: BufferGeometry, color: number, position = new Vector3(), parent = body) {
     if (!paints.has(color)) {
       const metal = color === chrome
@@ -35,7 +36,8 @@ export function createModel() {
         color, flatShading: true, metalness: metal ? .45 : paint ? .2 : 0, roughness: metal ? .28 : paint ? .34 : .75,
       }))
     }
-    const mesh = new Mesh(geometry, paints.get(color))
+    const mesh = new Mesh<BufferGeometry, MeshStandardMaterial>(geometry, paints.get(color))
+    parts.add(mesh)
     mesh.position.copy(position)
     mesh.receiveShadow = mesh.castShadow = true
     parent.add(mesh)
@@ -139,8 +141,11 @@ export function createModel() {
     box(cream, point(rack + .15, load + .182), .14, .08, .006, .002),
   ]
   const { show, take } = createLoads(parcel, body)
+  // The light shines and the parcel comes and goes: they stay on their own.
+  for (const loose of [lamp, ...parcel]) parts.delete(loose)
 
   const pedals = new Group()
+  pedals.name = 'pedals'
   const crank = point(.33, .05), seatTop = point(.83, .17), headTop = point(.9, -.4), headBase = point(.7, -.43)
   rod(teal, crank, seatTop, .024)
   rod(teal, point(.8, .165), headTop.clone().setY(.86), .02)
@@ -184,7 +189,7 @@ export function createModel() {
   rod(chrome, crank.clone().setX(-.08), crank.clone().setX(.08), .02)
 
   const rider = createRider()
-  model.add(rider.group)
+  model.add(rider.group, weld([...parts, ...rider.parts], rider.moving))
   // Where the hand holds a rope: whoever draws the rope looks it up by name.
   const grip = new Object3D()
   grip.name = 'grip'

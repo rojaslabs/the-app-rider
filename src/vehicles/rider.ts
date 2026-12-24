@@ -1,5 +1,5 @@
 import {
-  CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, SphereGeometry, Vector3,
+  type BufferGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, SphereGeometry, Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -14,9 +14,12 @@ const thighLength = .45, shinLength = .45, upperArm = .29, foreArm = .28
 export function createRider() {
   const group = new Group()
   const paints = new Map<number, MeshStandardMaterial>()
+  // Every piece, and those that move by themselves instead of with their group.
+  const parts: Mesh<BufferGeometry, MeshStandardMaterial>[] = [], moving = new Set<Mesh>()
   function mesh(geometry: CylinderGeometry | SphereGeometry | RoundedBoxGeometry, color: number, parent: Group) {
     if (!paints.has(color)) paints.set(color, new MeshStandardMaterial({ color, flatShading: true, roughness: .88 }))
-    const part = new Mesh(geometry, paints.get(color))
+    const part = new Mesh<BufferGeometry, MeshStandardMaterial>(geometry, paints.get(color))
+    parts.push(part)
     part.castShadow = part.receiveShadow = true
     parent.add(part)
     return part
@@ -37,6 +40,7 @@ export function createRider() {
   function bone(color: number, start: number, end: number) {
     const tube = mesh(new CylinderGeometry(end, start, 1, 7, 1, true), color, group)
     const joint = ball(color, start)
+    moving.add(tube).add(joint)
     return (a: Vector3, b: Vector3) => {
       joint.position.copy(a)
       tube.position.lerpVectors(a, b, .5)
@@ -100,6 +104,7 @@ export function createRider() {
     const arm = bone(jacket, .066, .048), fore = bone(jacket, .05, .037)
     const wrist = bone(cuff, .04, .038)
     const hand = new Group(), foot = new Group()
+    foot.name = 'foot'
     group.add(hand, foot)
     ball(skin, .033, .042, .05, 0, 0, 0, hand)
     ball(skin, .014, .016, .032, -side * .027, 0, -.022, hand)
@@ -148,6 +153,6 @@ export function createRider() {
       hand.position.copy(grip)
     }
   }
-  return { group, pose }
+  return { group, pose, parts, moving }
 }
 export type Rider = ReturnType<typeof createRider>

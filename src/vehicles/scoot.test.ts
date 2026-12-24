@@ -60,7 +60,7 @@ it('keeps one foot off the pedals while reversing', () => {
     if (i < 80) continue
     driver.model.updateMatrixWorld(true)
     driver.model.traverse(node => {
-      if (node.children.length === 3 && node.parent?.parent === driver.model)
+      if (node.name === 'foot')
         lowest = Math.min(lowest, node.getWorldPosition(new Vector3()).y)
     })
   }
