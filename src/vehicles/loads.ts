@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, Group, Mesh, MeshStandardMaterial, type Object3D } from 'three'
+import { Box3, BoxGeometry, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three'
 import type { CargoKind } from '../core/contracts'
 import { hen as henShape } from '../core/shapes/hen'
 import { sketch, type Sketch } from '../core/shapes/sketch'
@@ -47,14 +47,28 @@ export function createLoads(parcel: Object3D[], parent: Group) {
     }), tier)
   }
 
-  // Heavy: a cast-iron safe.
+  // Heavy: two sacks of flour straight from the mill, one across the other.
   mesh(shape(draw => {
-    draw.box(0, .19, 0, .36, .38, .36, 0, '#3f4a50')
-    draw.box(0, .19, .185, .3, .32, .02, 0, '#56646b')
-    for (const x of [-.13, .13]) for (const z of [-.13, .13]) draw.box(x, -.01, z, .06, .05, .06, 0, '#2b3338')
-    draw.box(.05, .2, .2, .09, .09, .02, .4, '#d9b253')
-    draw.rod([-.09, .13, .21], [-.09, .27, .21], .02, '#d9b253')
-    draw.box(0, .385, 0, .38, .02, .38, 0, '#2b3338')
+    const sack = (y: number, yaw: number, cloth: string) => {
+      const c = Math.cos(yaw), s = Math.sin(yaw), points: number[] = [], faces: number[] = [], sides = 10
+      // Full in the middle, gathered and tied at one end.
+      const rings = [[-.27, .06], [-.25, .115], [-.12, .15], [.06, .152], [.19, .115], [.235, .045], [.26, .07], [.285, .05]] as const
+      for (const [along, r] of rings) for (let i = 0; i < sides; i++) {
+        const a = (i + .5) / sides * Math.PI * 2, u = Math.cos(a) * r * 1.18, v = Math.max(-.105, Math.sin(a) * r * .92)
+        points.push(along * c + u * s, y + .105 + v, -along * s + u * c)
+      }
+      for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < sides; i++) {
+        const j = (i + 1) % sides, p = k * sides + i, q = k * sides + j
+        faces.push(p, p + sides, q, q, p + sides, q + sides)
+      }
+      for (let i = 2; i < sides; i++) faces.push(0, i - 1, i, (rings.length - 1) * sides, (rings.length - 1) * sides + i, (rings.length - 1) * sides + i - 1)
+      draw.add(points, faces, cloth)
+      draw.box(.212 * c, y + .105, -.212 * s, .025, .11, .13, yaw, '#b8763a')
+      // The mill, stencilled on top.
+      for (const turned of [.785, -.785]) draw.box(-.03 * c, y + .243, .03 * s, .15, .006, .026, yaw + turned, '#4a7a94')
+    }
+    sack(0, .1, '#efe4cb')
+    sack(.215, 1.45, '#f7eeda')
   }), group('heavy'))
 
   // Light: a basket of balloons that points out where the wind blows.
@@ -109,11 +123,12 @@ export function createLoads(parcel: Object3D[], parent: Group) {
     mesh(shape(draw => { draw.box(0, h / 2, 0, w, h - .008, w * .94, i * .13 - .2, color); draw.box(0, h / 2, 0, w * 1.01, h - .004, .05, i * .13 - .2, '#ffdf98'); draw.box(0, h - .003, 0, .05, .004, w * .95, i * .13 - .2, '#ffdf98') }), box)
   }
 
-  let shown: CargoKind | undefined
-  return function show({ kind, pose }: Cargo) {
-    if (kind !== shown) {
+  let shown: CargoKind | undefined, bare: boolean | undefined
+  function show({ kind, pose, empty }: Cargo) {
+    if (kind !== shown || empty !== bare) {
       shown = kind
-      for (const part of parcel) part.visible = kind === 'normal'
+      bare = empty
+      for (const part of parcel) part.visible = kind === 'normal' && !empty
       for (const [name, made] of groups) made.visible = name === kind
     }
     const { lean, slosh, gust, damaged, calm, pull, rest, time } = pose
@@ -138,4 +153,21 @@ export function createLoads(parcel: Object3D[], parent: Group) {
       hen.rotation.set(0, pull * 1.2 + awake * (.5 * Math.sin(time * .9) + eager * .4 * Math.sin(time * 14)), -pull * .5)
     }
   }
+
+  // The same load on its own, standing on its base wherever the rack has it now.
+  function take() {
+    const copy = new Group(), base = new Vector3(), box = new Box3(), group = shown && groups.get(shown)
+    parent.updateWorldMatrix(true, true)
+    for (const part of group ? [group] : parcel) {
+      const twin = part.clone()
+      part.matrixWorld.decompose(twin.position, twin.quaternion, twin.scale)
+      twin.visible = true
+      copy.add(twin)
+    }
+    box.setFromObject(copy).getCenter(base).setY(box.min.y)
+    for (const twin of copy.children) twin.position.sub(base)
+    copy.position.copy(base)
+    return copy
+  }
+  return { show, take }
 }

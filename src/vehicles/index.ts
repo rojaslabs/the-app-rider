@@ -18,7 +18,7 @@ const grain = (at: number) => Math.sin(at * 5.3) * .6 + Math.sin(at * 9.7) * .4
 export function createDriver(pose: Pose, bus: Bus): Driver {
   const motion = createMotion()
   let feedback: DriveFeedback = { effort: 0, braking: false }
-  const { model, animate, show } = createModel()
+  const { model, animate, show, take } = createModel()
   const cargo = createCargo(), guides = createGuides(), tow = createTow()
   let pulling: Pull = { yaw: 0, push: 0 }, caught = false
   model.add(guides.mesh)
@@ -276,6 +276,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
       pulling = { yaw: 0, push: 0 }
       show(cargo)
     },
+    unload: take,
     tow: tow.offer,
   }
 }

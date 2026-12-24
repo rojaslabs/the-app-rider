@@ -38,15 +38,16 @@ const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(h
 
 // The load as a body of its own: what happens to it on the way, and how it answers back.
 export function createCargo(random = Math.random) {
-  let kind: CargoKind = 'normal', time = 0
+  let kind: CargoKind = 'normal', empty = false, time = 0
   let tilt = 0, side = 1, damaged = false
   let slosh = 0, sloshing = 0, wild = false
   let rest = 7, pull = 0, way = 1, calm = 0
   let gust = 0, sway = 0, swaying = 0, clear = true
   let cue: CargoFeedback['cue']
 
-  function carry(next: CargoKind) {
-    kind = next
+  function carry(next?: CargoKind) {
+    kind = next ?? 'normal'
+    empty = !next
     tilt = slosh = sloshing = pull = calm = gust = sway = swaying = 0
     damaged = wild = false
     clear = true
@@ -121,6 +122,7 @@ export function createCargo(random = Math.random) {
   return {
     carry, step,
     get kind() { return kind },
+    get empty() { return empty },
     get load() { return loads[kind] },
     fits(value: boolean) { clear = value },
     // For the screen and the ears.

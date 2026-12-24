@@ -117,7 +117,7 @@ export function createModel() {
     box(tape, point(rack + .14, load), .345, .03, .07, .004),
     box(cream, point(rack + .15, load + .182), .14, .08, .006, .002),
   ]
-  const show = createLoads(parcel, body)
+  const { show, take } = createLoads(parcel, body)
 
   const pedals = new Group()
   const crank = point(.33, .05), seatTop = point(.83, .17), headTop = point(.9, -.4), headBase = point(.7, -.43)
@@ -275,5 +275,5 @@ export function createModel() {
     return stance
   }
   animate(0, 0, 0, .6, { effort: 0, braking: false }, 0)
-  return { model, rider, animate, show }
+  return { model, rider, animate, show, take }
 }

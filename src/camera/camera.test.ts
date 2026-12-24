@@ -1,4 +1,5 @@
-﻿import { expect, it } from 'vitest'
+import { Vector3 } from 'three'
+import { expect, it } from 'vitest'
 import { createCamera } from './index'
 
 it('snaps initially and follows through the yaw wrap without orbiting the long way', () => {
@@ -48,4 +49,31 @@ it('glides over a kerb', () => {
   const largest = (values: number[]) => Math.max(...values.slice(1).map((v, i) => Math.abs(v - values[i]!)))
   expect(largest(heights.slice(60))).toBeLessThan(.015)
   expect(largest(pitches.slice(60))).toBeLessThan(.006)
+})
+
+it('eases over to another view and back behind the rider, without a jump', () => {
+  const rig = createCamera(), plain = createCamera(), pose = { x: 0, z: 0, yaw: 0, speed: 0 }, dt = 1 / 60
+  const shot = { from: new Vector3(3, 2, -1), at: new Vector3(0, 1.2, 0) }, second = { from: new Vector3(6, 4, 8), at: new Vector3(-4, 5, 0) }
+  rig.follow(0, pose)
+  plain.follow(0, pose)
+  let step = 0
+  const ride = (seconds: number, view?: typeof shot) => {
+    rig.stage(view)
+    for (let t = 0; t < seconds; t += dt) {
+      const before = rig.camera.position.clone()
+      rig.follow(dt, pose)
+      plain.follow(dt, pose)
+      step = Math.max(step, rig.camera.position.distanceTo(before))
+    }
+  }
+  ride(1, shot)
+  expect(rig.camera.position.distanceTo(shot.from)).toBeLessThan(.01)
+  const ahead = rig.camera.getWorldDirection(new Vector3())
+  expect(ahead.angleTo(shot.at.clone().sub(shot.from))).toBeLessThan(.01)
+  ride(2.5, second)
+  expect(rig.camera.position.distanceTo(second.from)).toBeLessThan(.1)
+  ride(.8)
+  expect(rig.camera.position.distanceTo(plain.camera.position)).toBeLessThan(1e-6)
+  expect(rig.camera.quaternion.angleTo(plain.camera.quaternion)).toBeLessThan(1e-6)
+  expect(step).toBeLessThan(.3)
 })

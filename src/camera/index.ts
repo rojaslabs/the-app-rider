@@ -1,4 +1,4 @@
-import { PerspectiveCamera } from 'three'
+import { Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import type { CameraRig } from '../core/contracts'
 
 export function createCamera(): CameraRig {
@@ -11,8 +11,15 @@ export function createCamera(): CameraRig {
   let yaw = 0
   let bend = 0
   let rise = 0
+  // Somewhere else to look from: how much of it there is, 0..1, and where it stands now.
+  let shot: { from: Vector3, at: Vector3 } | undefined, away = 0, pace = 0
+  const spot = new Vector3(), focus = new Vector3(), turn = new Quaternion(), look = new Matrix4()
   return {
     camera,
+    stage(next) {
+      if (next !== shot) pace = 0
+      shot = next
+    },
     follow(dt, pose, terrain) {
       const first = heading === undefined
       heading ??= pose.yaw
@@ -61,6 +68,20 @@ export function createCamera(): CameraRig {
       const pitch = Math.max(.205 - .085 * slope, Math.atan2(y - elevation, distance - .85) - .32)
       camera.lookAt(behind.x + east, y - Math.tan(pitch), behind.z - north)
       camera.rotateZ(-bend)
+
+      away = Math.max(0, Math.min(1, away + (shot ? dt / .9 : -dt / .7)))
+      if (!away) return
+      if (shot) {
+        // The first one is reached from the saddle; from one to the next it glides.
+        pace = Math.min(3.6, pace + 7 * dt)
+        const glide = away <= dt / .9 ? 1 : 1 - Math.exp(-pace * dt)
+        spot.lerp(shot.from, glide)
+        focus.lerp(shot.at, glide)
+      }
+      const blend = away * away * (3 - 2 * away)
+      turn.setFromRotationMatrix(look.lookAt(spot, focus, camera.up))
+      camera.position.lerp(spot, blend)
+      camera.quaternion.slerp(turn, blend)
     },
   }
 }

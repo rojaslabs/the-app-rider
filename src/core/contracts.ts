@@ -32,14 +32,18 @@ export interface Driver {
   model: Object3D
   readonly focus: Object3D['position'] // where the rider is
   step(dt: number, input: Controls, world: Terrain): Pose
-  // Straps another load to the rack, as good as new.
-  carry(kind: CargoKind): void
+  // Straps another load to the rack, as good as new. With nothing the rack is left empty.
+  carry(kind?: CargoKind): void
+  // A copy of what is on the rack, where it is now, for whoever takes it.
+  unload(): Object3D
   // Tail of the closest vehicle with a rope, once per frame before `step`; nothing when there is none.
   tow(anchor?: { x: number, z: number, yaw: number, speed: number }): void
 }
 export interface CameraRig {
   camera: PerspectiveCamera
   follow(dt: number, pose: Pose, terrain?: Terrain): void
+  // Moves over to look at something from somewhere else, and with nothing back behind the rider.
+  stage(shot?: { from: Object3D['position'], at: Object3D['position'] }): void
 }
 export interface Terrain {
   height(p: Point): number
