@@ -1,5 +1,6 @@
 import { CanvasTexture, InstancedMesh, Matrix4, MeshLambertMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
-import { boards, signTexts, wayNames } from '../data/signs'
+import { boards, islandSigns, signTexts, wayNames } from '../data/signs'
+import { island } from '../data/island'
 import { groundHeight, height } from './relief'
 import { gates, signs, station, ways } from './outland'
 import { nameplates } from './stops'
@@ -7,6 +8,15 @@ import { nameplates } from './stops'
 // All lettering beyond town in one atlas: two arrows per road sign, one line per board.
 export function roadSigns() {
   const plates: { lines: readonly string[], x: number, y: number, z: number, yaw: number, w: number, h: number, paint: string }[] = [
+    { lines: [islandSigns.welcome], x: 22, y: island.level + 5.8, z: -150.76, yaw: 0, w: 11.6, h: 1.7, paint: '#165655' },
+    { lines: [islandSigns.back], x: 22, y: island.level + 5.8, z: -151.24, yaw: Math.PI, w: 11.6, h: 1.7, paint: '#165655' },
+    { lines: [islandSigns.clock], x: 22, y: island.level + 7.12, z: -335.84, yaw: 0, w: 7, h: .9, paint: '#165655' },
+    { lines: [islandSigns.market], x: 100, y: island.level + 4.34, z: -194.87, yaw: 0, w: 8.4, h: 1.18, paint: '#a34231' },
+    { lines: [islandSigns.square], x: -4, y: island.level + 3.4, z: -183.9, yaw: 0, w: 6.8, h: .96, paint: '#165655' },
+    ...[-1, 1].map(side => ({
+      lines: [side < 0 ? islandSigns.west : islandSigns.east], x: 22 + side * 8.87, y: height({ x: 22, z: -66 }) + 3.8, z: -60.8,
+      yaw: side * Math.PI / 2, w: 4.6, h: 1, paint: '#165655',
+    })),
     ...signs.map(({ text, x, z, yaw }) => ({
       lines: signTexts[text], x: x + Math.sin(yaw) * .07, y: groundHeight({ x, z }) + 2.35, z: z + Math.cos(yaw) * .07, yaw, w: 2.5, h: .94, paint: '#1c5a4a',
     })),

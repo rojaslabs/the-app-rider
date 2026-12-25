@@ -6,7 +6,7 @@ import { neighbours as looks } from './looks'
 import { createNeighbours, spots } from './neighbours'
 import { movers, terrain } from './terrain'
 
-// Everybody wears the same figure here: modelling sixteen of them would take a while.
+// Everybody wears the same figure here to keep the test independent of modelling time.
 const figure = model(looks[2]!), tailor = { order: () => ({ then(done: (o: Figure) => void) { done({ geometry: figure.geometry.clone() }) } }) as unknown as Promise<Figure> }
 const far = { x: 0, z: 2000, yaw: 0, speed: 0 }
 const settle = (town: ReturnType<typeof createNeighbours>, rider: typeof far, hour = 12) => { for (let i = 0; i < 3; i++) town.update(.05, i * .05, rider, hour) }

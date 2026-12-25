@@ -18,6 +18,10 @@ Origen en el centro del pueblo. Una unidad equivale a un metro. +X este, +Z sur,
 
 `ahead` de Terrain es opcional: dice a qué distancia hay un borde largo (muro, pretil, cerco, orilla o límite del mapa) siguiendo la curva actual y cuánto girar para correr junto a él. Las personas son cuerpos de `movers` con `alive`; `ahead` las avisa con esa misma marca, y ante ellas la bici frena siempre, aunque sea un roce o vaya al paso. Con eso `brace` de `src/vehicles/index.ts` derrapa antes de tocar, y `touch` resuelve el roce: se pierde la velocidad que iba contra el borde y el resto sigue a lo largo. Árboles, postes y autos no cuentan como bordes.
 
+### Isla Brisa
+
+`src/data/island.ts` define el contorno que usan el relieve, la playa, los límites de circulación y el mapa. La vía `causeway` de `src/world/roads.ts` baja desde el puente hasta la costanera. Las calles de la isla se unen a esta y a las tres avenidas en `src/world/junctions.ts`. El plano de `src/world/islandPlan.ts` proporciona tanto las posiciones de los modelos de `src/world/islandCity.ts` como los obstáculos de `src/world/layout.ts`.
+
 ### El valle de 1 km²
 
 `src/world/plot.ts` marca el cuadrado hecho a mano alrededor de la villa. Todo lo demás se divide en zonas de 64 m (`src/world/zones.ts`): cada una decide sola y siempre igual qué árboles y cuerpos tiene, la primera vez que alguien pregunta. `src/world/country.ts` da la altura con una tabla de una cota cada 100 m, más lomas, terrazas y la laguna. `beyond` mezcla el terreno antiguo con el nuevo.
@@ -198,7 +202,7 @@ Repartidor y vecinos comparten una cabeza cortada en planos grandes, `src/core/p
 
 ### Vecinos
 
-`src/world/neighbours.ts` ubica a los 16 vecinos de `looks.ts`: `spots` dice dónde está cada uno, hacia dónde mira, por dónde pasea, a qué paso y en qué horario. Saludan al pasar cerca o al oír el timbre, miran a quien se detiene junto a ellos, y nadie se aparta: quien pasea se detiene si viene una bicicleta y es el repartidor quien frena. Modelar a alguien toma de 50 a 100 ms, así que `src/world/tailor.ts` lo encarga a un worker cuando el repartidor está a 150 m; se dibujan a menos de 78 m, se olvidan a más de 300 m y nadie aparece ni desaparece a menos de 45 m. Sin tarjeta gráfica no hay vecinos. Para sumar a alguien basta un `Look` y su línea en `spots`.
+`src/world/neighbours.ts` ubica a los 24 vecinos de `looks.ts`: `spots` dice dónde está cada uno, hacia dónde mira, por dónde pasea, a qué paso y en qué horario. Saludan al pasar cerca o al oír el timbre, miran a quien se detiene junto a ellos, y nadie se aparta: quien pasea se detiene si viene una bicicleta y es el repartidor quien frena. Modelar a alguien toma de 50 a 100 ms, así que `src/world/tailor.ts` lo encarga a un worker cuando el repartidor está a 150 m; se dibujan a menos de 78 m, se olvidan a más de 300 m y nadie aparece ni desaparece a menos de 45 m. Sin tarjeta gráfica no hay vecinos. Para sumar a alguien basta un `Look` y su línea en `spots`.
 
 ## Pruebas aisladas
 

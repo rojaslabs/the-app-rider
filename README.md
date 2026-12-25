@@ -34,9 +34,15 @@ En el circuito del valle anda una camioneta vieja con una cuerda amarilla atrás
 
 El día dura unos 14 minutos, con amanecer, atardecer y noche. El clima cambia solo entre sol, nubes y lluvia. La lluvia moja las calles y levanta agua tras las ruedas, pero no cambia el agarre. En el **menú** (Esc) puedes fijar la hora y el clima o devolverlos a automático.
 
+## Isla Brisa
+
+Desde la villa, sal hacia el camping y sigue las señales del Puente del Lago. A mitad del puente gira a la izquierda, hacia Isla Brisa. Si llegas desde el faro, gira a la derecha. También puedes seguir de frente por la circunvalación.
+
+Tras pasar el arco, la avenida central lleva hasta la Torre del Reloj. En el primer cruce, la Plaza de los Tilos queda a la izquierda y el Mercado de los Colores a la derecha. La costanera da la vuelta a las ocho manzanas y vuelve a la entrada. Pulsa **M** para ver el recorrido.
+
 ## El valle completo
 
-El mapa mide 1 km². Al sur y a ambos lados de la villa se abren la costa del faro, un llano con trigales, lavanda, girasoles y viñas, una sierra con pinares y una laguna. Un circuito de 2,7 km sale de la circunvalación junto al faro, cruza el llano, sube a 62 m en el Alto del Cóndor y vuelve por la orilla oeste. Otras dos calles lo atajan por el valle y por el llano, y varios senderos de grava pasan entre viñas, por la sierra, por el pinar y alrededor de la laguna. En total hay 41 lugares por descubrir. El mapa ampliado lista los que ya conoces y dice a cuántos metros y hacia dónde queda el más cercano que falta.
+La parte continental del valle ocupa 1 km². Al sur y a ambos lados de la villa se abren la costa del faro, un llano con trigales, lavanda, girasoles y viñas, una sierra con pinares y una laguna. Un circuito de 2,7 km sale de la circunvalación junto al faro, cruza el llano, sube a 62 m en el Alto del Cóndor y vuelve por la orilla oeste. Otras dos calles lo atajan por el valle y por el llano, y varios senderos de grava pasan entre viñas, por la sierra, por el pinar y alrededor de la laguna. En total hay 45 lugares por descubrir. El mapa ampliado lista los que ya conoces y dice a cuántos metros y hacia dónde queda el más cercano que falta.
 
 - **Costa**: Puerto Viejo, con casas de colores, mercado, plaza, grúa y un muelle de 60 m por el que se puede pedalear sobre el lago; Playa Larga; un naufragio y la caleta de las canoas.
 - **Llano**: la feria con rueda de la fortuna y carrusel, el autocine (hay función de noche), el aeródromo con su avioneta, el campo de globos, el invernadero, la bodega y el colmenar.

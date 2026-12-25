@@ -26,4 +26,13 @@ export const neighbours: readonly Look[] = [
   { height: 1.7, build: 1.4, shape: 'broad', skin: '#f2caaa', face: { wide: 1.1, jaw: 1.1, nose: 1.25, blush: 1.9, smile: 1.6 }, hair: ['short', '#6d4b35'], top: ['shirt', '#f7f0e2'], bottom: ['trousers', '#5a6a72'], shoes: '#2f2a2a', apron: '#3f6f8a', beard: ['moustache', '#6d4b35'], hat: ['baker', '#fffaf0'], manner: 'hips' },
   { height: 1.76, build: .95, shape: 'curvy', skin: '#d29669', face: { jaw: .94, nose: 1.05, smile: 1, lips: '#b04a48', wide: .96 }, hair: ['long', '#4a2f22'], top: ['tee', '#ab77cc', '#f0e2b8'], pattern: 'flowers', bottom: ['dress', '#4a8f7a'], length: .36, pleats: .06, shoes: '#c9493b', manner: 'thinking' },
   { height: 1.64, skin: '#e5ae87', face: { age: 1.1, nose: 1.3, smile: .9, brows: 1.3, wide: .97 }, hair: ['ring', '#cfc9c0'], top: ['vest', '#6d4b3d', '#d8e0e2'], bottom: ['trousers', '#5a5550'], shoes: '#3a2a22', glasses: '#c9a24a', beard: ['full', '#dcd6cc'], hat: ['beret', '#46525c'], stoop: .55, manner: 'behind' },
+  // Isla Brisa, from the vendors to the runner on the shore.
+  { height: 1.68, skin: '#db996b', hair: ['bun', '#342526'], top: ['shirt', '#f8e3b9'], bottom: ['trousers', '#31546a'], apron: '#c33f30', hat: ['kerchief', '#ed9b35'], manner: 'hips' },
+  { height: 1.82, skin: '#ad704c', hair: ['curly', '#282224'], top: ['tee', '#569583'], bottom: ['trousers', '#4f5869'], beard: ['full', '#362922'], apron: '#efb13c' },
+  { height: 1.59, skin: '#f4ba8a', hair: ['bob', '#564034'], top: ['sweater', '#9c4256'], bottom: ['skirt', '#416d67'], bag: '#855834', glasses: '#4f3730' },
+  { height: 1.74, skin: '#8b563c', hair: ['long', '#231d25'], top: ['tee', '#edbe59'], bottom: ['trousers', '#467798'], jeans: true, shoes: '#f6ecdd' },
+  { child: true, height: 1.17, skin: '#bd835a', hair: ['crop', '#312322'], top: ['tee', '#e16346'], bottom: ['shorts', '#293f5e'], hat: ['cap', '#f7d06b'] },
+  { height: 1.8, skin: '#efbe9e', face: { age: .9 }, hair: ['short', '#deded1'], top: ['shirt', '#4781a0'], bottom: ['trousers', '#dabc89'], hat: ['straw', '#f3c266'] },
+  { height: 1.7, skin: '#cf885f', hair: ['braid', '#503133'], top: ['sweater', '#438577'], bottom: ['trousers', '#424464'], scarf: '#e2ae3f' },
+  { height: 1.77, skin: '#f1b887', hair: ['quiff', '#643b2a'], top: ['vest', '#d95843', '#ecdab0'], bottom: ['shorts', '#2e525c'], shoes: '#f7ebdb' },
 ]

@@ -1,4 +1,5 @@
 import { bridge } from './bridge'
+import { islandCity } from './islandCity'
 import { gabled, pane } from './carpentry'
 import { balustrade, rockFaces } from './cliffs'
 import { fields } from './fields'
@@ -273,6 +274,10 @@ export function outskirts(kit = createKit()) {
   bridge(span.brush, (x, y, z) => lanterns.push({ x, y, z }))
   span.finish()
   root.add(crossing)
+  const city = new Group(), district = painter(city, kit)
+  islandCity(district.brush, spread, (x, y, z) => lanterns.push({ x, y, z }))
+  district.finish()
+  root.add(city)
 
   for (const { x, z, h, kind } of woods) {
     const tree = area(x, z)(x, z, x + z)
@@ -284,6 +289,7 @@ export function outskirts(kit = createKit()) {
   // Grasses, flowers and stones along every road, and marker posts on the ring.
   const blooms = ['#efb8e8', '#faf1c4', '#ecbc47', '#ab77cc', '#e9604a']
   for (const route of routes) {
+    if (route.points[0]!.z < -60) continue
     const street = route.surface === 'street'
     for (let i = 1; i < route.points.length; i++) {
       const a = route.points[i - 1]!, b = route.points[i]!, l = Math.hypot(b.x - a.x, b.z - a.z)

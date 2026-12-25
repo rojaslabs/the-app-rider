@@ -29,6 +29,14 @@ export const spots: readonly Spot[] = [
   { look: 11, at: [[257, 406]], face: -2, hours: day },
   { look: 12, at: [[380, 470]], face: .6, hours: day },
   { look: 15, at: [[44, 455]], face: 1.9, hours: day },
+  { look: 16, at: [[93.7, -201]], face: east, hours: day },
+  { look: 17, at: [[106.3, -213]], face: -east, hours: day },
+  { look: 18, at: [[102.4, -229], [102.4, -196]], pace: .85, hours: day },
+  { look: 19, at: [[2.5, -208]], face: -east },
+  { look: 20, at: [[-8, -206], [-1, -206], [1, -203]], pace: 1.7, hours: day },
+  { look: 21, at: [[4, -333], [39, -333]], pace: .8 },
+  { look: 22, at: [[31, -234], [31, -189]], pace: 1.2 },
+  { look: 23, at: [[-92, -299], [-92, -208]], pace: 2.5, hours: day },
 ]
 const ordered = 150, drawn = 78, forgotten = 300 // metres to the rider
 const girth = .22

@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, CustomBlending, DstColorFactor, Mesh, ShaderMaterial, SrcColorFactor } from 'three'
 import type { Point, Surface, Terrain } from '../core/contracts'
 import { floorAt, lagoonAt } from './country'
+import { paved } from './islandPlan'
 import { fieldsNear } from './fields'
 import { natural } from './landform'
 import { roadAt, townRoad } from './roads'
@@ -13,6 +14,7 @@ export function groundAt(p: Point, surface: Surface): Ground {
   if (townRoad(p) < 6.92) return 'paving'
   const floor = floorAt(p.x, p.z)
   if (floor && floor.amount > .5) return floor.kind
+  if (p.z < -100 && natural(p.x, p.z) >= 1.8) return paved(p.x, p.z) ? 'paving' : 'grass'
   if (p.z < -25) return 'sand'
   if (Math.abs(lagoonAt(p.x, p.z) - .98) < .15) return 'gravel'
   if (fieldsNear(p.x, p.z).some(f => Math.abs(p.x - f.x) < f.w && Math.abs(p.z - f.z) < f.d)) return 'soil'

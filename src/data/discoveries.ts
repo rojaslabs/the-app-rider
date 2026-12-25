@@ -1,6 +1,10 @@
 // Places worth the ride: name, note shown on arrival, and where they are.
 export const discoveries = [
-  { id: 'bridge', name: 'Puente del Lago', note: 'Une las dos orillas y cierra la vuelta a la villa.', x: 21, z: -66, radius: 9 },
+  { id: 'bridge', name: 'Puente del Lago', note: 'A mitad del puente, toma el desvío al norte para llegar a Isla Brisa.', x: 21, z: -66, radius: 9 },
+  { id: 'island', name: 'Isla Brisa', note: 'Sigue la avenida hasta el reloj o da la vuelta por la costanera.', x: 22, z: -158, radius: 10 },
+  { id: 'fountain', name: 'Plaza de los Tilos', note: 'Entre los árboles, tres cascadas de agua fresca.', x: -4, z: -213, radius: 10 },
+  { id: 'bazaar', name: 'Mercado de los Colores', note: 'Una calle de toldos a rayas y cajones de fruta.', x: 100, z: -213, radius: 12 },
+  { id: 'clock', name: 'Torre del Reloj', note: 'Sus cuatro caras miran hacia las orillas de la isla.', x: 22, z: -329, radius: 9 },
   { id: 'lighthouse', name: 'Faro del Junco', note: 'De noche su luz barre todo el lago.', x: 114.5, z: -14, radius: 7 },
   { id: 'lookout', name: 'Mirador', note: 'Toda la villa y el lago a tus pies.', x: -74, z: 85, radius: 6 },
   { id: 'camp', name: 'Camping Los Pinos', note: 'Siempre hay una fogata encendida.', x: -45, z: 3, radius: 9 },
