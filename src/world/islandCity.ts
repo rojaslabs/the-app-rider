@@ -819,10 +819,22 @@ export function islandCity(brush: Brush, nearby: Brush, light: (x: number, y: nu
   }
   for (const [i, { x, z, height: h }] of trees.entries()) {
     const tree = brush(x, z, i)
-    tree('pole', timber, 0, h * .29, 0, h * .035, h * .62, h * .035)
-    const color = ['#64954c', '#749a3f', '#499067', '#c3ba45', '#e3958b'][i % 5]!
-    tree('aspen', color, 0, h * .73, 0, h * .32, h * .41, h * .31)
-    tree('leaf', color, h * .19, h * .59, 0, h * .26, h * .25, h * .26)
+    tree('pole', timber, 0, h * .29, 0, h * .036, h * .62, h * .036)
+    if (h >= 10.5 && i % 3 === 0) {
+      // Tall coastal pine / cypress with layered emerald boughs.
+      const pineTone = i % 2 ? '#2f6b49' : '#3a7a52'
+      tree('cone', pineTone, 0, h * .52, 0, h * .24, h * .34, h * .24)
+      tree('cone', '#38764e', 0, h * .72, 0, h * .19, h * .32, h * .19)
+      tree('cone', '#458758', 0, h * .9, 0, h * .13, h * .26, h * .13)
+    } else {
+      const color = ['#558c44', '#64954c', '#45875c', '#749a3f', '#578c4f', '#e3958b'][i % 6]!
+      tree('aspen', color, 0, h * .73, 0, h * .34, h * .42, h * .33)
+      tree('leaf', color, h * .19, h * .59, 0, h * .27, h * .26, h * .27)
+      if (h >= 9.5) {
+        tree('leaf', '#4d8242', -h * .17, h * .64, h * .12, h * .24, h * .25, h * .24)
+        tree('leaf', color, h * .06, h * .86, -h * .1, h * .22, h * .22, h * .22)
+      }
+    }
   }
   for (const { x, z, yaw } of rocks) {
     const rock = brush(x, z, yaw)

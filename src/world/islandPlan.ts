@@ -1,5 +1,5 @@
 import { coast, island } from '../data/island'
-import { islandSpan, railOffset } from './roads'
+import { clearOfRoads, islandSpan, railOffset } from './roads'
 import type { Body } from './zones'
 
 // The same lots supply the buildings, the solid walls and the clear paths between them.
@@ -24,14 +24,14 @@ for (const { x, z } of blocks) {
     for (const dz of [-23, 23]) lamps.push({ x: x + side * 19, z: z + dz })
     for (const dz of [-13, 13]) plant(x + side * 18, z + dz, 6.5)
     if (square) {
-      for (const dz of [-22, -10, 10, 22]) plant(x + side * 10, z + dz, 8)
+      for (const dz of [-22, -10, 10, 22]) plant(x + side * 10, z + dz, 9.5)
       for (const dz of [-5, 5]) seats.push({ x: x + side * 8, z: z + dz, yaw: -side * Math.PI / 2 })
     } else if (market) {
       for (const dz of [-18, -12, -6, 0, 6, 12, 18]) {
         stalls.push({ x: x + side * 5, z: z + dz, yaw: -side * Math.PI / 2 })
         lot(x + side * 5, z + dz, .8, 1.28)
       }
-      for (const dz of [-21, 0, 21]) plant(x + side * 13, z + dz, 7)
+      for (const dz of [-21, 0, 21]) plant(x + side * 13, z + dz, 8.2)
     } else {
       // Narrow façades facing the avenues, with a cut-through in the middle of each block.
       for (const dz of [-21, -10, 10, 21]) {
@@ -40,7 +40,7 @@ for (const { x, z } of blocks) {
         flats.push({ x: x + side * 10, z: z + dz, yaw: side * Math.PI / 2, floors, style })
         lot(x + side * 10, z + dz, 5, 5)
       }
-      plant(x, z + side * 12, 8)
+      plant(x, z + side * 12, 9.2)
     }
   }
 }
@@ -55,7 +55,7 @@ for (const side of [-1, 1]) {
   lot(-4 + side * 3, -184, 0, 0, .1)
   lot(22 + side * 12, -341, 7, 4)
   lot(22 + side * 6.3, -151, .38, .38)
-  for (const dz of [-14, 0, 14]) plant(22 + side * 11, -156 + dz, 6)
+  for (const dz of [-14, 0, 14]) plant(22 + side * 11, -156 + dz, 8.8)
 }
 
 // Playa Brisa: wide golden beach along the eastern flank, clear of roads and open to ride across.
@@ -162,18 +162,22 @@ export const greenShrubs: readonly { x: number, z: number, color: string, size: 
     { x: -4 + sx * 15.5, z: -213 + sz * 13, color: '#ecbc47', size: .65 },
     { x: -4 + sx * 8.5, z: -213 + sz * 23, color: '#efb8e8', size: .7 },
   ])),
-  // Perimeter green parks (north, west, south lawns).
-  ...Array.from({ length: 32 }, (_, i) => {
+  // Perimeter green parks (north, west, south lawns & coastal groves).
+  ...Array.from({ length: 60 }, (_, i) => {
     const spots = [
       [-86, -334], [-74, -344], [-38, -342], [-22, -340], [54, -342], [98, -342], [114, -336],
       [-99, -304], [-104, -290], [-102, -268], [-103, -234], [-100, -206], [-98, -190],
       [-82, -166], [-42, -164], [-28, -158], [-8, -164], [44, -162], [60, -164], [98, -164], [114, -166],
       [-108, -270], [-108, -232], [-48, -348], [68, -348], [86, -348], [-58, -152], [74, -152],
       [136, -296], [136, -278], [136, -222], [136, -204],
+      [-92, -326], [-80, -348], [-30, -348], [-12, -348], [46, -348], [106, -344], [122, -332],
+      [-112, -310], [-115, -294], [-114, -278], [-114, -222], [-112, -204], [-108, -184],
+      [-92, -168], [-76, -150], [-44, -150], [-20, -150], [4, -152], [40, -152], [64, -150],
+      [94, -150], [110, -156], [126, -168], [132, -184], [132, -314], [-105, -242], [-105, -258], [-24, -166],
     ] as const
     const [x, z] = spots[i]!
     const tones = ['#e9604a', '#ecbc47', '#efb8e8', '#ab77cc', '#f6f1e4', '#d9574a']
-    return { x, z, color: tones[i % tones.length]!, size: .65 + (i % 3) * .22 }
+    return { x, z, color: tones[i % tones.length]!, size: .72 + (i % 4) * .24 }
   }),
 ]
 
@@ -272,7 +276,7 @@ for (const u of beachUmbrellas) lot(u.x, u.z, 0, 0, .14)
 for (const c of beachCanoes) lot(c.x, c.z, 1.4, .4, .25)
 for (const l of beachLamps) lot(l.x, l.z, 0, 0, .15)
 for (const s of beachSeats) lot(s.x, s.z, .23, .8, .15)
-for (const [x, z, h] of [[138, -298, 7.6], [140, -284, 6.8], [139, -264, 7.2], [139, -236, 7.0], [140, -218, 6.6], [138, -200, 7.8]] as const) {
+for (const [x, z, h] of [[138, -298, 10.6], [140, -284, 9.8], [139, -264, 10.4], [139, -236, 10.2], [140, -218, 9.6], [138, -200, 11.2]] as const) {
   plant(x, z, h)
 }
 
@@ -290,9 +294,29 @@ export const paved = (x: number, z: number) => (Math.abs(x - island.x) < 20 && z
   || blocks.some(o => Math.abs(x - o.x) < 20 && Math.abs(z - o.z) < 31
   && !(o.x === -4 && o.z === -213 && Math.abs(x - o.x) > 6 && Math.abs(x - o.x) < 18 && Math.abs(z - o.z) > 8 && Math.abs(z - o.z) < 28))
 
-// Broken lines of trees on the shore leave views through to the water.
-for (let i = 0; i < 90; i++) {
-  const angle = i * Math.PI / 45, { x, z } = coast(angle, 16 + 3 * Math.sin(7 * angle))
-  if (Math.abs(x - island.x) < 24 || i % 7 === 0 || onEastBeach(angle) || (Math.abs(x - island.x) < 115 && Math.abs(z - island.z) < 84)) continue
-  plant(x, z, 5.5 + 3 * Math.cos(i * 3.7) ** 2)
+// Lush outer & inner coastal groves of tall trees framing Isla Brisa while keeping roads, parks and vistas clear.
+const keepClear = (x: number, z: number) =>
+  !clearOfRoads({ x, z }, 4.5)
+  || (Math.abs(x - island.x) < 22 && z > -182)
+  || (Math.abs(x - 22) < 26 && z < -326)
+  || (Math.abs(x - northGazebo.x) < 7 && Math.abs(z - northGazebo.z) < 7)
+  || (Math.abs(x - playground.x) < 10 && Math.abs(z - playground.z) < 7)
+  || (Math.abs(x - southWestPark.x) < 6 && Math.abs(z - southWestPark.z) < 6)
+  || (Math.abs(x - southEastPark.x) < 6 && Math.abs(z - southEastPark.z) < 6)
+  || (Math.abs(x - westPier.x) < 8 && Math.abs(z - westPier.z) < 8)
+  || (Math.abs(z + 334) < 3.5 && ((x > -68 && x < -36) || (x > 66 && x < 88)))
+  || (Math.abs(z + 157) < 3.5 && ((x > -74 && x < -44) || (x > 62 && x < 88)))
+  || (Math.abs(x + 95) < 4.5 && z > -290 && z < -210)
+  || greenTables.some(t => Math.hypot(x - t.x, z - t.z) < 3.8)
+  || trees.some(t => Math.hypot(x - t.x, z - t.z) < 4.2)
+
+for (let i = 0; i < 110; i++) {
+  const angle = i * Math.PI / 55, { x, z } = coast(angle, 14 + 3.5 * Math.sin(7 * angle))
+  if (onEastBeach(angle) || i % 11 === 0 || (Math.abs(x - island.x) < 114 && Math.abs(z - island.z) < 82) || keepClear(x, z)) continue
+  plant(x, z, 10.2 + 5.8 * Math.cos(i * 3.7) ** 2)
+}
+for (let i = 0; i < 96; i++) {
+  const angle = (i + .5) * Math.PI / 48, { x, z } = coast(angle, 24 + 4 * Math.cos(5 * angle))
+  if (onEastBeach(angle) || i % 8 === 0 || (Math.abs(x - island.x) < 114 && Math.abs(z - island.z) < 82) || keepClear(x, z)) continue
+  plant(x, z, 11.4 + 4.8 * Math.sin(i * 2.9) ** 2)
 }
