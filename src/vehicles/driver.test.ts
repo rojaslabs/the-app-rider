@@ -69,7 +69,8 @@ it('rides exactly the same whatever the floor sounds like, and tells what lies u
   for (let i = 0; i < 400; i++) {
     const controls = { throttle: i < 260 ? 1 : 0, steer: i > 120 && i < 150 ? .4 : 0, brake: i > 300 }
     expect(told.step(.02, controls, heard)).toEqual(plain.step(.02, controls, road))
-    const { floor, travelled = 0, corner = 0 } = told.feedback!
+    const { floor, travelled = 0, corner = 0, load } = told.feedback!
+    expect(load).toBe('normal')
     if (floor!.front.floor === 'wood' && floor!.rear.floor === 'gravel') apart = true
     expect(travelled).toBeGreaterThanOrEqual(last)
     expect(corner).toBeGreaterThanOrEqual(0)

@@ -98,6 +98,38 @@ test('ningún piso resulta estridente, seco o mojado, ni con lluvia encima', asy
   expect(heard.rain.bright).toBeLessThan(.6)
 })
 
+test('la bicicleta suena suave: cadena, piñón, viento, freno y carga', async ({ page }) => {
+  const heard = await measure(page, async ({ lab }) => {
+    const { render } = await import(/* @vite-ignore */ lab) as Lab
+    const listen = (sound: AudioBuffer, side = 0, until = 2) => {
+      const s = sound.getChannelData(side), from = 13230, to = until * sound.sampleRate, keep = Math.exp(-2 * Math.PI * 500 / sound.sampleRate)
+      let last = 0, ear = 0
+      for (let i = 1; i < to; i++) { last = keep * (last + s[i]! - s[i - 1]!); if (i > from) ear += last ** 2 }
+      return 10 * Math.log10(ear / (to - from) + 1e-12)
+    }
+    type Trial = Parameters<typeof render>[0]
+    const ride = async (trial: Partial<Trial>, side = 0, until = 2) => listen((await render({ floor: 'trail', speed: 5, wet: 0, ...trial }, { seconds: 2, alone: 'bike' })).sound, side, until)
+    const beat = (now: number) => Math.floor(now * 60 + .5) % 40 === 30
+    return {
+      trail: listen((await render({ floor: 'trail', speed: 5, wet: 0 }, { seconds: 2 })).sound),
+      still: await ride({ speed: 0 }), pedal: await ride({ more: () => ({ effort: .8 }) }), coast: await ride({ more: () => ({ effort: 0 }) }),
+      fast: await ride({ speed: 10, more: () => ({ effort: 0 }) }), left: await ride({ speed: 10, corner: 1, more: () => ({ effort: 0 }) }), right: await ride({ speed: 10, corner: 1, more: () => ({ effort: 0 }) }, 1),
+      brake: await ride({ braking: true }), squeal: await ride({ speed: 8, wet: 1, more: now => ({ braking: now > .35 }) }, 0, .7), dry: await ride({ speed: 8, more: now => ({ braking: now > .35 }) }, 0, .7),
+      bumps: await ride({ speed: 1, more: now => ({ effort: 0, bump: beat(now) ? .8 : 0 }) }), box: await ride({ speed: 1, more: now => ({ effort: 0, load: 'wide', bump: beat(now) ? .8 : 0 }) }),
+    }
+  }, 0)
+  expect(heard.still).toBeLessThan(-80)
+  expect(heard.pedal).toBeGreaterThan(heard.coast + 4)
+  expect(heard.fast).toBeGreaterThan(heard.coast + 6)
+  // Turning right, the wind comes from the left.
+  expect(heard.left).toBeGreaterThan(heard.right + 3)
+  expect(heard.squeal).toBeGreaterThan(heard.dry + 3)
+  expect(heard.box).toBeGreaterThan(heard.bumps + 6)
+  // None of it stands out over the tyres.
+  for (const [name, loud] of Object.entries(heard)) if (name !== 'squeal') expect(loud, name).toBeLessThanOrEqual(heard.trail)
+  expect(heard.squeal).toBeLessThan(heard.trail + 3)
+})
+
 test('el panel de desarrollo se abre con la O y toca el piso elegido', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('canvas[data-pose]')

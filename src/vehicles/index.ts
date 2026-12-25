@@ -269,7 +269,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     const wheel = (off: number) => world.floor!({ x: x + Math.sin(yaw) * off, z: z - Math.cos(yaw) * off })
     if (world.floor) feedback = {
       ...feedback, floor: { front: wheel(halfWheelbase), rear: wheel(-halfWheelbase) }, travelled: ridden,
-      corner: dt ? Math.min(1, Math.abs(speed * turn / dt) / hardest) : 0,
+      corner: dt ? Math.min(1, Math.abs(speed * turn / dt) / hardest) : 0, ...(cargo.empty ? {} : { load: cargo.kind }),
     }
     feedback = { ...feedback, surface, grade: ground.grade, ...(skid ? { skid } : {}), ...(thump > .05 ? { bump: thump } : {}) }
     feedback = { ...feedback, ...(hop.crouch ? { crouch: hop.crouch } : {}), ...(ride.air === undefined ? {} : { air: ride.air }), ...(landed ? { landed } : {}) }

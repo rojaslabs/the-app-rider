@@ -2,6 +2,7 @@ import type { Hit } from './floors'
 import { createPool } from './pool'
 
 type Style = { gain?: number, pitch?: number, delay?: number }
+type Song = { delay?: number, attack?: number, release?: number, shape?: OscillatorType, tremble?: readonly [rate: number, share: number] }
 
 // Short sounds, never more at once than the pool allows.
 export function createVoices(context: BaseAudioContext, noise: AudioBuffer, out: AudioNode, pool = createPool()) {
@@ -50,6 +51,28 @@ export function createVoices(context: BaseAudioContext, noise: AudioBuffer, out:
       level.exponentialRampToValueAtTime(.001, start + length)
     })
   }
+  // A note that swells and dies away through the pitches of its path, [seconds, Hz]. `tremble` makes it
+  // waver: times per second and share of the pitch.
+  function sing(path: readonly (readonly [at: number, hz: number])[], gain: number, length: number, { delay = 0, attack = .02, release = .06, shape = 'sine', tremble }: Song = {}) {
+    const tone = context.createOscillator(), start = context.currentTime + delay, waver = tremble && context.createOscillator()
+    tone.type = shape
+    tone.frequency.setValueAtTime(path[0]![1], start)
+    for (const [at, hz] of path.slice(1)) tone.frequency.linearRampToValueAtTime(hz, start + at)
+    if (waver) {
+      const depth = context.createGain()
+      waver.frequency.value = tremble[0]
+      depth.gain.value = tremble[1] * path[0]![1]
+      waver.connect(depth).connect(tone.frequency)
+      waver.start(start)
+      waver.stop(start + length)
+    }
+    play(tone, tone, gain, length, delay, (level, start) => {
+      level.setValueAtTime(0, start)
+      level.linearRampToValueAtTime(gain, start + Math.min(attack, length * .5))
+      level.setValueAtTime(gain, start + Math.max(attack, length - release))
+      level.linearRampToValueAtTime(0, start + length)
+    })
+  }
   // A knock described as data, never twice exactly alike.
   function strike({ tones = [], noise: puff, echo }: Hit, { gain = 1, pitch = 1, delay = 0 }: Style = {}) {
     for (const [after, share] of echo ? [[0, 1], echo] as const : [[0, 1]] as const) {
@@ -58,6 +81,6 @@ export function createVoices(context: BaseAudioContext, noise: AudioBuffer, out:
       if (puff) hiss(puff[0] * tune, puff[2] * level, puff[3], delay + after, puff[1])
     }
   }
-  return { blip, hiss, strike, pool }
+  return { blip, hiss, sing, strike, pool }
 }
 export type Voices = ReturnType<typeof createVoices>

@@ -1,8 +1,6 @@
 import { expect, it } from 'vitest'
 import { floorSounds, rolling, type FloorKey } from './floors'
-import { driveMix } from './mix'
-
-const push = { effort: .8, braking: false }
+import { bikeMix } from './mix'
 
 it('contrasts gravel and grass while rolling', () => {
   // The brightest band that carries weight tells one floor from another.
@@ -14,14 +12,29 @@ it('contrasts gravel and grass while rolling', () => {
   expect(roll('grass', 0).gain).toBe(0)
 })
 
-it('leaves the ground out of the bicycle itself', () => {
-  const pedal = { effort: .5, braking: false }
-  expect(driveMix(2, { ...pedal, surface: 'offroad' })).toEqual(driveMix(2, { ...pedal, surface: 'street' }))
+it('hears the chain while pedalling and the freewheel while coasting, never both', () => {
+  const push = bikeMix({ speed: 4, effort: .8 }), coast = bikeMix({ speed: 4 }), brake = bikeMix({ speed: 4, effort: .8, braking: true })
+  expect(push.wheel).toBeGreaterThan(0)
+  expect(push.click).toBe(0)
+  expect(coast.wheel).toBe(0)
+  expect(coast.click).toBeGreaterThan(0)
+  expect([brake.wheel, brake.click]).toEqual([0, 0])
+  expect(brake.rub).toBeGreaterThan(0)
+  expect([push.rub, coast.rub]).toEqual([0, 0])
+  // Faster legs, faster links.
+  expect(bikeMix({ speed: 7, effort: .8 }).rate).toBeGreaterThan(push.rate * 1.5)
 })
 
-it('softens the bike when coasting and silences drive sounds on pause', () => {
-  const bike = driveMix(4, push)
-  expect(bike.wheel).toBeGreaterThan(driveMix(4).wheel)
-  expect(driveMix(4, { ...push, braking: true }).wheel).toBe(0)
-  expect(driveMix(0).wheel).toBe(0)
+it('is silent while standing', () => {
+  const { wind, wheel, click, rub } = bikeMix({ speed: 0 })
+  expect([wind, wheel, click, rub]).toEqual([0, 0, 0, 0])
+})
+
+it('lets the wind grow with speed and shift in a turn', () => {
+  const [slow, normal, fast] = [3, 6, 10].map(speed => bikeMix({ speed }))
+  expect(normal!.wind).toBeGreaterThan(slow!.wind * 2)
+  expect(fast!.wind).toBeGreaterThan(normal!.wind * 2)
+  const turning = bikeMix({ speed: 10, corner: 1 })
+  expect(turning.wind).toBeGreaterThan(fast!.wind)
+  expect(turning.air).toBeGreaterThan(fast!.air)
 })

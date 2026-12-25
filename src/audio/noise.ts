@@ -15,6 +15,20 @@ export function crackle(length: number, rate: number, grain: number, random = Ma
   return samples
 }
 
+// An endless sound through a filter, silent until somebody raises its level.
+export function createLayer(context: BaseAudioContext, buffer: AudioBuffer, { shape, hz, q = .7 }: { shape: BiquadFilterType, hz: number, q?: number }, into: AudioNode) {
+  const source = context.createBufferSource(), filter = context.createBiquadFilter(), level = context.createGain()
+  source.buffer = buffer
+  source.loop = true
+  filter.type = shape
+  filter.frequency.value = hz
+  filter.Q.value = q
+  level.gain.value = 0
+  source.connect(filter).connect(level).connect(into)
+  source.start(0, Math.random() * buffer.duration)
+  return { source, filter, level }
+}
+
 export function createNoise(context: BaseAudioContext, seconds = 3) {
   const known = new Map<number, AudioBuffer>()
   return (grain: number) => {

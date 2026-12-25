@@ -1,5 +1,6 @@
 import type { Footing } from '../core/contracts'
 import { floorSounds, keyOf, rolling, type Band, type FloorKey, type Hit } from './floors'
+import { createLayer } from './noise'
 import type { Voices } from './voices'
 
 export type Ride = {
@@ -11,10 +12,17 @@ export type Ride = {
 }
 // Seconds from one floor to the next one.
 export const crossing = .1
+// Metres from the front wheel to the rear one, and how much of a joint each of them plays: together,
+// as loud as a single knock.
+export const wheelbase = 1.18
+const share = { front: .88, rear: .5 }
 
-// How many metres are left until the next joint, and until the next chance knock of each kind.
-export function createSteps(play: (hit: Hit, share: number, leafy: boolean) => void, random = Math.random) {
+// How many metres are left until the next joint, and until the next chance knock of each kind. With
+// `behind`, every joint is met again by the wheel that comes so many metres later.
+export function createSteps(play: (hit: Hit, share: number, leafy: boolean, wheel?: 'front' | 'rear') => void, random = Math.random, behind = 0) {
   let on: FloorKey | undefined, last: number | undefined, seam = 0, chances: number[] = []
+  // Joints between both wheels, from the oldest: where the rear one gets to them.
+  const between: { at: number, hit: Hit }[] = []
   const draw = (every: number) => every * (.35 + 1.3 * random())
   // `share` tells how far into the metres just ridden each one falls, 0..1.
   return (key: FloorKey, travelled: number) => {
@@ -27,8 +35,13 @@ export function createSteps(play: (hit: Hit, share: number, leafy: boolean) => v
     const ridden = travelled - (last ?? travelled)
     last = travelled
     // After a jump to somewhere else there is nothing to catch up with.
+    if (ridden > 5) between.length = 0
     if (ridden <= 0 || ridden > 5) return
-    if (seams) for (seam -= ridden; seam <= 0; seam += seams.every) play(seams.hit, 1 + seam / ridden, false)
+    if (seams) for (seam -= ridden; seam <= 0; seam += seams.every) {
+      play(seams.hit, 1 + seam / ridden, false, 'front')
+      if (behind) between.push({ at: travelled + seam + behind, hit: seams.hit })
+    }
+    while (between[0] && between[0].at <= travelled) { const { at, hit } = between.shift()!; play(hit, 1 - (travelled - at) / ridden, false, 'rear') }
     loose.forEach((o, i) => {
       for (chances[i]! -= ridden; chances[i]! <= 0; chances[i]! += draw(o.every)) play(o.hit, 1 + chances[i]! / ridden, !!o.leafy)
     })
@@ -38,18 +51,7 @@ export function createSteps(play: (hit: Hit, share: number, leafy: boolean) => v
 // Tyres on whatever lies below. Each wheel asks for its own floor, so the front one is heard first.
 export function createGround(context: BaseAudioContext, noise: (grain: number) => AudioBuffer, voices: Voices, out: AudioNode) {
   const fades = [0, 1].map(rising => Float32Array.from({ length: 33 }, (_, i) => Math[rising ? 'sin' : 'cos'](i / 32 * Math.PI / 2)))
-  function layer(band: Pick<Band, 'grain' | 'shape' | 'q' | 'hz'>, into: AudioNode) {
-    const source = context.createBufferSource(), filter = context.createBiquadFilter(), level = context.createGain()
-    source.buffer = noise(band.grain)
-    source.loop = true
-    filter.type = band.shape
-    filter.frequency.value = band.hz
-    filter.Q.value = band.q ?? .7
-    level.gain.value = 0
-    source.connect(filter).connect(level).connect(into)
-    source.start(0, Math.random() * source.buffer.duration)
-    return { source, filter, level }
-  }
+  const layer = (band: Pick<Band, 'grain' | 'shape' | 'q' | 'hz'>, into: AudioNode) => createLayer(context, noise(band.grain), band, into)
   // Everything one wheel can play on one floor.
   function strip(key: FloorKey) {
     const { roll, skid, brake } = floorSounds[key], fade = context.createGain(), now = context.currentTime
@@ -71,11 +73,11 @@ export function createGround(context: BaseAudioContext, noise: (grain: number) =
   const wheels = [{ strip: undefined as ReturnType<typeof strip> | undefined, since: -1 }, { strip: undefined as ReturnType<typeof strip> | undefined, since: -1 }]
   const spray = layer({ grain: 0, shape: 'bandpass', hz: 3000, q: .5 }, out)
   let knock = 0, leaves = 1, pace = 0
-  const step = createSteps((hit, share, leafy) => {
-    const gain = knock * (leafy ? leaves : 1)
-    // Evenly along the metres of this frame, however long it was.
-    if (gain > .02) voices.strike(hit, { gain, delay: Math.min(.05, Math.max(0, share) * pace) })
-  })
+  const step = createSteps((hit, along, leafy, wheel) => {
+    const gain = knock * (leafy ? leaves : 1) * (wheel ? share[wheel] : 1)
+    // Evenly along the metres of this frame, however long it was. More weight rests on the rear wheel.
+    if (gain > .02) voices.strike(hit, { gain, pitch: wheel === 'rear' ? .93 : 1, delay: Math.min(.05, Math.max(0, along) * pace) })
+  }, Math.random, wheelbase)
   let before = '', previous = 0
   return {
     // Tells which floors are being heard.
@@ -89,6 +91,16 @@ export function createGround(context: BaseAudioContext, noise: (grain: number) =
       voices.hiss(skid.hz * .8, .8 * skid.gain * force, .17, .005, .7)
       if (seams) voices.strike(seams.hit, { gain: .7 * level * force })
       for (const { hit, leafy } of loose) for (const delay of [.01, .05]) voices.strike(hit, { gain: 1.5 * gain * (leafy ? leaves : 1), delay })
+    },
+    // One wheel meets a lump: shorter and drier, but still made of the same things.
+    bump(force: number) {
+      const key = wheels[0]!.strip?.key
+      if (!key) return
+      const { skid, seams, loose = [], level } = floorSounds[key], gain = Math.min(1.6, level) * force
+      voices.blip(98, .1 + .4 * force, .11, 0, 66)
+      voices.hiss(skid.hz * .9, .4 * skid.gain * force, .07, 0, .8)
+      if (seams) voices.strike(seams.hit, { gain: .5 * level * force })
+      if (loose[0]) voices.strike(loose[0].hit, { gain: 1.2 * gain * (loose[0].leafy ? leaves : 1), delay: .01 })
     },
     update({ front, rear, speed, travelled, corner = 0, skid = 0, wet = 0, braking = false }: Ride) {
       const now = context.currentTime, keys = [keyOf(front), keyOf(rear)] as const

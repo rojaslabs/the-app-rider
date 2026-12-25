@@ -40,6 +40,7 @@ export type DriveFeedback = Readonly<{
   floor?: Readonly<{ front: Footing, rear: Footing }> // under each wheel
   travelled?: number // metres ridden so far, backwards too, without counting the ones in the air
   corner?: number // 0..1, how hard it is turning
+  load?: CargoKind // what is on the rack, only for the ears; nothing when it is empty
   crouch?: number // 0..1, how much is gathered for a hop
   air?: number // metres below the lower wheel, only during a hop
   landed?: number // 0..1, how hard the wheels came down on this frame
