@@ -3,7 +3,7 @@ import {
   TorusGeometry, Vector3, type BufferGeometry,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { icecream, tractor } from './bodywork'
+import { bus, icecream, rail, tractor } from './bodywork'
 import { fleet, type VehicleId, type VehicleType } from './fleet'
 import { fuse } from './fuse'
 import { cars } from './layout'
@@ -39,9 +39,13 @@ export function carKit() {
   const lamps = { front: material('#fff3cd', .15, .2), rear: material('#a8231f', .25, .2) }
   // One set of geometry per kind and colour, however many of them drive around.
   const built = new Map<string, Group>()
-  function build({ id }: VehicleType, colour: string) {
-    const key = `${id} ${colour}`
-    if (!built.has(key)) built.set(key, bodywork[id as VehicleId](workshop(), colour))
+  function build(type: VehicleType, colour: string) {
+    const key = `${type.id} ${colour}`
+    if (!built.has(key)) {
+      const shop = workshop()
+      if (type.tow?.rail) rail(shop, type.length, type.tow)
+      built.set(key, bodywork[type.id as VehicleId](shop, colour))
+    }
     return built.get(key)!.clone()
   }
   function workshop(): Workshop {
@@ -81,7 +85,7 @@ export function carKit() {
     }
     return { loose, material, lamps, glass, chrome, rubber, trim, add, box, oval, bar, hull, wheel }
   }
-  const bodywork: Record<VehicleId, (shop: Workshop, colour: string) => Group> = { car: saloon, pickup, tractor, icecream }
+  const bodywork: Record<VehicleId, (shop: Workshop, colour: string) => Group> = { car: saloon, pickup, tractor, icecream, bus }
 
   function saloon({ loose, glass, chrome, trim, add, box, oval, bar, hull, wheel }: Workshop, colour: string) {
     const paint = material(colour, .32, .25)

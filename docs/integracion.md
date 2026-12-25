@@ -54,9 +54,13 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 ### Remolque
 
-`src/main.ts` une las dos partes, que no se conocen. Cada cuadro pide `traffic.anchor(foco, remolcado)`, que da la cola del vehículo con cuerda más cercano (posición, rumbo con la convención de Pose y velocidad), y la entrega con `driver.tow(ancla)` antes de `driver.step`. Como el tráfico se mueve después, el ancla llega con un cuadro de atraso y `src/vehicles/tow.ts` la adelanta por su cuenta dentro del paso. Mientras `feedback.towed` sea verdadero, `traffic.update` recibe la posición de la mano (objeto `grip` del modelo): con ella dibuja la cuerda, acelera y no reubica el vehículo. `traffic.hail(foco)` responde al timbre y `traffic.engine` y `traffic.tightened` alimentan el sonido.
+`src/main.ts` une las dos partes, que no se conocen. Cada cuadro pide `traffic.anchor(foco, remolcado)`, que da la cola del vehículo con cuerda más cercano (posición, rumbo con la convención de Pose y velocidad), y la entrega con `driver.tow(ancla)` antes de `driver.step`. Como el tráfico se mueve después, el ancla llega con un cuadro de atraso y `src/vehicles/tow.ts` la adelanta por su cuenta dentro del paso. La cola (`Tail`) dice también cuánto mide la cuerda, a qué altura va amarrada y, si es una baranda, su medio ancho y a qué distancia se acomoda el repartidor; lo que falte toma los valores de `towing`. Mientras `feedback.towed` sea verdadero, `traffic.update` recibe la posición de la mano (objeto `grip` del modelo): con ella dibuja la cuerda, acelera y no reubica el vehículo. `traffic.hail(foco)` responde al timbre y `traffic.engine` y `traffic.tightened` alimentan el sonido.
 
 Los valores para ajustar jugando están al inicio de `src/vehicles/tow.ts` (alcance, distancia, vaivén, resorte y cuándo se suelta), de `src/world/traffic.ts` (oído, aparición, adelantamiento) y en `tow` de cada fila de `fleet`.
+
+Para tomar la cuerda hacen falta las dos ruedas en el suelo: con el botón apretado durante un salto, se agarra al caer. Remolcado no se puede saltar ni juntar impulso, y un golpe contra un portón suelta la mano.
+
+Los paraderos están en `halts` de `src/world/stops/bus.ts`, uno por sentido en cada lugar. Un vehículo con `stops` en su fila se arrima a la orilla, para allí esos segundos y sigue; los demás esperan detrás sin impacientarse. Cada vehículo pone los dos ejes sobre su pista, así que uno largo corta la curva por el medio en vez de barrer la pista contraria. Aun así el bus solo entra a `circuit`: en los empalmes de las otras calles sus esquinas pasan al otro lado.
 
 ### Atajos con portón
 
@@ -115,6 +119,7 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - HUD.cargo.carry es opcional: solo existe en modo desarrollo y es lo que habilita la tecla C.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 
+- Aparece Tail, una Pose con las medidas de la cuerda o la baranda, todas opcionales. Driver.tow la recibe en vez de la posición sola.
 - Controls suma crouch y hop. DriveFeedback suma crouch (0 a 1), air (metros bajo la rueda más baja, solo durante un salto) y landed (0 a 1, en el cuadro de la caída), todos opcionales.
 
 ## Estado y eventos

@@ -98,6 +98,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     speed *= keep
     saving = undefined
     jolt = Math.abs(speed) > .05 ? jolted : 0
+    if (feedback.towed) tow.drop()
     if (keep > 0) return
     motion.cutPower()
     bounced = keep < 0
@@ -220,9 +221,11 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     return { move, from, turn, heading, skid, accel, knock }
   }
 
-  // Behind a vehicle, with one hand on its rope: no pedalling, and nothing to brace for.
+  // Behind a vehicle, with one hand on its rope: no pedalling, no hopping, and nothing to brace for.
   function hang(dt: number, controls: Controls, world: Terrain) {
-    const from = { x, z, yaw, speed }, pull = tow.step(dt, from, controls, world, pulling.push + 1.5 * pulling.yaw)
+    // It takes both wheels on the ground to reach for it. Once held, a bump does not matter.
+    const grab = !!controls.grab && (feedback.towed || !suspension.flying)
+    const from = { x, z, yaw, speed }, pull = tow.step(dt, from, { ...controls, grab }, world, pulling.push + 1.5 * pulling.yaw)
     if (!pull) return
     saving = undefined
     rest = 0
@@ -276,7 +279,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     if (dt) pulling = cargo.step(dt, { speed, yawRate: turn / dt, yaw, accel, bump: thump > .05 ? thump : 0, knock, bell: !!controls.bell })
     if (cargo.kind === 'liquid' && cargo.feedback(pace).state === 'wild' && !caught) { caught = true; balance.hit(3.4, -pulling.yaw) }
     if (cargo.feedback(pace).state !== 'wild') caught = false
-    if (tow.ready({ x, z })) feedback = { ...feedback, towed: false }
+    if (!suspension.flying && tow.ready({ x, z })) feedback = { ...feedback, towed: false }
     cargo.fits(guides.update(world, { x, z }, yaw, turn && move.distance ? turn / Math.abs(move.distance) : 0, cargo.load.reach))
     if (cargo.kind !== 'normal') feedback = { ...feedback, cargo: cargo.feedback(pace) }
     show(cargo)

@@ -1,8 +1,8 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import { yellow } from './bodywork'
 import { height } from './relief'
 
 const parts = 14, sides = 5, thick = .026
-const yellow = '#f4c21f'
 
 // A short rope tied to the tail of a vehicle. It drags behind until somebody takes the other end.
 export function createRope(length: number) {

@@ -19,7 +19,7 @@ export type VehicleType = {
   engine?: number // pitch of its engine, lower the bigger it is
   routes: 'all' | readonly string[] // names from roads.ts; it only takes others to come back to them
   share: number // how often it turns up among the special ones
-  stops: number // seconds at every bus stop, 0 when it passes by
+  stops: number // seconds at every bus stop of its road, 0 when it passes by
   // What it does for the rider: nothing, a rope to hold on to or still air behind it.
   help: Help
   tow?: {
@@ -27,6 +27,9 @@ export type VehicleType = {
     towing: number, accel: number // speed with the rider behind, and how gently it gets there
     after: number // seconds it keeps that speed once the rider lets go, so nobody runs into it
     rope: number, height: number // loose length, and where it is tied to the tail
+    // Instead of a rope, a bar half as wide as this, `rope` metres off the tail. `trail` is where the rider
+    // settles, measured from the tail, when it is not the usual distance.
+    rail?: number, trail?: number
   }
 }
 
@@ -62,6 +65,15 @@ export const fleet = {
     colours: ['#eeb0bd'],
     horn: 'toot', voice: 'icecream', engine: 1.2, routes: ['circuit', 'valley', 'port'], share: 2, stops: 0, help: 'rope',
     tow: { waiting: 4, wait: 8, towing: 8, accel: .8, after: 4, rope: 1.6, height: .74 },
+  },
+  // Too long for the bends of the port and the narrow roads: it keeps to the wide one.
+  bus: {
+    id: 'bus', length: 8.4, width: 2.4, axle: 2.4,
+    circles: [{ at: -2.95, r: 1.25 }, { at: -1, r: 1.25 }, { at: 1, r: 1.25 }, { at: 2.95, r: 1.25 }],
+    pace: { open: 9, ring: 8, tempers: [1], chase: 11, pass: 10 }, accel: 1.2, ease: 2,
+    colours: ['#2f6d8c'],
+    horn: 'honk', engine: .78, routes: ['circuit'], share: 2, stops: 6, help: 'rope',
+    tow: { waiting: 4.5, wait: 8, towing: 11, accel: .7, after: 4, rope: .8, height: 1.14, rail: .95, trail: 1.22 },
   },
 } as const satisfies Record<string, VehicleType>
 export type VehicleId = keyof typeof fleet

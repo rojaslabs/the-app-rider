@@ -1,10 +1,12 @@
 import { Vector3 } from 'three'
 import { afterEach, expect, it } from 'vitest'
 import { generator } from './growth'
-import { highways, ring, roadAt } from './roads'
+import { offAsphalt } from './junctions'
+import { highways, ring, roadAt, roadsNear } from './roads'
 import { movers, terrain } from './terrain'
 import { createTraffic } from './traffic'
 import { fleet, type VehicleId } from './fleet'
+import { halts } from './stops/bus'
 
 let traffic: ReturnType<typeof createTraffic>
 afterEach(() => traffic.dispose())
@@ -122,9 +124,17 @@ it('crosses the ring and comes back to the circuit, all by itself', () => {
 const ropes = (Object.keys(fleet) as VehicleId[]).filter(id => fleet[id].help === 'rope')
 it.each(ropes)('%s: slows down when it hears the bell close by, and only then', id => {
   traffic = createTraffic(0, 0, generator(3), [id])
-  const [pickup] = traffic.cars as [typeof traffic.cars[number]], { pace } = fleet[id], tow = pickup.type.tow!
+  // Out west, where the road goes on and on.
+  for (let t = 0; t < 3; t += .1) traffic.update(.1, { x: -396, z: 270 }, 0)
+  const [pickup] = traffic.cars as [typeof traffic.cars[number]], { pace } = fleet[id], tow = pickup.type.tow!, end = pickup.type.length / 2
   const behind = (d: number) => { const yaw = pickup.model.rotation.y, { x, z } = pickup.model.position; return { x: x - Math.sin(yaw) * d, z: z - Math.cos(yaw) * d } }
-  const go = (seconds: number, d: number, hand?: Vector3) => { for (let t = 0; t < seconds; t += .05) traffic.update(.05, behind(d), 0, hand) }
+  const go = (seconds: number, d: number, hand?: Vector3) => {
+    for (let t = 0; t < seconds; t += .05) {
+      // Nobody waiting at the bus stops.
+      for (const p of pickup.path) p.halt = false
+      traffic.update(.05, behind(d), 0, hand)
+    }
+  }
   go(8, 30)
   expect(pickup.speed).toBeCloseTo(pace.open, 1)
   expect(traffic.hail(behind(30))).toBeUndefined()
@@ -133,16 +143,16 @@ it.each(ropes)('%s: slows down when it hears the bell close by, and only then', 
   expect(pickup.speed).toBeCloseTo(tow.waiting, 1)
   go(4.5, 20)
   expect(pickup.speed).toBeCloseTo(tow.waiting, 1)
-  go(4, 20)
+  go(Math.max(4, .7 + (pace.open - tow.waiting) / pickup.type.accel), 20)
   expect(pickup.speed).toBeCloseTo(pace.open, 1)
   // With somebody on the rope it picks up speed gently, and stays there a moment after they let go.
-  const tail = traffic.anchor(behind(4))!
-  expect(Math.hypot(tail.x - pickup.model.position.x, tail.z - pickup.model.position.z)).toBeCloseTo(pickup.type.length / 2, 0)
-  go(1, 4, new Vector3(tail.x, 1, tail.z))
+  const tail = traffic.anchor(behind(end + 1.7))!
+  expect(Math.hypot(tail.x - pickup.model.position.x, tail.z - pickup.model.position.z)).toBeCloseTo(end, 0)
+  go(1, end + 1.7, new Vector3(tail.x, 1, tail.z))
   expect(pickup.speed).toBeLessThan(pace.open + tow.accel * 1.1)
-  go(5, 4, new Vector3(tail.x, 1, tail.z))
+  go(5, end + 1.7, new Vector3(tail.x, 1, tail.z))
   expect(pickup.speed).toBeCloseTo(tow.towing, 1)
-  go(3, 5)
+  go(3, end + 2.7)
   expect(pickup.speed).toBeCloseTo(tow.towing, 1)
   go(5, 20)
   expect(pickup.speed).toBeCloseTo(pace.open, 1)
@@ -211,4 +221,105 @@ it.each(ropes)('%s: goes around for twenty minutes on its own roads without gett
   expect(ground).toBeGreaterThan(1200 * pace.open * .8)
   expect(own).toBeGreaterThan(1000)
   expect(met).toBeGreaterThan(2)
+}, 60000)
+
+type Car = ReturnType<typeof createTraffic>['cars'][number]
+const length = ({ length }: { length: number }) => length
+const long = (Object.keys(fleet) as VehicleId[]).filter(id => length(fleet[id]) > 6)
+// The four corners of a vehicle on the ground.
+function corners({ type, model: { position: { x, z }, rotation: { y } } }: Car, spare = 0) {
+  const ux = Math.sin(y), uz = Math.cos(y), l = type.length / 2 - spare, w = type.width / 2 - spare
+  return [[l, w], [l, -w], [-l, -w], [-l, w]].map(([a, b]) => ({ x: x + ux * a! - uz * b!, z: z + uz * a! + ux * b! }))
+}
+// Two rectangles overlap unless some side of one of them leaves the other one outside.
+function overlap(a: Car, b: Car) {
+  if (a.model.position.distanceTo(b.model.position) > (a.type.length + b.type.length) / 2 + 2) return false
+  const p = corners(a, .04), q = corners(b, .04)
+  return ![p, q].some(o => [0, 1].some(i => {
+    const nx = o[i + 1]!.z - o[i]!.z, nz = o[i]!.x - o[i + 1]!.x, on = (r: typeof p) => r.map(v => v.x * nx + v.z * nz)
+    return Math.max(...on(p)) < Math.min(...on(q)) || Math.max(...on(q)) < Math.min(...on(p))
+  }))
+}
+// Somebody too far behind to matter, and close enough for it not to be sent elsewhere.
+const trailing = ({ model: { position: { x, z }, rotation: { y } } }: Car) => ({ x: x - Math.sin(y) * 100, z: z - Math.cos(y) * 100 })
+
+it.each(long)('%s: turns at every junction without sweeping the other lane, and never leaves the asphalt', id => {
+  traffic = createTraffic(0, 0, generator(3), [id])
+  const [car] = traffic.cars as [Car]
+  let turns = 0, before = car.route, worst = 0
+  for (let t = 0; t < 1200; t += .1) {
+    traffic.update(.1, trailing(car), 0)
+    if (car.route !== before) { turns++; before = car.route }
+    const ux = Math.sin(car.model.rotation.y), uz = Math.cos(car.model.rotation.y)
+    for (const p of corners(car)) {
+      expect(offAsphalt(p)).toBeLessThan(.05)
+      const near = roadsNear(p).filter(o => (o.route === ring || highways.includes(o.route)) && !o.past)
+      // Where two streets are one there are no lanes: everybody has to cross to turn left.
+      if (near.length !== 1 || highways.some(o => [o.points[0]!, o.points.at(-1)!].some(tip => Math.hypot(tip.x - p.x, tip.z - p.z) < 8))) continue
+      const { route, side, s } = near[0]!, i = Math.min(route.points.length - 2, Math.floor(s / route.points[1]!.s)), a = route.points[i]!, b = route.points[i + 1]!
+      worst = Math.max(worst, -side * Math.sign((b.x - a.x) * ux + (b.z - a.z) * uz))
+    }
+  }
+  expect(turns).toBeGreaterThan(3)
+  expect(worst).toBeLessThan(0.02)
+}, 60000)
+
+it.each(long)('%s: shares the roads for twenty minutes without touching anybody or stopping the traffic', id => {
+  traffic = createTraffic(4, 6, generator(17), [id, 'tractor'])
+  const car = traffic.cars.find(o => o.type.id === id)!, idle = new Map<Car, number>()
+  let touching = 0, longest = 0, ground = 0
+  for (let t = 0; t < 1200; t += .1) {
+    const { x, z } = car.model.position
+    traffic.update(.1, wander(t), 0)
+    const moved = Math.hypot(car.model.position.x - x, car.model.position.z - z)
+    if (moved < 3) ground += moved
+    for (const o of traffic.cars) {
+      if (o !== car && overlap(car, o)) touching++
+      idle.set(o, o.speed < .5 ? (idle.get(o) ?? 0) + .1 : 0)
+      longest = Math.max(longest, idle.get(o)!)
+    }
+  }
+  expect(touching).toBe(0)
+  expect(longest).toBeLessThan(20)
+  expect(ground).toBeGreaterThan(1200 * fleet[id].pace.open * .55)
+}, 90000)
+
+it('halts for six seconds at every stop on its side, by the edge, and goes on', () => {
+  traffic = createTraffic(0, 0, generator(8), ['bus'])
+  const [bus] = traffic.cars as [Car], visits: { text: string, seconds: number }[] = [], left: number[] = []
+  let still = 0, since = Infinity
+  for (let t = 0; t < 1200; t += .05) {
+    traffic.update(.05, trailing(bus), 0)
+    const { x, z } = bus.model.position
+    since += .05
+    if (bus.speed > 0) {
+      if (still > 1) since = 0
+      if (still) visits.at(-1)!.seconds = still
+      still = 0
+      // Once on its way again it does not take long to get up to speed.
+      if (since > 9 && since < 9.05) left.push(bus.speed)
+      continue
+    }
+    if (!still) {
+      const halt = halts.find(o => o.way === bus.way && Math.hypot(o.x - x, o.z - z) < 6)!
+      expect(halt, `${x.toFixed(0)},${z.toFixed(0)}`).toBeDefined()
+      const at = roadsNear(bus.model.position).find(o => o.route === halt.route)!
+      expect(Math.abs(at.s - halt.s)).toBeLessThan(.4)
+      // Out of the way, but still on the road and clear of the shelter.
+      const out = corners(bus).map(p => offAsphalt(p))
+      expect(Math.max(...out)).toBeLessThan(0)
+      expect(Math.max(...out)).toBeGreaterThan(-.6)
+      visits.push({ text: halt.text, seconds: 0 })
+    }
+    still += .05
+  }
+  expect(visits.length).toBeGreaterThan(15)
+  for (const { text, seconds } of visits.slice(0, -1)) expect(Math.abs(seconds - fleet.bus.stops), text).toBeLessThan(.4)
+  for (const speed of left) expect(speed).toBeGreaterThan(5)
+  // One after another, without skipping any on the way round.
+  const line = halts.filter(o => o.way === 1).map(o => o.text)
+  visits.slice(1).forEach(({ text }, i) => {
+    const step = Math.abs(line.indexOf(text as typeof line[number]) - line.indexOf(visits[i]!.text as typeof line[number]))
+    expect([1, line.length - 1, 0]).toContain(step)
+  })
 }, 60000)

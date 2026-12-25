@@ -8,6 +8,8 @@ const types: [string, VehicleType][] = Object.entries(fleet)
 it.each(types)('%s: the figures match its bodywork and its collision circles', (id, type) => {
   expect(type.id).toBe(id)
   const size = new Box3().setFromObject(carKit().build(type, type.colours[0]!)).getSize(new Vector3())
+  // A bar to hold on to stands off the tail, over the front wheel of whoever does.
+  if (type.tow?.rail) size.z -= type.tow.rope
   expect(size.z).toBeGreaterThan(type.length - .1)
   expect(size.z).toBeLessThan(type.length + .3)
   // Mirrors stick out a little.

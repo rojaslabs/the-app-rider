@@ -3,9 +3,21 @@ import type { Workshop } from './cars'
 import { fuse } from './fuse'
 
 // The special ones of the fleet, each with an outline that cannot be mistaken from sixty metres away.
-// Yellow is only for what a rider can hold on to, and that is not drawn here.
+// Yellow is only for what a rider can hold on to: a rope (rope.ts) or this bar behind the tail.
 const at = (x: number, y: number, z: number) => new Vector3(x, y, z)
 const sides = [-1, 1] as const
+export const yellow = '#f4c21f'
+
+export function rail({ material, add, bar }: Workshop, length: number, { rope, height, rail = 1 }: { rope: number, height: number, rail?: number }) {
+  const skin = Object.assign(material(yellow, .5, .1), { emissiveIntensity: .14 }), z = -length / 2, end = z - rope
+  skin.emissive.set(yellow)
+  bar(skin, at(-rail - .1, height, end), at(rail + .1, height, end), .032)
+  for (const side of sides) {
+    add(new SphereGeometry(.05, 8, 6), skin, side * (rail + .1), height, end)
+    bar(skin, at(side * rail * .72, height, end), at(side * rail * .72, height, z + .1), .028)
+    bar(skin, at(side * rail * .72, height, end + .12), at(side * rail * .72, height - .42, z + .06), .02)
+  }
+}
 
 // Big wheels behind, small ones in front, a chimney and a round bale on its forks.
 export function tractor(shop: Workshop, colour: string) {
@@ -175,5 +187,84 @@ export function icecream(shop: Workshop, colour: string) {
   const top = up(1.98)
   oval(berry, .1, .1, .1, 0, top.y, top.z)
   bar(crust, top, at(.08, top.y + .24, top.z - .04), .012)
+  return fuse(loose)
+}
+
+// The country bus: two colours, round corners and everybody's luggage on the roof.
+export function bus(shop: Workshop, colour: string) {
+  const { loose, material, lamps, glass, chrome, trim, add, box, oval, bar, hull, wheel } = shop
+  const paint = material(colour, .38, .2), cream = material('#f1e6ca', .45, .08), dark = material('#54403a', .8)
+  const body = new Shape()
+  body.moveTo(-4.06, .48)
+  body.lineTo(-3, .44)
+  body.absarc(-2.4, .44, .6, Math.PI, 0, true)
+  body.lineTo(1.8, .44)
+  body.absarc(2.4, .44, .6, Math.PI, 0, true)
+  body.lineTo(4.04, .48)
+  body.quadraticCurveTo(4.22, .9, 4.16, 1.46)
+  body.lineTo(-4.16, 1.46)
+  body.quadraticCurveTo(-4.22, .9, -4.06, .48)
+  hull(body, paint, 2.38, .16)
+  const cabin = new Shape()
+  cabin.moveTo(4.12, 1.4)
+  cabin.quadraticCurveTo(4.1, 2.2, 3.82, 2.62)
+  cabin.quadraticCurveTo(3.6, 2.92, 3.1, 2.94)
+  cabin.lineTo(-3.6, 2.94)
+  cabin.quadraticCurveTo(-4.1, 2.92, -4.12, 2.4)
+  cabin.lineTo(-4.12, 1.4)
+  hull(cabin, cream, 2.32, .2)
+  const screen = new Shape()
+  screen.moveTo(4.17, 1.58)
+  screen.quadraticCurveTo(4.14, 2.1, 3.9, 2.46)
+  screen.lineTo(3.5, 2.46)
+  screen.lineTo(3.5, 1.58)
+  hull(screen, glass, 1.96, .06)
+  bar(cream, at(0, 1.56, 4.19), at(0, 2.46, 3.93), .035)
+  box(trim, 2.1, .3, 7.6, 0, .52, 0, .05)
+  for (const side of sides) {
+    for (const z of [-3.4, -2.35, -1.3, -.25, .8, 1.85]) box(glass, .03, .7, .86, side * 1.155, 2.08, z, .06)
+    box(chrome, .02, .05, 7.7, side * 1.19, 1.44, -.1, .008)
+    box(cream, .014, .16, 5.4, side * 1.192, 1.14, -.4, .005)
+    wheel(side, .98, -2.4, .47, .13)
+    wheel(side, .98, 2.4, .47, .13)
+    // Mirrors on long arms.
+    bar(chrome, at(side * 1.04, 2.4, 3.84), at(side * 1.24, 2.3, 4.02), .016)
+    box(trim, .07, .34, .18, side * 1.27, 2.08, 4, .03)
+    oval(lamps.front, .16, .16, .06, side * .82, .98, 4.17)
+    add(new TorusGeometry(.165, .025, 6, 18), chrome, side * .82, .98, 4.19)
+    box(lamps.rear, .2, .3, .05, side * .94, 1.02, -4.18, .03)
+    box(material('#e08a2c', .3, .1), .14, .1, .05, side * .94, 1.27, -4.18, .02)
+  }
+  // The door is on the kerb side; the driver sits at a window on the other one.
+  box(glass, .03, 1.62, .4, -1.16, 1.62, 2.78, .04)
+  box(glass, .03, 1.62, .4, -1.16, 1.62, 3.24, .04)
+  for (const z of [2.55, 3.01, 3.47]) box(trim, .03, 1.76, .03, -1.185, 1.6, z, .006)
+  box(glass, .03, .7, .66, 1.155, 2.08, 3, .06)
+  // Where it goes, a wide grille and two bumpers.
+  box(trim, 1.36, .27, .1, 0, 2.68, 3.82, .03).rotation.x = -.5
+  box(cream, 1.2, .16, .02, 0, 2.7, 3.885, .008).rotation.x = -.5
+  for (const [k, y] of [.8, .92, 1.04, 1.16].entries()) box(chrome, 1.04 - k * .1, .035, .04, 0, y, 4.19, .01)
+  box(chrome, 2.36, .17, .16, 0, .52, 4.13, .07)
+  box(chrome, 2.36, .17, .16, 0, .52, -4.13, .07)
+  box(glass, 1.6, .62, .03, 0, 2.12, -4.12, .07)
+  box(material('#eef0ea', .5), .4, .13, .012, 0, .78, -4.2, .004)
+  // Roof rack: rails, trunks, a rolled blanket, a basket and somebody's hens.
+  for (const side of sides) {
+    bar(chrome, at(side * .84, 3.14, -3.2), at(side * .84, 3.14, 1.6), .022)
+    for (const z of [-3.2, -1.6, 0, 1.6]) bar(chrome, at(side * .84, 2.9, z), at(side * .84, 3.14, z), .02)
+    bar(trim, at(side * .16 + .72, .8, -4.2), at(side * .16 + .72, 2.95, -4.16), .018)
+  }
+  for (let y = 1; y < 2.9; y += .3) bar(trim, at(.56, y, -4.2), at(.88, y, -4.2), .014)
+  for (const z of [-3.2, 1.6]) bar(chrome, at(-.84, 3.14, z), at(.84, 3.14, z), .022)
+  for (const [skin, w, h, d, x, z, turn] of [
+    [material('#8a4f35', .8), 1.02, .36, .7, -.22, -2.72, .06], [material('#3f6b57', .8), .84, .3, .56, .3, -1.86, -.1], [material('#b98a56', .85), .6, .5, .6, -.42, -1.72, .2],
+    [material('#7a3a44', .8), .92, .32, .62, .2, -.16, .1], [material('#c9a878', .9), .7, .42, .74, -.34, .96, -.08],
+  ] as const) {
+    box(skin, w, h, d, x, 2.96 + h / 2, z, .04).rotation.y = turn
+    box(dark, w + .015, h * .16, d * .2, x, 2.96 + h * .62, z, .01).rotation.y = turn
+  }
+  const roll = add(new CylinderGeometry(.17, .17, 1.2, 10), material('#c96f5a', .9), .18, 3.12, -1.06)
+  roll.rotation.z = Math.PI / 2
+  for (const x of [-.18, .54]) add(new TorusGeometry(.172, .02, 5, 12), dark, x, 3.12, -1.06).rotation.y = Math.PI / 2
   return fuse(loose)
 }

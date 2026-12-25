@@ -1,4 +1,4 @@
-import type { Controls, Point, Pose, Terrain } from '../core/contracts'
+import type { Controls, Point, Pose, Tail as Anchor, Terrain } from '../core/contracts'
 
 // Everything worth adjusting by playing. Metres, seconds and radians.
 export const towing = {
@@ -25,7 +25,7 @@ export const towing = {
 
 const clamp = (x: number, most: number) => Math.max(-most, Math.min(most, x))
 const turned = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
-type Tail = { x: number, z: number, yaw: number, speed: number }
+type Tail = { -readonly [K in keyof Anchor]: Anchor[K] }
 // What one step of holding on did. `slipped` when the rope got away, after a knock if `blocked`.
 export type Hang = { pose: Pose, lateral: number, slipped: boolean, blocked: boolean }
 
@@ -34,9 +34,9 @@ export type Hang = { pose: Pose, lateral: number, slipped: boolean, blocked: boo
 export function createTow() {
   let tail: Tail | undefined, seen: Tail | undefined, last: Tail | undefined, lapse = 0, bend = 0
   let held = false, wait = 0, grip = 0, strain = 0, hold = 0, hand: 0 | 1 = 1
-  let vx = 0, vz = 0, side = 0, open = 0
+  let vx = 0, vz = 0, side = 0, open = 0, across = 0
 
-  function offer(next?: Readonly<Tail>) {
+  function offer(next?: Anchor) {
     // How fast it turns, from one offer to the next.
     const same = next && last && lapse > 0 && Math.hypot(next.x - last.x, next.z - last.z) < 3
     bend = same ? bend + (turned(next.yaw - last!.yaw) / lapse - bend) * (1 - Math.exp(-14 * lapse)) : 0
@@ -52,7 +52,7 @@ export function createTow() {
   function within(p: Point) {
     if (!tail || wait > 0 || tail.speed < towing.stall) return false
     const at = place(p, tail)
-    return Math.hypot(at.side, at.back - towing.rope) < towing.reach
+    return Math.hypot(at.side, at.back - (tail.rope ?? towing.rope)) < towing.reach
   }
   function drop() {
     held = false
@@ -81,7 +81,7 @@ export function createTow() {
       // The hand closest to the rope takes it.
       hand = at.side > .15 ? 0 : 1
     }
-    const a = tail!, steps = Math.ceil(dt * 120 - 1e-6), h = dt / steps
+    const a = tail!, { trail = towing.trail, rail = Infinity } = a, sway = Math.min(towing.sway, rail), steps = Math.ceil(dt * 120 - 1e-6), h = dt / steps
     let { x, z, yaw } = from, blocked = false
     for (let i = 0; i < steps && !blocked; i++) {
       a.yaw += bend * h / 2
@@ -89,11 +89,11 @@ export function createTow() {
       a.z -= Math.cos(a.yaw) * a.speed * h
       a.yaw += bend * h / 2
       grip = Math.min(1, grip + h / towing.settle)
-      side += (steer * towing.sway + (1 - Math.abs(steer)) * towing.aside - side) * (1 - Math.exp(-towing.swayPace * h)) + aside * h
+      side += (steer * sway + (1 - Math.abs(steer)) * towing.aside - side) * (1 - Math.exp(-towing.swayPace * h)) + aside * h
       open += (clamp(-bend * a.speed * towing.open, towing.mostOpen) - open) * (1 - Math.exp(-3 * h))
       // The spot to be in, relative to the tail, and how fast it moves: along with it and around it.
       const sx = Math.sin(a.yaw), sz = -Math.cos(a.yaw), off = side + open
-      const rx = -sx * towing.trail - sz * off, rz = -sz * towing.trail + sx * off
+      const rx = -sx * trail - sz * off, rz = -sz * trail + sx * off
       // Coming in faster than the vehicle, the rider holds back at once.
       const closing = (vx - sx * a.speed) * sx + (vz - sz * a.speed) * sz > .5
       const spring = towing.stiffness * grip, damper = towing.damping * (closing ? 1 : .35 + .65 * grip)
@@ -109,6 +109,7 @@ export function createTow() {
       if (Math.hypot(vx, vz) > .5) yaw += turned(Math.atan2(vx, -vz) - yaw) * (1 - Math.exp(-11 * h))
     }
     const at = place({ x, z }, a), speed = Math.max(0, vx * Math.sin(yaw) - vz * Math.cos(yaw))
+    across = at.side
     strain = Math.abs(at.side) > towing.tilt ? strain + dt : 0
     const slipped = blocked || strain > towing.patience || Math.hypot(at.side, at.back) > towing.snap || a.speed < towing.stall
     if (slipped) drop()
@@ -118,7 +119,12 @@ export function createTow() {
     offer, step, drop,
     // Close enough to take the rope, with a free hand.
     ready: (p: Point) => !held && within(p),
-    // How far the arm has reached out, which one, and where to.
-    get arm() { return seen && hold > 0 ? { hold: hold * hold * (3 - 2 * hold), hand, at: seen } : undefined },
+    // How far the arm has reached out, which one, and where to: the knot of a rope, or the piece of a
+    // bar right in front of that hand.
+    get arm() {
+      if (!seen || hold <= 0) return
+      const { x, z, yaw, height, rail, rope = towing.rope } = seen, off = rail ? clamp(across + (hand ? .24 : -.24), rail) : 0, back = rail ? rope : 0
+      return { hold: hold * hold * (3 - 2 * hold), hand, at: { x: x + Math.cos(yaw) * off - Math.sin(yaw) * back, z: z + Math.sin(yaw) * off + Math.cos(yaw) * back, ...(height === undefined ? {} : { height }) } }
+    },
   }
 }
