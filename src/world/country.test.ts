@@ -65,6 +65,14 @@ it('crowns Pico del Águila as the highest summit on the map, reached by a steep
   expect(Math.max(...trail.points.map(p => p.y))).toBeGreaterThan(140)
 })
 
+it('connects all seven themed zones and lets a bicycle ride straight through the railway tunnel', () => {
+  for (const name of ['canyon', 'springs', 'botanic', 'bikepark', 'oldlight', 'tulips']) {
+    expect(routes.some(r => r.name === name), name).toBe(true)
+  }
+  expect(terrain.resolve({ x: 295, z: 902 }, { x: 330, z: 902 }, .45).blocked).toBe(false)
+  expect(terrain.resolve({ x: 314, z: 902 }, { x: 314, z: 897 }, .45).blocked).toBe(true)
+})
+
 it('tells crops, forest and meadow apart on the map', () => {
   const wheat = land.tint({ x: 146, z: 262 }), forest = land.tint({ x: -330, z: 300 })
   expect(wheat[0]).toBeGreaterThan(220)

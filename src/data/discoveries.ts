@@ -46,6 +46,13 @@ export const discoveries = [
   { id: 'giant', name: 'El Abuelo', note: 'Ya era alto cuando nadie medía el tiempo.', x: -329, z: 333, radius: 7 },
   { id: 'treehouse', name: 'Casa del Árbol', note: 'Prohibida la entrada a los adultos.', x: -266, z: 120, radius: 8 },
   { id: 'mystic', name: 'Bosque Misterioso', note: 'Pinos gigantes, hongos luminosos, senderos antiguos y una laguna escondida.', x: -180, z: 248, radius: 14 },
+  { id: 'canyon', name: 'Pueblo del Cañón', note: 'Acantilados rojizos, casas de adobe, oasis con palmeras y puente colgante.', x: -282, z: 425, radius: 14 },
+  { id: 'springs', name: 'Reserva de Termas y Volcán', note: 'Cráter volcánico humeante y pozas termales turquesa con pasarelas de madera.', x: -184, z: 865, radius: 14 },
+  { id: 'botanic', name: 'Jardín Botánico', note: 'Puente rojo sobre estanque de nenúfares, cerezos en flor y pabellón de vidrio.', x: 454, z: 468, radius: 14 },
+  { id: 'bikepark', name: 'Bike Park de Montaña', note: 'Circuito de lomas, torre de salida, rampas de madera y peraltes.', x: 464, z: 248, radius: 16 },
+  { id: 'oldlight', name: 'Faro Viejo y Ruinas Hundidas', note: 'Un antiguo faro de piedra, columnas sumergidas y un barco encallado.', x: -340, z: -20, radius: 12 },
+  { id: 'tulips', name: 'Campos de Molinos y Tulipanes', note: 'Tres molinos holandeses, canal con puente de ladrillo y franjas de tulipanes.', x: 204, z: 824, radius: 16 },
+  { id: 'railway', name: 'Estación Antigua y Túnel', note: 'Estación de ladrillo, vagones cafetería y un túnel de piedra iluminado para cruzar en bici.', x: 285, z: 902, radius: 14 },
   { id: 'wreck', name: 'El Naufragio', note: 'Dejó las costillas en la orilla y un cofre abierto.', x: -184, z: -23, radius: 10 },
   { id: 'descent', name: 'Descenso del Cóndor', note: 'Curvas, lomas y cuarenta metros de caída.', x: -89, z: 854, radius: 6 },
 ] as const

@@ -73,6 +73,12 @@ export const floors = [
   { x: 386, z: 19, w: 6.9, d: 19, tint: paving, kind: 'paving' },
   { x: 212, z: -20, w: 48, d: 9, tint: [.62, .49, .27], kind: 'sand' }, { x: 254, z: 277, w: 19, d: 16, tint: sand, kind: 'sand' }, { x: 478, z: 348, w: 5.5, d: 52, tint: tar, kind: 'asphalt' }, { x: 491, z: 340, w: 9, d: 9, tint: tar, kind: 'asphalt' },
   { x: 100, z: 908, w: 16.8, d: 16.8, tint: gravel, kind: 'gravel' }, { x: 382, z: 250, w: 21, d: 15, tint: gravel, kind: 'gravel' },
+  // Ground tints for the 7 new themed regions (red canyon, volcanic springs, botanical courtyard, coastal cape, railway yard).
+  { x: -285, z: 425, w: 24, d: 20, tint: [.58, .25, .14], kind: 'gravel' },
+  { x: -185, z: 865, w: 24, d: 20, tint: [.19, .2, .22], kind: 'gravel' },
+  { x: 458, z: 468, w: 18, d: 16, tint: [.36, .34, .29], kind: 'paving' },
+  { x: -340, z: -20, w: 22, d: 9, tint: [.62, .49, .27], kind: 'sand' },
+  { x: 285, z: 902, w: 24, d: 10, tint: gravel, kind: 'gravel' },
 ] as const
 // How much of a floor there is at a spot, 0..1, with a ragged edge.
 export function floorAt(x: number, z: number) {

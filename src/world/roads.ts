@@ -209,10 +209,22 @@ const eagleTrail = route('eagle', 'trail', 2.8, [
   [-312, 790], [-362, 816], [-345, 796], [eaglePeak.x, eaglePeak.z],
 ], { reach: 6, ends: [eagleGate.y, undefined], climb: eaglePeak.top, deadEnd: true })
 const summitGate = middle(-230, 672), finish = at(shoreline, -66, 846)
+const descentRoute = route('descent', 'trail', 3.6, [[summitGate.x, summitGate.z], [-238, 706], [-214, 738], [-232, 776], [-204, 812], [-164, 800], [-140, 830], [-108, 858], [finish.x, finish.z]],
+  { reach: 10, grade: .125, ends: [summitGate.y, finish.y], bumps: true })
+const bikeParkStart = middle(434, 220), bikeParkEnd = middle(420, 272)
+const bikeParkTrail = route('bikepark', 'trail', 3.6, [
+  [bikeParkStart.x, bikeParkStart.z], [458, 218], [482, 232], [486, 260], [464, 278], [440, 274], [bikeParkEnd.x, bikeParkEnd.z],
+], { reach: 8, grade: .15, ends: [bikeParkStart.y, bikeParkEnd.y], bumps: true })
+const tulipGate = middle(252, 726)
+const tulipTrail = route('tulips', 'trail', 3.6, [
+  [tulipGate.x, tulipGate.z], [238, 760], [222, 796], [210, 825], [232, 858], [256, 892], [285, 902], [312, 902], [336, 902],
+], { reach: 8, grade: .15, ends: [tulipGate.y, undefined], deadEnd: true })
 const lanes = [
-  mysticTrail, mysticWest, eagleTrail,
-  route('descent', 'trail', 3.6, [[summitGate.x, summitGate.z], [-238, 706], [-214, 738], [-232, 776], [-204, 812], [-164, 800], [-140, 830], [-108, 858], [finish.x, finish.z]],
-    { reach: 10, grade: .125, ends: [summitGate.y, finish.y], bumps: true }),
+  mysticTrail, mysticWest, eagleTrail, descentRoute, bikeParkTrail, tulipTrail,
+  lane('canyon', middle(-376, 404), [[-346, 412], [-316, 420], [-292, 424]]),
+  lane('springs', at(descentRoute, -140, 830), [[-162, 848], [-178, 865]]),
+  lane('botanic', middle(424, 446), [[438, 456], [448, 470]]),
+  lane('oldlight', middle(-280, 10), [[-304, -2], [-326, -12], [-340, -17]]),
   lane('fair', at(plainRoad, 254, 308), [[254, 300], [254, 291]], 4.4),
   lane('observatory', middle(-300, 577), [[-286, 563], [-271, 551]]),
   lane('castle', at(sierra, -132, 540), [[-138, 528], [-147, 513]]),
