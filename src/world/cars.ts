@@ -3,7 +3,7 @@ import {
   TorusGeometry, Vector3, type BufferGeometry,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { bus, icecream, rail, tractor, truck } from './bodywork'
+import { bus, icecream, rail, taxi, tractor, truck } from './bodywork'
 import { fleet, type VehicleId, type VehicleType } from './fleet'
 import { fuse } from './fuse'
 import { cars } from './layout'
@@ -85,7 +85,7 @@ export function carKit() {
     }
     return { loose, material, lamps, glass, chrome, rubber, trim, add, box, oval, bar, hull, wheel }
   }
-  const bodywork: Record<VehicleId, (shop: Workshop, colour: string) => Group> = { car: saloon, pickup, tractor, icecream, bus, truck }
+  const bodywork: Record<VehicleId, (shop: Workshop, colour: string) => Group> = { car: saloon, taxi, pickup, tractor, icecream, bus, truck }
 
   function saloon({ loose, glass, chrome, trim, add, box, oval, bar, hull, wheel }: Workshop, colour: string) {
     const paint = material(colour, .32, .25)

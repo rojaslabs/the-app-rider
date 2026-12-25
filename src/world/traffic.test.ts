@@ -347,3 +347,26 @@ it('the lorry waits for nobody, but slows down for whoever rides in its shelter'
   go(4, 30)
   expect(truck.speed).toBeCloseTo(pace.open, 1)
 })
+
+it('runs yellow taxis across Isla Brisa promenade and avenues without touching or leaving asphalt', () => {
+  traffic = createTraffic(0, 0, generator(9), 0, 6)
+  expect(traffic.cars).toHaveLength(6)
+  expect(traffic.cars.every(c => c.type.id === 'taxi')).toBe(true)
+  const islandRider = { x: 22, z: -250 }, seen = new Set<string>(), allowed = new Set(['promenade', 'avenue0', 'avenue1', 'avenue2'])
+  let touching = 0, travelled = 0
+  for (let t = 0; t < 180; t += .1) {
+    const before = traffic.cars.map(c => c.model.position.clone())
+    traffic.update(.1, islandRider, 0)
+    traffic.cars.forEach((car, i) => {
+      const { position } = car.model, hit = roadAt(position, 3)
+      expect(hit, `${position.x.toFixed(0)},${position.z.toFixed(0)}`).toBeDefined()
+      expect(allowed.has(car.route.name)).toBe(true)
+      seen.add(car.route.name)
+      travelled += position.distanceTo(before[i]!)
+      for (const other of traffic.cars.slice(i + 1)) if (overlap(car, other)) touching++
+    })
+  }
+  expect(touching).toBe(0)
+  expect(seen.size).toBeGreaterThanOrEqual(3)
+  expect(travelled).toBeGreaterThan(2000)
+})

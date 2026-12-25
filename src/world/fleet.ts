@@ -44,6 +44,14 @@ export const fleet = {
     colours: ['#2f7f78', '#d9a13b', '#c9493b', '#e9e4d6', '#3f5f8a', '#6c4a63'],
     horn: 'honk', routes: 'all', share: 0, stops: 0, help: 'none',
   },
+  // Yellow city cabs with checkered doors and a glowing rooftop sign, cruising Isla Brisa.
+  taxi: {
+    id: 'taxi', length: 4.2, width: 1.8, axle: 1.3,
+    circles: [{ at: -1.15, r: .95 }, { at: 0, r: .95 }, { at: 1.15, r: .95 }],
+    pace: { open: 8.2, ring: 7.4, tempers: [.9, .95, 1.0, 1.04] }, accel: 2.1, ease: 9,
+    colours: ['#f2be26', '#ebb01e'],
+    horn: 'toot', routes: ['promenade', 'avenue0', 'avenue1', 'avenue2'], share: 0, stops: 0, help: 'none',
+  },
   pickup: {
     id: 'pickup', length: 4.6, width: 1.9, axle: 1.45,
     circles: [{ at: -1.3, r: 1 }, { at: 0, r: 1 }, { at: 1.3, r: 1 }],

@@ -369,3 +369,77 @@ export function truck(shop: Workshop, colour: string) {
   bar(chrome, at(-1.02, 3.26, 1.86), at(-1.02, 3.42, 1.76), .062)
   return fuse(loose)
 }
+
+// Yellow city taxi: classic saloon body, black-and-white checkered side stripes and illuminated roof sign.
+export function taxi(shop: Workshop, colour: string) {
+  const { loose, material, lamps, glass, chrome, trim, add, box, oval, bar, hull, wheel } = shop
+  const paint = material(colour, .32, .22), ivory = material('#f7f2e4', .5, .05), dark = material('#1f2326', .65, .05)
+  const body = new Shape()
+  body.moveTo(-2.06, .36)
+  body.lineTo(-1.76, .34)
+  body.absarc(-1.3, .34, .46, Math.PI, 0, true)
+  body.lineTo(.84, .34)
+  body.absarc(1.3, .34, .46, Math.PI, 0, true)
+  body.lineTo(1.98, .36)
+  body.quadraticCurveTo(2.14, .38, 2.12, .66)
+  body.quadraticCurveTo(2.1, .84, 1.86, .87)
+  body.quadraticCurveTo(1.3, .95, .9, .99)
+  body.lineTo(-1.5, 1.02)
+  body.quadraticCurveTo(-2.04, 1.01, -2.1, .84)
+  body.quadraticCurveTo(-2.18, .48, -2.06, .36)
+  hull(body, paint, 1.78, .13)
+
+  const cabin = new Shape()
+  cabin.moveTo(.92, .96)
+  cabin.quadraticCurveTo(.55, 1.4, .3, 1.47)
+  cabin.quadraticCurveTo(-.3, 1.54, -.9, 1.46)
+  cabin.quadraticCurveTo(-1.2, 1.36, -1.55, .98)
+  cabin.lineTo(.92, .96)
+  hull(cabin, glass, 1.56, .08)
+  const roof = new Shape()
+  roof.moveTo(.36, 1.43)
+  roof.quadraticCurveTo(.3, 1.5, .18, 1.505)
+  roof.quadraticCurveTo(-.3, 1.57, -.92, 1.48)
+  roof.lineTo(-1.04, 1.42)
+  roof.quadraticCurveTo(-.3, 1.49, .36, 1.43)
+  hull(roof, paint, 1.6, .03)
+
+  // Glowing rooftop TAXI sign box (shares front lamp emissive so it lights up at dusk & night).
+  box(dark, .64, .055, .24, 0, 1.555, -.18, .015)
+  box(lamps.front, .56, .145, .18, 0, 1.64, -.18, .025)
+  for (const s of sides) box(dark, .055, .14, .19, s * .29, 1.64, -.18, .012)
+  box(dark, .34, .032, .195, 0, 1.64, -.18, .006)
+
+  // Underside, doors, checkered stripes, mirrors, wheels and lights.
+  box(trim, 1.5, .28, 3.9, 0, .46, 0, .05)
+  for (const side of sides) {
+    const edge = side * .775
+    bar(paint, at(edge, .98, .91), at(edge, 1.43, .37), .03)
+    bar(paint, at(side * .785, 1, -.3), at(side * .775, 1.47, -.32), .034)
+    bar(paint, at(edge, 1, -1.5), at(edge, 1.41, -.98), .055)
+    bar(chrome, at(side * .8, .995, .92), at(side * .8, 1.02, -1.52), .014)
+    for (const z of [.86, -.3, -.98]) box(trim, .008, .54, .014, side * .891, .72, z, .003)
+    for (const z of [.02, -.72]) box(chrome, .022, .032, .15, side * .9, .87, z, .01)
+    // Two-row black-and-white checkered taxi band along the doors.
+    for (let k = 0; k < 10; k++) {
+      const z = .72 - k * .16
+      box(k % 2 ? ivory : dark, .016, .058, .155, side * .893, .69, z, .004)
+      box(k % 2 ? dark : ivory, .016, .058, .155, side * .893, .63, z, .004)
+    }
+    bar(trim, at(side * .84, 1.02, .78), at(side * .97, 1.07, .74), .02)
+    box(dark, .09, .12, .18, side * 1.0, 1.09, .73, .04)
+
+    for (const z of [-1.3, 1.3]) wheel(side, .8, z, .355)
+
+    oval(lamps.front, .15, .1, .05, side * .6, .69, 2.105)
+    add(new TorusGeometry(.125, .018, 8, 24), chrome, side * .6, .69, 2.125).scale.set(1.2, .82, 1)
+    box(lamps.rear, .3, .15, .05, side * .6, .77, -2.125, .025)
+    box(material('#e08a2c', .3, .1), .09, .06, .03, side * .72, .57, 2.12, .012)
+  }
+  box(dark, .66, .18, .04, 0, .66, 2.12, .02)
+  for (const y of [.61, .66, .71]) box(chrome, .62, .014, .02, 0, y, 2.145, .005)
+  box(dark, 1.82, .13, .16, 0, .46, 2.09, .06)
+  box(dark, 1.82, .13, .16, 0, .47, -2.09, .06)
+  for (const z of [2.18, -2.18]) box(material('#f2be26', .5), .34, .1, .012, 0, .48, z, .004)
+  return fuse(loose)
+}

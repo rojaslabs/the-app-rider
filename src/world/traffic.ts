@@ -3,7 +3,7 @@ import type { Point, Sounding, Tail } from '../core/contracts'
 import { carKit, settle } from './cars'
 import { fleet, type Horn, type VehicleId, type VehicleType } from './fleet'
 import { height } from './relief'
-import { highways, ring, type Route } from './roads'
+import { cityHosts, highways, ring, type Route } from './roads'
 import { createRope, type Rope } from './rope'
 import { halts } from './stops/bus'
 import { movers } from './terrain'
@@ -17,6 +17,17 @@ const gates: Gate[] = highways.flatMap(guest => ([0, 1] as const).map(end => {
   for (const host of network) if (host !== guest) for (const p of host.points) {
     const away = Math.hypot(p.x - tip.x, p.z - tip.z)
     if (away < best.away) best = { host, at: p.s, away }
+  }
+  return { host: best.host, at: best.at, guest, end }
+}))
+
+const cityLoop = cityHosts[0]!, cityAvenues = cityHosts.slice(1)
+const cityGates: Gate[] = cityAvenues.flatMap(guest => ([0, 1] as const).map(end => {
+  const tip = guest.points[end ? guest.points.length - 1 : 0]!
+  let best = { host: cityLoop, at: 0, away: Infinity }
+  for (const p of cityLoop.points) {
+    const away = Math.hypot(p.x - tip.x, p.z - tip.z)
+    if (away < best.away) best = { host: cityLoop, at: p.s, away }
   }
   return { host: best.host, at: best.at, guest, end }
 }))
@@ -47,7 +58,7 @@ type Outfit = {
 }
 type Car = Outfit & {
   outfit: Outfit
-  roams: boolean, special: boolean
+  roams: boolean, special: boolean, city?: boolean
   // The way ahead as a line of points three metres apart, how far along it the car is, and where it ends.
   // `behind` has the last ones it went by, the closest first: a long one still has its rear axle there.
   path: Heading[], behind: Heading[], gone: number, route: Route, s: number, way: number
@@ -83,7 +94,7 @@ const sight = (a: VehicleType, b: VehicleType) => 34 + (a.length + b.length) / 2
 // belong to the ring road. The others roam the country around the rider, wherever that is. The special
 // ones keep to their own roads and do something for the rider. With a number, that many are out at
 // once, each time of another kind; with a list, always those.
-export function createTraffic(count = 6, roaming = 0, random = Math.random, specials: number | readonly VehicleId[] = 0) {
+export function createTraffic(count = 6, roaming = 0, random = Math.random, specials: number | readonly VehicleId[] = 0, taxis = 0) {
   const root = new Group(), { build, lamps } = carKit(), sounds: Sounding[] = []
   for (const [lamp, colour] of [[lamps.front, '#fff0c4'], [lamps.rear, '#ff2a1c']] as const) lamp.emissive.set(colour)
 
@@ -113,16 +124,17 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
     return ahead(1) < ahead(-1) ? 1 : -1
   }
   function extend(car: Car) {
+    const netGates = car.city ? cityGates : gates
     while (car.path.length * stride < 66 + car.gone) {
       const { route, s, way } = car, next = s + way * stride
       const passes = (at: number) => { const ahead = way * (at - s), d = route.closed ? (ahead % route.length + route.length) % route.length : ahead; return d > turn && d <= turn + stride }
-      const exit = (car.roams || car.special) && gates.find(g => g.host === route && passes(g.at) && allowed(car.type, g.guest))
-      if (exit && (car.special || random() < .45)) {
+      const exit = (car.roams || car.special || car.city) && netGates.find(g => g.host === route && passes(g.at) && allowed(car.type, g.guest))
+      if (exit && (car.special || random() < (car.city ? .35 : .45))) {
         join(car, exit.guest, exit.end ? exit.guest.length - turn : turn, exit.end ? -1 : 1)
         continue
       }
       if (!route.closed && (next < turn || next > route.length - turn)) {
-        const gate = gates.find(g => g.guest === route && g.end === (way > 0 ? 1 : 0))!, side = car.special ? homeward(car, gate) : random() < .5 ? -1 : 1
+        const gate = netGates.find(g => g.guest === route && g.end === (way > 0 ? 1 : 0))!, side = car.special ? homeward(car, gate) : random() < .5 ? -1 : 1
         join(car, gate.host, gate.at + side * turn, side)
         continue
       }
@@ -168,11 +180,17 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
     if (next.voice) sounds.push(next.voice)
   }
   const chosen = typeof specials === 'number' ? Array.from<undefined>({ length: Math.min(specials, spare.length) }) : specials
-  const cars: Car[] = Array.from({ length: count + roaming + chosen.length }, (_, i) => {
-    const special = i >= count + roaming, id = special ? chosen[i - count - roaming] : 'car'
-    const car = { roams: i >= count && !special, special, look: 0 } as Car
+  const baseCount = count + roaming + chosen.length
+  const cars: Car[] = Array.from({ length: baseCount + taxis }, (_, i) => {
+    const city = i >= baseCount
+    const special = !city && i >= count + roaming, id = city ? 'taxi' : special ? chosen[i - count - roaming] : 'car'
+    const car = { roams: !city && i >= count && !special, special, city, look: 0 } as Car
     wear(car, id ? outfit(fleet[id], i) : lucky())
     if (i < count) start(car, ring, ring.length * i / count + 20, i % 2 ? 1 : -1)
+    if (city) {
+      const k = i - baseCount
+      start(car, cityLoop, cityLoop.length * k / taxis + 18, k % 2 ? 1 : -1)
+    }
     return car
   })
   // Out of sight, but coming: that is where the roaming cars appear.
@@ -371,13 +389,17 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
         }
         car.model.visible = away < 420
       }
+      if (car.city) {
+        const { x, z } = car.model.position
+        car.model.visible = Math.hypot(x - rider.x, z - rider.z) < 420
+      }
       const { x, z } = car.model.position, { type, voice } = car, half = type.length / 2
       const others = cars.filter(o => o !== car && Math.hypot(o.model.position.x - x, o.model.position.z - z) < sight(type, o.type)
         // Of two that block each other, the first one goes. Nobody waits for ever, except behind a bus.
         && !(o.blocker === car && cars.indexOf(car) < cars.indexOf(o)) && !(car.stuck > 6 && o === car.blocker && !boarding(o)))
       const watch = Math.hypot(rider.x - x, rider.z - z) < 40
       const { tow, draft } = type, { ring: slow, open, tempers, chase = open, pass = open } = type.pace
-      let cruise = (car.route === ring ? slow : open) * tempers[cars.indexOf(car) % tempers.length]!, { accel } = type
+      let cruise = (car.route === ring || car.city ? slow : open) * tempers[cars.indexOf(car) % tempers.length]!, { accel } = type
       if (type.help !== 'none') {
         const { ux, uz } = car.path[0]!, ahead = (rider.x - x) * ux + (rider.z - z) * uz
         const going = pace.x * ux + pace.z * uz, front = ahead < -half - 4
