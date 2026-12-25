@@ -3,12 +3,29 @@ import {
   TorusGeometry, Vector3, type BufferGeometry,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { icecream, tractor } from './bodywork'
 import { fleet, type VehicleId, type VehicleType } from './fleet'
 import { fuse } from './fuse'
 import { cars } from './layout'
 import { height } from './relief'
 
 const up = new Vector3(0, 1, 0)
+type Part = Mesh<BufferGeometry, MeshStandardMaterial>
+type Skin = MeshStandardMaterial
+// Tools to put a vehicle together out of loose parts, measured in metres and with the front facing +Z.
+export type Workshop = {
+  loose: Part[]
+  material(colour: string, roughness?: number, metalness?: number): Skin
+  lamps: { front: Skin, rear: Skin }
+  glass: Skin, chrome: Skin, rubber: Skin, trim: Skin
+  add(geometry: BufferGeometry, skin: Skin, px?: number, py?: number, pz?: number): Part
+  box(skin: Skin, w: number, h: number, d: number, px: number, py: number, pz: number, radius?: number): Part
+  oval(skin: Skin, w: number, h: number, d: number, px: number, py: number, pz: number): void
+  bar(skin: Skin, a: Vector3, b: Vector3, radius: number): void
+  // A side profile drawn in (length, height), extruded across the car with soft edges.
+  hull(shape: Shape, skin: Skin, width: number, bevel: number, side?: number): void
+  wheel(side: number, x: number, z: number, radius: number, thick?: number): void
+}
 
 // Bodywork of the whole fleet. The front faces +Z.
 export function carKit() {
@@ -24,12 +41,11 @@ export function carKit() {
   const built = new Map<string, Group>()
   function build({ id }: VehicleType, colour: string) {
     const key = `${id} ${colour}`
-    if (!built.has(key)) built.set(key, bodywork[id as VehicleId](colour))
+    if (!built.has(key)) built.set(key, bodywork[id as VehicleId](workshop(), colour))
     return built.get(key)!.clone()
   }
-  // Tools to put one together out of loose parts.
-  function workshop() {
-    const loose: Mesh<BufferGeometry, MeshStandardMaterial>[] = []
+  function workshop(): Workshop {
+    const loose: Part[] = []
     const glass = material('#325670', .08, .55), chrome = material('#c9d0d2', .25, .6)
     const rubber = material('#1d2023', .85), trim = material('#2a3034', .6)
     function add(geometry: BufferGeometry, skin: MeshStandardMaterial, px = 0, py = 0, pz = 0) {
@@ -48,7 +64,6 @@ export function carKit() {
       mesh.position.lerpVectors(a, b, .5)
       mesh.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize())
     }
-    // A side profile drawn in (length, height), extruded across the car with soft edges.
     function hull(shape: Shape, skin: MeshStandardMaterial, width: number, bevel: number, side = 0) {
       const geometry = new ExtrudeGeometry(shape, {
         depth: width - 2 * bevel, bevelThickness: bevel, bevelSize: bevel,
@@ -64,12 +79,12 @@ export function carKit() {
       add(new TorusGeometry(rim * .67, .022, 5, 18), chrome, side * (x + .075), radius, z).rotation.y = Math.PI / 2
       oval(chrome, .045, .11, .11, side * (x + .065), radius, z)
     }
-    return { loose, glass, chrome, rubber, trim, add, box, oval, bar, hull, wheel }
+    return { loose, material, lamps, glass, chrome, rubber, trim, add, box, oval, bar, hull, wheel }
   }
-  const bodywork: Record<VehicleId, (colour: string) => Group> = { car: saloon, pickup }
+  const bodywork: Record<VehicleId, (shop: Workshop, colour: string) => Group> = { car: saloon, pickup, tractor, icecream }
 
-  function saloon(colour: string) {
-    const { loose, glass, chrome, trim, add, box, oval, bar, hull, wheel } = workshop(), paint = material(colour, .32, .25)
+  function saloon({ loose, glass, chrome, trim, add, box, oval, bar, hull, wheel }: Workshop, colour: string) {
+    const paint = material(colour, .32, .25)
     const body = new Shape()
     body.moveTo(-2.06, .36)
     body.lineTo(-1.76, .34)
@@ -132,8 +147,8 @@ export function carKit() {
   }
 
   // An old farm truck: round nose, separate mudguards, a small cab and planks around the bed.
-  function pickup(colour: string) {
-    const { loose, glass, chrome, trim, add, box, oval, bar, hull, wheel } = workshop(), paint = material(colour, .5, .12)
+  function pickup({ loose, glass, chrome, trim, add, box, oval, bar, hull, wheel }: Workshop, colour: string) {
+    const paint = material(colour, .5, .12)
     const cream = material('#efe2c4', .55, .05), wood = material('#a9794a', .85), pale = material('#c39660', .85), rust = material('#8f5637', .9)
     // From one end to the other: chassis, bonnet, cab and roof.
     box(trim, 1.1, .2, 4.3, 0, .5, 0, .04)

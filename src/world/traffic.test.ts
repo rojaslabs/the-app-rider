@@ -4,7 +4,7 @@ import { generator } from './growth'
 import { highways, ring, roadAt } from './roads'
 import { movers, terrain } from './terrain'
 import { createTraffic } from './traffic'
-import { fleet } from './fleet'
+import { fleet, type VehicleId } from './fleet'
 
 let traffic: ReturnType<typeof createTraffic>
 afterEach(() => traffic.dispose())
@@ -77,7 +77,7 @@ it('releases its obstacles', () => {
 })
 
 it('keeps the pickup on the circuit for twenty minutes without getting stuck', () => {
-  traffic = createTraffic(3, 3, generator(7), 1)
+  traffic = createTraffic(3, 3, generator(7), ['pickup'])
   const pickup = traffic.cars.find(car => car.type.id === 'pickup')!, circuit = highways[0]!
   // A rider going about the valley, sometimes far from the circuit.
   let onRing = 0, idle = 0, longest = 0, met = 0, near = false, ground = 0, touching = 0
@@ -106,7 +106,7 @@ it('keeps the pickup on the circuit for twenty minutes without getting stuck', (
 }, 60000)
 
 it('crosses the ring and comes back to the circuit, all by itself', () => {
-  traffic = createTraffic(0, 0, generator(3), 1)
+  traffic = createTraffic(0, 0, generator(3), ['pickup'])
   const [pickup] = traffic.cars as [typeof traffic.cars[number]], roads: string[] = []
   // Nobody around: it is never sent anywhere else.
   const rider = () => ({ x: pickup.model.position.x + 150, z: pickup.model.position.z })
@@ -119,15 +119,16 @@ it('crosses the ring and comes back to the circuit, all by itself', () => {
   roads.slice(1).forEach((name, i) => { expect(new Set([name, roads[i]])).toEqual(new Set(['circuit', 'ring'])) })
 }, 60000)
 
-it('slows down when it hears the bell close by, and only then', () => {
-  traffic = createTraffic(0, 0, generator(3), 1)
-  const [pickup] = traffic.cars as [typeof traffic.cars[number]], { pace, tow } = fleet.pickup
+const ropes = (Object.keys(fleet) as VehicleId[]).filter(id => fleet[id].help === 'rope')
+it.each(ropes)('%s: slows down when it hears the bell close by, and only then', id => {
+  traffic = createTraffic(0, 0, generator(3), [id])
+  const [pickup] = traffic.cars as [typeof traffic.cars[number]], { pace } = fleet[id], tow = pickup.type.tow!
   const behind = (d: number) => { const yaw = pickup.model.rotation.y, { x, z } = pickup.model.position; return { x: x - Math.sin(yaw) * d, z: z - Math.cos(yaw) * d } }
   const go = (seconds: number, d: number, hand?: Vector3) => { for (let t = 0; t < seconds; t += .05) traffic.update(.05, behind(d), 0, hand) }
   go(8, 30)
   expect(pickup.speed).toBeCloseTo(pace.open, 1)
   expect(traffic.hail(behind(30))).toBeUndefined()
-  expect(traffic.hail(behind(20))).toBe('toot')
+  expect(traffic.hail(behind(20))).toBe(pickup.type.horn)
   go(3, 20)
   expect(pickup.speed).toBeCloseTo(tow.waiting, 1)
   go(4.5, 20)
@@ -148,7 +149,7 @@ it('slows down when it hears the bell close by, and only then', () => {
 })
 
 it('gets past a slow rider when the other lane is free', () => {
-  traffic = createTraffic(0, 0, generator(3), 1)
+  traffic = createTraffic(0, 0, generator(3), ['pickup'])
   const [pickup] = traffic.cars as [typeof traffic.cars[number]]
   // Climbing at 3 m/s, forty metres ahead on the same lane.
   const line = pickup.path.slice(0, 60).map(({ x, z }) => ({ x, z })), at = (s: number) => { const i = Math.min(line.length - 2, Math.floor(s / 3)), t = s / 3 - i, a = line[i]!, b = line[i + 1]!; return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t } }
@@ -165,3 +166,49 @@ it('gets past a slow rider when the other lane is free', () => {
   for (let t = 0; t < 3; t += .05) traffic.update(.05, rider, 0)
   expect(Math.abs(pickup.shift)).toBeLessThan(.05)
 })
+
+// Going about the whole valley, stopping now and then.
+const wander = (t: number) => ({ x: 25 + 400 * Math.sin(t / 97), z: 390 + 370 * Math.cos(t / 131) })
+
+it('sends out another kind each time, never two alike nor more than told', () => {
+  traffic = createTraffic(1, 1, generator(5), 2)
+  const seen = new Map<string, number>(), special = () => traffic.cars.filter(car => car.special), fixed = 2 * fleet.car.circles.length
+  for (let t = 0; t < 900; t += .1) {
+    traffic.update(.1, wander(t), 0)
+    const out = special(), ids = out.map(car => car.type.id)
+    expect(new Set(ids).size).toBe(2)
+    for (const id of ids) seen.set(id, (seen.get(id) ?? 0) + .1)
+    // Only what is on the road can be bumped into or heard, exactly where it is drawn.
+    expect(movers).toHaveLength(fixed + out.reduce((sum, car) => sum + car.type.circles.length, 0))
+    expect(traffic.sounds.map(o => o.sound)).toEqual(out.flatMap(car => car.type.voice ?? []))
+    for (const { type, body, model: { position: { x, z } } } of out) {
+      expect(movers).toEqual(expect.arrayContaining(body))
+      expect(Math.max(...body.map(b => Math.hypot(b.x - x, b.z - z)))).toBeLessThan(type.length / 2)
+      const voice = type.voice && traffic.sounds.find(o => o.sound === type.voice)
+      if (voice) expect(Math.hypot(voice.x - x, voice.z - z)).toBeLessThan(.001)
+    }
+  }
+  expect([...seen.keys()].sort()).toEqual(Object.values(fleet).filter(o => o.share).map(o => o.id).sort())
+  for (const [id, time] of seen) expect(time, id).toBeGreaterThan(20)
+}, 60000)
+
+it.each(ropes)('%s: goes around for twenty minutes on its own roads without getting stuck', id => {
+  traffic = createTraffic(2, 4, generator(11), [id])
+  const car = traffic.cars.find(o => o.special)!, { pace, routes } = car.type
+  let idle = 0, longest = 0, ground = 0, own = 0, met = 0, near = false
+  for (let t = 0; t < 1200; t += .1) {
+    const rider = wander(t), before = car.model.position.clone()
+    traffic.update(.1, rider, 0)
+    const moved = car.model.position.distanceTo(before), away = Math.hypot(car.model.position.x - rider.x, car.model.position.z - rider.z)
+    idle = car.speed < .5 ? idle + .1 : 0
+    longest = Math.max(longest, idle)
+    if (moved < 3) ground += moved
+    if (routes === 'all' || routes.includes(car.route.name)) own += .1
+    if (away < 40 && !near) met++
+    near = away < 40
+  }
+  expect(longest).toBeLessThan(15)
+  expect(ground).toBeGreaterThan(1200 * pace.open * .8)
+  expect(own).toBeGreaterThan(1000)
+  expect(met).toBeGreaterThan(2)
+}, 60000)

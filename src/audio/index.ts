@@ -7,7 +7,7 @@ export type { Cue }
 export function createAudio(bus: Bus): AudioPort & {
   update(state: GameState, feedback?: DriveFeedback, wet?: number): void
   cue(kind: Cue, strength?: number): void
-  engine(near: number, speed: number, effort: number): void
+  engine(near: number, speed: number, effort: number, pitch?: number): void
   ambience(rain: number, night: number): void
   surround(ear: Ear, sources: readonly Sounding[]): void
 } {
@@ -38,7 +38,7 @@ export function createAudio(bus: Bus): AudioPort & {
     ambience(rain, night) { sound?.ambience(rain, night) },
     surround(ear, sources) { sound?.surround(ear, sources) },
     cue(kind, strength = 1) { sound?.cue(kind, strength) },
-    engine(near, speed, effort) { sound?.engine(near, speed, effort) },
+    engine(near, speed, effort, pitch) { sound?.engine(near, speed, effort, pitch) },
     dispose() {
       disposed = true
       off.forEach(remove => remove())

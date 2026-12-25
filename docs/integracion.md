@@ -44,7 +44,7 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 `movers` de `src/world/terrain.ts` es la lista de cuerpos circulares en movimiento. `createTraffic(fijos, errantes)` agrega ahí sus autos y resolve los trata como obstáculos. Los fijos dan vueltas a la circunvalación; los errantes recorren las calles del valle y reaparecen lejos del repartidor cuando los deja atrás.
 
-`src/world/fleet.ts` es la tabla de tipos de vehículo: medidas, círculos de choque, velocidades, colores, bocina, rutas permitidas, frecuencia y ayuda. El tráfico no conoce ningún tipo por su nombre. Agregar uno es una fila más y su carrocería en `bodywork` de `src/world/cars.ts`; `src/world/fleet.test.ts` revisa que medidas, modelo y choques coincidan. El último parámetro de `createTraffic` dice cuántos son especiales.
+`src/world/fleet.ts` es la tabla de tipos de vehículo: medidas, círculos de choque, velocidades, colores, bocina, rutas permitidas, frecuencia y ayuda. El tráfico no conoce ningún tipo por su nombre. Agregar uno es una fila más y su carrocería en `src/world/bodywork.ts`, hecha con las herramientas de `carKit`; `src/world/fleet.test.ts` revisa que medidas, modelo y choques coincidan. El último parámetro de `createTraffic` dice cuántos especiales hay a la vez: cada vez que uno queda fuera de la vista sale otro tipo, elegido por `share`, y nunca dos iguales. Con una lista de tipos salen siempre esos, para las pruebas. `voice` es el sonido propio de un tipo, que va en `traffic.sounds`, y `engine` el tono de su motor. `pace.chase` y `pace.pass` son las velocidades con que alcanza y adelanta al repartidor; los que nunca lo alcanzan aparecen delante.
 
 `src/world/dust.ts` levanta lo que las ruedas sacan del suelo: nubes de polvo y terrones en tierra, briznas y algún pétalo en el pasto, paja en los cultivos y barro o gotas con lluvia. La tabla `gives` dice cuánto suelta cada suelo por metro; los colores salen de `dustOf`. Lo usa `src/world/wake.ts`.
 
@@ -97,7 +97,7 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - Controls suma grab, verdadero mientras se mantiene el botón. DriveFeedback suma towed: verdadero al ir remolcado, falso cuando hay una cuerda al alcance y ausente en otro caso. Driver suma tow(ancla?).
 - DriveFeedback suma cargo y Driver suma carry(tipo). Con la carga normal no se informa nada.
 - Las formas compartidas (`sketch`, `clay`, `hen`) viven en `src/core/shapes` para que src/vehicles no dependa de src/world.
-- El audio suma las señales gravel, bleat, moo, cluck, quack, bark, meow, crack, creak, slosh, coo, toot y rope, y engine(cercanía, velocidad, esfuerzo) para un motor próximo.
+- El audio suma las señales gravel, bleat, moo, cluck, quack, bark, meow, crack, creak, slosh, coo, toot y rope, y engine(cercanía, velocidad, esfuerzo, tono?) para un motor próximo.
 - Desaparecen los días: Day, Order.day, title y size, GameState.day, la acción nextDay y el evento dayEnd.
 - Order pasa a tener id, chain, requires, person, message, cargo, pickupId, destinationId, reactions (perfect y rough), change y after, estos dos opcionales. Outcome es 'perfect' o 'rough'.
 - GameState suma results, con el resultado de cada pedido completado. El evento delivered lleva el pedido y su resultado. SaveV1 pasa a SaveV2.

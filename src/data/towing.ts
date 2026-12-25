@@ -4,4 +4,4 @@ export const towTexts = {
   hold: 'Suelta {key} para seguir por tu cuenta · A y D te mueven',
   keys: { keyboard: 'F', gamepad: 'X', touch: '✊' },
 } as const
-export const towHelp = 'Si oyes un motor viejo en el circuito del valle, toca el timbre: la camioneta baja la velocidad. Acércate a la cuerda amarilla y mantén F (X en el mando) para que te remolque. Sueltas cuando quieras y conservas el impulso.'
+export const towHelp = 'Lo que lleva algo amarillo atrás te puede remolcar: la camioneta vieja, el tractor y el camión de los helados, que se oye de lejos. Toca el timbre y baja la velocidad. Acércate a la cuerda y mantén F (X en el mando). Sueltas cuando quieras y conservas el impulso.'

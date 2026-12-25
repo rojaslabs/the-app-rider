@@ -145,13 +145,13 @@ export function createSynth(context: BaseAudioContext) {
       chain.frequency.setTargetAtTime(mix.band, now, .06)
       wheel.gain.setTargetAtTime(mix.wheel, now, .05)
     },
-    // `near` 0..1, speed in m/s and how hard it works, 0..1.
-    engine(near: number, speed: number, effort: number) {
-      const now = context.currentTime, turns = 34 + 4.2 * speed + 14 * effort
+    // `near` 0..1, speed in m/s, how hard it works, 0..1, and how high it sounds next to a pickup.
+    engine(near: number, speed: number, effort: number, pitch = 1) {
+      const now = context.currentTime, turns = pitch * (34 + 4.2 * speed + 14 * effort)
       engine.gain.setTargetAtTime(near * (.3 + .3 * effort), now, .15)
       motor.frequency.setTargetAtTime(turns, now, .2)
       cough.frequency.setTargetAtTime(turns / 4, now, .2)
-      growl.frequency.setTargetAtTime(190 + 22 * speed + 220 * effort, now, .2)
+      growl.frequency.setTargetAtTime((190 + 22 * speed + 220 * effort) * Math.sqrt(pitch), now, .2)
     },
     // Everything with a place of its own, once per frame.
     surround(ear: Ear, sources: readonly Sounding[]) { places.update(ear, sources) },

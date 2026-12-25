@@ -8,13 +8,16 @@ export type VehicleType = {
   // Collision circles, `at` metres ahead of the middle.
   circles: readonly { at: number, r: number }[]
   axle: number // from the middle to each axle
-  // Usual speed on the open road and on the ring, and the share of it that suits each driver.
-  pace: { open: number, ring: number, tempers: readonly number[] }
+  // Usual speed on the open road and on the ring, and the share of it that suits each driver. The
+  // special ones make up ground at `chase` while far behind the rider, and go past at `pass`.
+  pace: { open: number, ring: number, tempers: readonly number[], chase?: number, pass?: number }
   accel: number
   ease: number // how hard it slows down when nothing is in the way, m/s²
   colours: readonly string[]
   horn: Horn
-  routes: 'all' | readonly string[] // names from roads.ts; it only crosses the ring to come back to them
+  voice?: string // what it lets be heard on its way, a row of src/audio/performers.ts
+  engine?: number // pitch of its engine, lower the bigger it is
+  routes: 'all' | readonly string[] // names from roads.ts; it only takes others to come back to them
   share: number // how often it turns up among the special ones
   stops: number // seconds at every bus stop, 0 when it passes by
   // What it does for the rider: nothing, a rope to hold on to or still air behind it.
@@ -38,10 +41,27 @@ export const fleet = {
   pickup: {
     id: 'pickup', length: 4.6, width: 1.9, axle: 1.45,
     circles: [{ at: -1.3, r: 1 }, { at: 0, r: 1 }, { at: 1.3, r: 1 }],
-    pace: { open: 7, ring: 7, tempers: [1] }, accel: 1.8, ease: 2.6,
+    pace: { open: 7, ring: 7, tempers: [1], chase: 11, pass: 10 }, accel: 1.8, ease: 2.6,
     colours: ['#7fae9b'],
-    horn: 'toot', routes: ['circuit'], share: 1, stops: 0, help: 'rope',
+    horn: 'toot', engine: 1, routes: ['circuit'], share: 3, stops: 0, help: 'rope',
     tow: { waiting: 4.5, wait: 8, towing: 9.5, accel: .9, after: 4, rope: 1.6, height: .8 },
+  },
+  // Slower than a bicycle, among the fields. What it pulls hardly notices.
+  tractor: {
+    id: 'tractor', length: 4.4, width: 2, axle: 1.2,
+    circles: [{ at: -1.1, r: 1.1 }, { at: 0, r: 1.1 }, { at: 1.1, r: 1.1 }],
+    pace: { open: 4.5, ring: 4.5, tempers: [1], chase: 6.5, pass: 6.5 }, accel: .8, ease: 2,
+    colours: ['#3f6f9f'],
+    horn: 'toot', engine: .62, routes: ['valley', 'plain', 'circuit'], share: 2, stops: 0, help: 'rope',
+    tow: { waiting: 3.5, wait: 8, towing: 5, accel: .35, after: 4, rope: 1.6, height: .72 },
+  },
+  icecream: {
+    id: 'icecream', length: 4.8, width: 2, axle: 1.5,
+    circles: [{ at: -1.35, r: 1.05 }, { at: 0, r: 1.05 }, { at: 1.35, r: 1.05 }],
+    pace: { open: 6, ring: 6, tempers: [1], chase: 10, pass: 9 }, accel: 1.4, ease: 2.4,
+    colours: ['#eeb0bd'],
+    horn: 'toot', voice: 'icecream', engine: 1.2, routes: ['circuit', 'valley', 'port'], share: 2, stops: 0, help: 'rope',
+    tow: { waiting: 4, wait: 8, towing: 8, accel: .8, after: 4, rope: 1.6, height: .74 },
   },
 } as const satisfies Record<string, VehicleType>
 export type VehicleId = keyof typeof fleet

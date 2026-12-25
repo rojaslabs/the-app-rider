@@ -8,7 +8,7 @@ Una circunvalación con puente sobre el lago rodea la villa. Tres avenidas, cinc
 
 El salto es un gesto alegre, no una prueba: mantener agacha al repartidor y soltar despega la bici, más alto cuanto más se cargó. Sirve para subir veredas y pasar sobre piedras y charcos. No abre atajos ni cruza cercos, y la caída nunca bota a nadie ni daña por sí sola la carga.
 
-Algunos vehículos ayudan en vez de estorbar. La camioneta vieja del circuito oye el timbre, baja la velocidad y remolca al repartidor con una cuerda amarilla mientras mantenga el botón. Es un descanso, no un desafío: soltarse nunca bota a nadie y el impulso se conserva. Solo lo que tiene agarre lleva algo amarillo atrás.
+Algunos vehículos ayudan en vez de estorbar. La camioneta vieja del circuito oye el timbre, baja la velocidad y remolca al repartidor con una cuerda amarilla mientras mantenga el botón. El tractor hace lo mismo entre los campos, muy despacio, y el camión de los helados, que se oye antes de verse. Salen por turnos, nunca más de dos a la vez. Es un descanso, no un desafío: soltarse nunca bota a nadie y el impulso se conserva. Solo lo que tiene agarre lleva algo amarillo atrás.
 
 Portones de tablas viejas cierran atajos olvidados. Se rompen al cruzarlos con vuelo y quedan abiertos para siempre: es una alegría, no una prueba. Quien llega despacio rebota sin caerse. La franja coral los anuncia de lejos, y ese color no se usa para nada más en el escenario, salvo el marcador de destino.
 
