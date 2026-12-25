@@ -55,7 +55,10 @@ export function createRider() {
     const seat = into(hip), top = into(chest), spine = top.clone().sub(seat).normalize()
     // The pelvis tips half as much as the back, and the back makes up for the rest.
     const tip = frame(spine.clone().lerp(new Vector3(0, 1, 0), .45), ahead), root = seat.clone().add(pelvis.clone().applyQuaternion(tip)), middle = root.clone().add(waist.clone().applyQuaternion(tip))
-    const back = frame(top.clone().addScaledVector(spine, torso * .12).sub(middle), ahead)
+    // Keep the shoulders across the bike. In a deep crouch the spine can point almost
+    // straight ahead, so using that direction as the chest's front can flip the pack.
+    const upperSpine = top.clone().addScaledVector(spine, torso * .12).sub(middle)
+    const back = frame(upperSpine, across.clone().cross(upperSpine))
     bones[0]!.position.copy(root)
     bones[0]!.quaternion.copy(tip)
     bones[1]!.quaternion.copy(tip).invert().multiply(back)

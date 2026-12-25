@@ -1,6 +1,7 @@
 import { Mesh, SkinnedMesh, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import type { DriveFeedback } from '../core/contracts'
+import { createHop } from './hop'
 import { createModel } from './model'
 
 const riding: DriveFeedback = { effort: .6, braking: false }
@@ -50,6 +51,27 @@ it('keeps both shoes on the pedals and both hands on the handlebar while pedalli
     }
   }
 }, 30000)
+
+it.each([
+  { speed: 6, steer: 0, effort: 1, grade: .12, flow: 3, draft: 0 },
+  { speed: 10, steer: 0, effort: 0, grade: -.12, flow: 0, draft: 0 },
+  { speed: 9, steer: .6, effort: 1, grade: 0, flow: 3, draft: 1 },
+])('keeps the pack on the back while charging and releasing a hop at $speed m/s', ({ speed, steer, ...ride }) => {
+  const { animate, person, rider } = parts(), hop = createHop()
+  const chest = person.skeleton.bones[1]!
+  // Measure the centre of the flap and the spine directly beneath it in bicycle space.
+  const at = (z: number) => rider.group.worldToLocal(chest.localToWorld(new Vector3(0, .28, z)))
+  for (let i = 0; i < 240; i++) {
+    const down = i >= 90 && i < 210
+    hop.step(1 / 60, { down, up: i === 210, free: i <= 210 })
+    const feedback = { ...ride, braking: false, crouch: hop.crouch, ...i > 210 ? { air: .2 } : {} }
+    animate(1 / 60, speed, steer, i * .16, feedback, 0)
+    const flap = at(-.28), spine = at(0)
+    expect(flap.y - spine.y).toBeGreaterThan(.12)
+    expect(flap.z).toBeGreaterThan(spine.z)
+    if (hop.crouch > .99) expect(Math.abs(flap.x)).toBeLessThan(steer ? .08 : .03)
+  }
+})
 
 it('bends knees forwards and elbows down, whatever he does', () => {
   const { animate, model } = parts(), bones: Record<string, Vector3> = {}

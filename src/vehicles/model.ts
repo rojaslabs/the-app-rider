@@ -196,14 +196,15 @@ export function createModel() {
   rider.group.add(grip)
   const grips = point(1.115, -.33, .28)
   function seated(phase: number, feedback: DriveFeedback, turn: number, bounce: number, time = 0): Stance {
-    const sway = Math.cos(phase) * feedback.effort
-    const lean = feedback.braking ? .025 : -.035 * feedback.effort - Math.max(0, feedback.grade ?? 0) * .25
+    const { crouch = 0 } = feedback
+    const effort = feedback.effort * (1 - crouch)
+    const sway = Math.cos(phase) * effort
+    const lean = feedback.braking ? .025 : -.035 * effort - Math.max(0, feedback.grade ?? 0) * .25
     const breathe = .006 * Math.sin(time * 1.9)
-    const pump = .016 * Math.abs(Math.sin(phase)) * feedback.effort
+    const pump = .016 * Math.abs(Math.sin(phase)) * effort
     const tilt = turn * .11
     // Gathering for a hop, elbows and back bend; in the air the rider rises off the saddle and the
     // bicycle comes up to meet the knees.
-    const { crouch = 0 } = feedback
     const hip = point(.985 + bounce + .015 * crouch + .085 * perch, .16 + .05 * crouch + .07 * perch, .022 * sway)
     const chest = point(1.375 + bounce + breathe - pump - .15 * crouch + .05 * perch, -.07 + lean - .06 * crouch - .02 * perch, .055 * sway - tilt)
     const feet = [-1, 1].map(side => point(.4 + side * .15 * Math.cos(phase), .08 - side * .15 * Math.sin(phase), side * .12)) as Stance['feet']
@@ -216,8 +217,8 @@ export function createModel() {
   let corner = 0
   let time = 0
   let backing = 0
-  let stand = 0
-  let tuck = 0
+  let standing = 0
+  let tucking = 0
   // How far off the saddle, 0..1.
   let perch = 0
   function animate(dt: number, speed: number, steer: number, phase: number,
@@ -247,8 +248,11 @@ export function createModel() {
     // Out of the saddle on climbs or in full rhythm, rocking the bicycle; low when flying downhill.
     const toward = (value: number, goal: boolean, rate: number) => value + (Number(goal) - value) * (1 - Math.exp(-rate * dt))
     const pushing = speed > .5 && feedback.effort > 0
-    stand = toward(stand, pushing && ((feedback.grade ?? 0) > .06 || (feedback.flow ?? 0) >= 2), 5)
-    tuck = toward(tuck, speed > 7.3 && (!feedback.effort || (feedback.draft ?? 0) > .5) && !feedback.braking, 3)
+    standing = toward(standing, pushing && ((feedback.grade ?? 0) > .06 || (feedback.flow ?? 0) >= 2), 5)
+    tucking = toward(tucking, speed > 7.3 && (!feedback.effort || (feedback.draft ?? 0) > .5) && !feedback.braking, 3)
+    // Blend between poses. Adding the downhill tuck to a full crouch folds the torso over the bars.
+    const riding = 1 - (feedback.crouch ?? 0)
+    const tuck = riding * tucking, stand = riding * (1 - tucking) * standing
     const rock = .075 * stand * Math.sin(phase)
     body.rotation.z = Math.max(-.66, Math.min(.66, corner + wobble + rock)) - support * .145
     perch += (Number(feedback.air !== undefined) - perch) * (1 - Math.exp(-15 * dt))
