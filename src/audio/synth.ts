@@ -95,7 +95,7 @@ export function createSynth(context: BaseAudioContext) {
   let quiet = 0
   let nextTick = 0
   let lastFlow = 0
-  let under = still, only = false
+  let under = still, only = false, flying = false
   let lastSpeed = -1
   let lastLoad = -1
   return {
@@ -118,7 +118,11 @@ export function createSynth(context: BaseAudioContext) {
       const now = context.currentTime
       under = feedback?.floor ?? under
       // Joints and stones go by the metres ridden, so this one runs on every frame.
-      ground.update({ ...under, wet, speed: pace, travelled: feedback?.travelled ?? 0, corner: feedback?.corner ?? 0, skid: feedback?.skid ?? 0, braking: !!feedback?.braking })
+      const aloft = feedback?.air !== undefined
+      if (feedback?.landed) ground.land(feedback.landed)
+      if (aloft && !flying) hiss(760, .1, .12)
+      flying = aloft
+      ground.update({ ...under, wet, speed: aloft ? 0 : pace, travelled: feedback?.travelled ?? 0, corner: feedback?.corner ?? 0, skid: feedback?.skid ?? 0, braking: !!feedback?.braking })
       if (mix.ticks && state.pose.speed > 0 && now >= nextTick) {
         blip(2400, .045, .018)
         nextTick = now + 1 / mix.ticks

@@ -36,9 +36,9 @@ test('entrega y recarga', async ({ page }, info) => {
         await frame()
       }
       key(code, false)
-      key('Space', true)
+      key('KeyX', true)
       for (let i = 0; i < 120 && read().speed !== 0; i++) await frame()
-      key('Space', false)
+      key('KeyX', false)
       return read()
     }, { axis, target })
     console.log(axis, pose)

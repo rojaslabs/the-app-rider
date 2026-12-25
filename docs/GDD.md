@@ -6,6 +6,8 @@ Eliges un pedido en los mensajes del teléfono, recoges el paquete y trazas tu r
 
 Una circunvalación con puente sobre el lago rodea la villa. Tres avenidas, cinco senderos y tres entradas cortas (café, granja y molino) la conectan con el centro y con once lugares para descubrir. Visitarlos es optativo y solo deja una marca en el mapa. El suroeste es montañoso: la carretera trepa en cornisa entre farallones y la bajada hacia el sur es el premio. Todo elemento debe tener sentido en su lugar: el agua nace en la roca y termina en el lago, los letreros apuntan a lo que nombran y cada edificio visitable tiene un camino hasta su puerta. El tráfico siempre cede ante el repartidor. Los animales también: nunca se atropella a ninguno.
 
+El salto es un gesto alegre, no una prueba: mantener agacha al repartidor y soltar despega la bici, más alto cuanto más se cargó. Sirve para subir veredas y pasar sobre piedras y charcos. No abre atajos ni cruza cercos, y la caída nunca bota a nadie ni daña por sí sola la carga.
+
 Algunos vehículos ayudan en vez de estorbar. La camioneta vieja del circuito oye el timbre, baja la velocidad y remolca al repartidor con una cuerda amarilla mientras mantenga el botón. Es un descanso, no un desafío: soltarse nunca bota a nadie y el impulso se conserva. Solo lo que tiene agarre lleva algo amarillo atrás.
 
 Portones de tablas viejas cierran atajos olvidados. Se rompen al cruzarlos con vuelo y quedan abiertos para siempre: es una alegría, no una prueba. Quien llega despacio rebota sin caerse. La franja coral los anuncia de lejos, y ese color no se usa para nada más en el escenario, salvo el marcador de destino.

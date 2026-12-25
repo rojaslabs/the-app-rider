@@ -10,17 +10,18 @@ export type Load = {
   reach: number // metres it sticks out on each side
   unsteady: number // how much the bicycle rocks below 3 m/s
   turn: number // share of the usual turning rate
+  hop?: number // share of the usual push off the ground, all of it unless told
 }
 const normal: Load = { mass: 90, brake: 16, descent: 10, air: 1, wind: 0, reach: 0, unsteady: 1, turn: 1 }
 export const loads: Record<CargoKind, Load> = {
   normal,
   delicate: normal,
-  heavy: { ...normal, mass: 130, brake: 10, descent: 12 },
-  light: { ...normal, mass: 80, air: .6, wind: .5 },
+  heavy: { ...normal, mass: 130, brake: 10, descent: 12, hop: .76 },
+  light: { ...normal, mass: 80, air: .6, wind: .5, hop: .86 },
   alive: normal,
   liquid: normal,
-  wide: { ...normal, reach: .8 },
-  tall: { ...normal, unsteady: 1.6, turn: 1 / 1.15 },
+  wide: { ...normal, reach: .8, hop: .92 },
+  tall: { ...normal, unsteady: 1.6, turn: 1 / 1.15, hop: .86 },
 }
 
 type Motion = {

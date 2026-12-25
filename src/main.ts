@@ -320,7 +320,7 @@ function tick(now: number) {
   if (!hud.paused) {
     let controls = input.sample()
     if (encounter.playing) {
-      const pressed = !!(controls.throttle || controls.steer || controls.brake || controls.bell || controls.grab)
+      const pressed = !!(controls.throttle || controls.steer || controls.brake || controls.bell || controls.grab || controls.crouch)
       if (pressed && !holding) skip()
       holding = pressed
       // The bicycle waits with a foot on the ground.
@@ -355,9 +355,10 @@ function tick(now: number) {
   }
   if (!hud.paused) {
     const { position, rotation } = driver.model
-    const { skid = 0, bump = 0, surface = 'street' } = feedback ?? {}
-    const { speed } = pose, { focus } = driver
-    const water = splash.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed, wet: almanac.now.wet, shower: waterfalls.under(focus) })
+    const { skid = 0, surface = 'street', air, landed = 0 } = feedback ?? {}, bump = Math.max(feedback?.bump ?? 0, landed)
+    // During a hop the wheels touch nothing: no marks, no dust, no stones and no puddles.
+    const aloft = air !== undefined, speed = aloft ? 0 : pose.speed, { focus } = driver
+    const water = splash.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed, wet: almanac.now.wet, shower: waterfalls.under(focus), aloft })
     waterfalls.wader.set(focus.x, focus.z, water.inside ? .35 + .65 * water.wading : 0, 0)
     if (water.entered) {
       audio.cue('splash', water.entered)
@@ -366,7 +367,7 @@ function tick(now: number) {
       audio.cue('wade', water.wading)
       nextWade = now + 210 - 90 * water.wading
     }
-    const kicked = wake.update(dt, { x: position.x, z: position.z, yaw: -rotation.y, speed, surface, skid, bump, wet: almanac.now.wet, soaked: water.soaked, afloat: water.inside })
+    const kicked = wake.update(dt, { x: position.x, z: position.z, yaw: -rotation.y, speed, surface, skid, bump, wet: almanac.now.wet, soaked: water.soaked, afloat: water.inside || aloft })
     if (kicked) audio.cue('rustle', kicked)
     const stones = gravel?.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed, skid }) ?? 0
     if (stones && now > nextStone) {
@@ -383,7 +384,7 @@ function tick(now: number) {
       leaves.shake.z *= Math.exp(-2.4 * dt)
     }
     if (pigeons.update(dt, now / 1000, driver.focus, pose.speed, bell)) audio.cue('flutter')
-    const voice = animals.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed }, bell)
+    const voice = animals.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: pose.speed }, bell)
     if (voice && now > nextVoice) {
       audio.cue(voice as Cue, Math.random())
       nextVoice = now + 420
@@ -477,6 +478,9 @@ function tick(now: number) {
   busy += (Math.min(20, performance.now() - began - built) - busy) * .05
   if (import.meta.env.DEV) {
     canvas.dataset.pose = JSON.stringify(pose)
+    const { air } = driver.feedback ?? {}
+    if (air === undefined) delete canvas.dataset.air
+    else canvas.dataset.air = air.toFixed(3)
   }
 }
 

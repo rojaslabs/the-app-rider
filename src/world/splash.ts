@@ -9,6 +9,7 @@ export type Wader = Point & {
   yaw: number, speed: number
   wet: number // 0..1, how soaked the streets are
   shower?: boolean // standing right under a waterfall
+  aloft?: boolean // both wheels off the ground
 }
 const axle = .59, drops = 320, rings = 64
 const hidden = new Matrix4().makeScale(0, 0, 0)
@@ -61,7 +62,7 @@ export function createSplash(at: (p: Point, wet: number) => Water | undefined = 
   // `entered` is the force of a plunge this frame; `wading` tells how much water is moving, 0..1.
   function update(dt: number, ride: Wader) {
     const pace = Math.abs(ride.speed), east = Math.sin(ride.yaw), north = -Math.cos(ride.yaw)
-    const touching = [axle, -axle].flatMap(d => {
+    const touching = ride.aloft ? [] : [axle, -axle].flatMap(d => {
       const p = { x: ride.x + east * d, z: ride.z + north * d }, water = at(p, ride.wet)
       return water ? [{ p, water, front: d >= 0 }] : []
     })

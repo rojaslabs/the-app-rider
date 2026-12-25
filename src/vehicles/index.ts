@@ -5,6 +5,7 @@ import { createBalance } from './balance'
 import { createCargo, type Pull } from './cargo'
 import { contact, halfWheelbase } from './contact'
 import { createGuides } from './guides'
+import { createHop, hopping } from './hop'
 import { createMotion, turnRate as swerve } from './motion'
 import { createModel } from './model'
 import { createSuspension } from './suspension'
@@ -34,7 +35,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
   let rest = 0, tilt = 0, scraping = false, struck = false, jolt = 0, bounced = false
   let bank: number | undefined, bankRate = 0
   let clearDistance = Infinity
-  const suspension = createSuspension()
+  const suspension = createSuspension(), hop = createHop()
   const focus = new Vector3()
   model.position.set(x, 0, z)
   model.rotation.y = -yaw
@@ -145,13 +146,15 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
   function roll(dt: number, controls: Controls, world: Terrain, grade: number) {
     // After a bounce the rider lets it roll back a little and puts a foot down.
     bounced &&= speed < 0
-    const facing = yaw, hold = bounced ? 1.7 : dt > 0 ? brace(dt, controls, world) : 0
-    const move = motion.advance(dt, speed, hold || rest > 0 ? { ...controls, throttle: 0 } : controls, world.surface({ x, z }), grade, hold, cargo.load)
+    const facing = yaw, { flying } = suspension, hold = flying ? 0 : bounced ? 1.7 : dt > 0 ? brace(dt, controls, world) : 0
+    // In the air there is nothing to push against, no slope to pull and hardly anything to steer with.
+    const move = motion.advance(dt, speed, flying ? { throttle: 0, steer: controls.steer * hopping.steer, brake: false } : hold || rest > 0 ? { ...controls, throttle: 0 } : controls,
+      flying ? 'street' : world.surface({ x, z }), flying ? 0 : grade, hold, cargo.load)
     feedback = { effort: move.effort, braking: move.braking, ...(move.flow ? { flow: move.flow } : {}) }
     const accel = dt > 0 ? (move.speed - speed) / dt : 0
     let knock = 0
     // Water holds the wheels back, the deeper the more.
-    speed = move.speed * Math.exp(-3.4 * Math.min(.5, world.wade?.({ x, z }) ?? 0) * dt)
+    speed = move.speed * Math.exp(-3.4 * Math.min(.5, flying ? 0 : world.wade?.({ x, z }) ?? 0) * dt)
     const turn = move.turn + (move.distance ? (drift + pulling.yaw) * dt : 0)
     // Locking the rear wheel in a corner swings the tail out. Whatever angle it gained
     // stays as heading once it grips again.
@@ -244,6 +247,9 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
 
   function ride(dt: number, controls: Controls, world: Terrain): Pose {
     const start = contact(world, { x, z }, yaw, radius)
+    const free = !suspension.flying && !feedback.towed && !saving && rest <= 0 && Math.abs(speed) >= hopping.pace
+    const leap = hop.step(dt, { down: !!controls.crouch, up: !!controls.hop, free }, cargo.load.hop)
+    if (leap && dt) suspension.hop(leap)
     const { move, from, turn, heading, skid, accel, knock } = hang(dt, controls, world) ?? roll(dt, controls, world, start.grade)
     const shaken = dt ? jolt : 0
     if (dt) jolt = 0
@@ -251,20 +257,21 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     const ground = move.distance || move.turn ? contact(world, { x, z }, yaw, radius) : start
     const surface = world.surface({ x, z })
     travelled += move.distance
-    ridden += Math.abs(move.distance)
+    if (!suspension.flying) ridden += Math.abs(move.distance)
     const rough = Math.min(1, Math.abs(speed)) * (surface === 'offroad' ? .012 : surface === 'trail' ? .007 : .001)
     const ride = suspension.step(dt, ground.front, ground.rear, {
       accel, knock: Math.max(knock, shaken * .5), rough: [rough * grain(travelled + halfWheelbase), rough * grain(travelled - halfWheelbase)], air: cargo.load.air,
     })
     // Knocking into a step costs some speed, but never stops or reverses the bicycle.
     if (ride.bump > .015) speed -= Math.sign(speed) * Math.min(Math.abs(speed) * .25, ride.bump * 3)
-    const thump = Math.min(1, Math.max(ride.bump - .015, 0) * 14 * Math.min(1, pace / 4) + Math.max(knock, shaken))
+    const thump = Math.min(1, Math.max(ride.bump - .015, 0) * 14 * Math.min(1, pace / 4) + Math.max(knock, shaken)), landed = Math.min(1, ride.landed / hopping.hard)
     const wheel = (off: number) => world.floor!({ x: x + Math.sin(yaw) * off, z: z - Math.cos(yaw) * off })
     if (world.floor) feedback = {
       ...feedback, floor: { front: wheel(halfWheelbase), rear: wheel(-halfWheelbase) }, travelled: ridden,
       corner: dt ? Math.min(1, Math.abs(speed * turn / dt) / hardest) : 0,
     }
     feedback = { ...feedback, surface, grade: ground.grade, ...(skid ? { skid } : {}), ...(thump > .05 ? { bump: thump } : {}) }
+    feedback = { ...feedback, ...(hop.crouch ? { crouch: hop.crouch } : {}), ...(ride.air === undefined ? {} : { air: ride.air }), ...(landed ? { landed } : {}) }
     if (dt) pulling = cargo.step(dt, { speed, yawRate: turn / dt, yaw, accel, bump: thump > .05 ? thump : 0, knock, bell: !!controls.bell })
     if (cargo.kind === 'liquid' && cargo.feedback(pace).state === 'wild' && !caught) { caught = true; balance.hit(3.4, -pulling.yaw) }
     if (cargo.feedback(pace).state !== 'wild') caught = false
@@ -287,7 +294,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     const state = balance.step(dt, speed, move.steering, surface, ride.bump, move.phase, feedback.effort, slopeSide, cargo.load.unsteady)
     drift = state.drift
     animate(dt, speed, move.steering, move.phase, feedback,
-      (x - from.x) * Math.sin(heading) - (z - from.z) * Math.cos(heading), ride.sag, { ...state, ...move.scoot }, world, ride.travel, cargo.load.turn, tow.arm)
+      (x - from.x) * Math.sin(heading) - (z - from.z) * Math.cos(heading), ride.sag - .02 * hop.crouch, { ...state, ...move.scoot }, world, ride.travel, cargo.load.turn, tow.arm)
     focus.copy(model.position)
     return { x, z, yaw, speed }
   }

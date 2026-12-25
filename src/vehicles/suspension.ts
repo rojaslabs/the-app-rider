@@ -21,6 +21,8 @@ type Load = {
 export function createSuspension() {
   const axles = [fork, rigid].map(spring => ({
     spring, y: 0, speed: 0, body: 0, bodySpeed: 0, ground: 0, floor: 0, change: 0, trend: 0,
+    // A hop on its way, the seconds until this wheel follows, and whether it is off the ground.
+    push: 0, wait: 0, flying: false,
   }))
   let ready = false, centre = 0, rising = 0, sag = 0, sagSpeed = 0
 
@@ -31,13 +33,13 @@ export function createSuspension() {
     if (!ready || grounds.some((g, i) => Math.abs(g - axles[i]!.ground) > .6)) {
       axles.forEach((w, i) => {
         const y = grounds[i]!
-        Object.assign(w, { y, body: y, ground: y, floor: y, speed: 0, bodySpeed: 0, change: 0, trend: 0 })
+        Object.assign(w, { y, body: y, ground: y, floor: y, speed: 0, bodySpeed: 0, change: 0, trend: 0, push: 0, flying: false })
       })
       centre = (front + rear) / 2
       rising = sag = sagSpeed = 0
       ready = true
     }
-    let bump = 0
+    let bump = 0, landed = 0
     if (dt > 0) {
       const steps = Math.ceil(dt * 240), h = dt / steps
       // Braking dives onto the fork; pedalling squats gently on the rear.
@@ -47,7 +49,7 @@ export function createSuspension() {
         const ground = grounds[i]!
         const change = ground - w.ground
         // A sudden rise, beyond the slope already being climbed, is a knock on the wheel.
-        bump = Math.max(bump, change - Math.max(0, w.change))
+        if (!w.flying) bump = Math.max(bump, change - Math.max(0, w.change))
         w.ground = ground
         w.change = change
         const from = w.floor, to = ground + rough[i]!
@@ -57,8 +59,15 @@ export function createSuspension() {
         for (let n = 1; n <= steps; n++) {
           // Damping follows the general slope, so a sharp edge does not kick the frame.
           w.trend += (climb - w.trend) * (1 - Math.exp(-6 * h))
+          if (w.push && (w.wait -= h) <= 0) {
+            // The rider pulls the frame up, and the wheel comes along hanging from it.
+            w.bodySpeed = Math.max(0, w.trend) + w.push
+            w.speed = w.bodySpeed - .5
+            w.push = 0
+            w.flying = true
+          }
           // Well off the ground nothing holds the frame up: it falls with the wheel.
-          const held = 1 - clamp((w.y - from - .17) / .15, 0, 1)
+          const held = w.flying ? 0 : 1 - clamp((w.y - from - .17) / .15, 0, 1)
           const push = held * Math.max(0, gravity + stiffness * (w.y - w.body) + damping * (w.trend - w.bodySpeed))
           // Something light floats a little before it comes down.
           const pull = gravity * (held + (1 - held) * air)
@@ -68,6 +77,10 @@ export function createSuspension() {
           const floor = from + (to - from) * n / steps
           w.y += w.speed * h
           if (w.y <= floor) {
+            if (w.flying) {
+              w.flying = false
+              landed = Math.max(landed, w.trend - w.bodySpeed)
+            }
             // Landing after a drop thumps like a lump in the road.
             if (w.bodySpeed < w.trend - 1.6) bump = Math.max(bump, clamp((w.trend - w.bodySpeed) * .014, 0, .05))
             w.y = floor
@@ -108,7 +121,16 @@ export function createSuspension() {
       travel: [Math.min(a.spring.stroke, a.y - a.body), Math.min(b.spring.stroke, b.y - b.body)] as const,
       sag,
       bump: Math.max(0, bump),
+      // Metres under the lower wheel while hopping, and how fast it came down on this frame.
+      air: axles.some(w => w.flying) ? Math.max(0, Math.min(a.y - a.floor, b.y - b.floor)) : undefined, landed,
     }
   }
-  return { step, reset() { ready = false } }
+  return {
+    step,
+    // Off the ground at `speed` m/s, the front wheel first. The rear one follows a little slower, so
+    // that both come down almost together.
+    hop(speed: number) { axles.forEach((w, i) => { w.push = speed - i * .33; w.wait = i * .08 }) },
+    get flying() { return axles.some(w => w.flying || w.push > 0) },
+    reset() { ready = false },
+  }
 }

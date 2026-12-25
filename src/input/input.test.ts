@@ -38,10 +38,10 @@ it('captures taps once and clears pending propulsion on brake, blur and pause', 
     tap()
     expect(input.sample().throttle).toBe(1)
     expect(input.sample().throttle).toBe(0)
-    key('Space', true)
+    key('KeyX', true)
     expect(input.sample().brake).toBe(true)
     tap()
-    key('Space', false)
+    key('KeyX', false)
     expect(input.sample().throttle).toBe(0)
     tap()
     target.dispatchEvent(new Event('blur'))
@@ -62,6 +62,21 @@ it('captures taps once and clears pending propulsion on brake, blur and pause', 
     expect(input.sample().grab).toBe(true)
     key('KeyF', false)
     expect(input.sample().grab).toBe(false)
+    // Crouches while the key is down and hops once when it is let go, even after a quick tap.
+    key('Space', true)
+    expect(input.sample()).toMatchObject({ crouch: true, hop: false })
+    expect(input.sample()).toMatchObject({ crouch: true, hop: false })
+    key('Space', false)
+    expect(input.sample()).toMatchObject({ crouch: false, hop: true })
+    expect(input.sample()).toMatchObject({ crouch: false, hop: false })
+    key('Space', true)
+    key('Space', false)
+    expect(input.sample().hop).toBe(true)
+    // Leaving the window or opening a menu halfway does not make it jump.
+    key('Space', true)
+    target.dispatchEvent(new Event('blur'))
+    key('Space', false)
+    expect(input.sample()).toMatchObject({ crouch: false, hop: false })
     input.dispose()
   } finally {
     vi.unstubAllGlobals()
@@ -81,6 +96,11 @@ it('holds the rope with X on a gamepad', () => {
     buttons[2] = { pressed: true, value: 1 }
     expect(input.sample()).toMatchObject({ grab: true, brake: false, throttle: 0 })
     expect(input.sample().grab).toBe(true)
+    buttons[5] = { pressed: true, value: 1 }
+    expect(input.sample()).toMatchObject({ crouch: true, hop: false })
+    buttons[5] = { pressed: false, value: 0 }
+    expect(input.sample()).toMatchObject({ crouch: false, hop: true })
+    expect(input.sample().hop).toBe(false)
     input.dispose()
   } finally {
     vi.unstubAllGlobals()

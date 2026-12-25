@@ -15,13 +15,15 @@ export function createInput(host: HTMLElement): Input {
   let stop = false
   let ring = false
   let ringing = false
+  // Let go since the last sample, and whether the shoulder button is down.
+  let released = false, shoulder = false
   function press(code: string) {
     if (code === 'KeyQ') ring = true
-    if (code === 'Space') {
+    if (code === 'KeyX') {
       stop = true
       advance = false
     }
-    if (stop || keys.has('Space') || [...touches.values()].includes('Space')) return
+    if (stop || keys.has('KeyX') || [...touches.values()].includes('KeyX')) return
     if (code === 'KeyW' || code === 'ArrowUp') advance = true
   }
   const controller = new AbortController()
@@ -35,7 +37,10 @@ export function createInput(host: HTMLElement): Input {
     press(event.code)
     keys.add(event.code)
   }, options)
-  window.addEventListener('keyup', event => keys.delete(event.code), options)
+  function lift(code: string) {
+    if (code === 'Space') released = true
+  }
+  window.addEventListener('keyup', event => { if (keys.delete(event.code)) lift(event.code) }, options)
   const pads = buttons.map(([code, icon, label], index) => {
     // The bell sits in a second row above the movement pads, and the rope next to it.
     const row = index < 5 ? 0 : 1
@@ -59,14 +64,15 @@ export function createInput(host: HTMLElement): Input {
       pad.style.background = '#df604b'
     }
     pad.onlostpointercapture = pad.onpointercancel = pad.onpointerup = event => {
-      touches.delete(event.pointerId)
+      if (touches.delete(event.pointerId) && event.type === 'pointerup') lift(code)
       if (![...touches.values()].includes(code)) pad.style.background = '#154544df'
     }
     if (navigator.maxTouchPoints || matchMedia('(any-pointer: coarse)').matches) host.append(pad)
     return pad
   })
   function reset() {
-    advance = stop = ring = false
+    // Whoever was crouching stands up again without hopping.
+    advance = stop = ring = released = shoulder = false
     keys.clear()
     touches.clear()
     pads.forEach(pad => pad.style.background = '#154544df')
@@ -82,9 +88,9 @@ export function createInput(host: HTMLElement): Input {
     sample() {
       const active = new Set([...keys, ...touches.values()])
       if (advance) active.add('ArrowUp')
-      if (stop) active.add('Space')
-      const rung = ring
-      advance = stop = ring = false
+      if (stop) active.add('KeyX')
+      const rung = ring, up = released
+      advance = stop = ring = released = false
       const down = (arrow: string, key: string) => Number(active.has(arrow) || active.has(key))
       const gamepad = navigator.getGamepads?.().find(pad => pad?.connected)
       const trigger = (index: number) => gamepad?.buttons[index]?.value ?? 0
@@ -92,14 +98,19 @@ export function createInput(host: HTMLElement): Input {
       const thumb = !!gamepad?.buttons[4]?.pressed
       const chimed = thumb && !ringing
       ringing = thumb
+      // RB gathers and hops.
+      const finger = !!gamepad?.buttons[5]?.pressed, raised = shoulder && !finger
+      shoulder = finger
       return {
         bell: rung || chimed,
         throttle: clamp(down('ArrowUp','KeyW') - down('ArrowDown','KeyS')
           - stick(gamepad?.axes[1] ?? 0) + trigger(7) - trigger(6)),
         steer: clamp(down('ArrowRight','KeyD') - down('ArrowLeft','KeyA') + stick(gamepad?.axes[0] ?? 0)),
-        brake: active.has('Space') || trigger(0) > .5,
+        brake: active.has('KeyX') || trigger(0) > .5,
         // X on the gamepad.
         grab: active.has('KeyF') || trigger(2) > .5,
+        crouch: active.has('Space') || finger,
+        hop: up || raised,
       }
     },
     dispose() {

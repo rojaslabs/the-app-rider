@@ -28,9 +28,9 @@ test('cruza la pradera, regresa a la calle y aprovecha la bajada', async ({ page
     }, { axis, value, less }, { timeout: 90_000 })
   }
   const park = async () => {
-    await page.keyboard.down('Space')
+    await page.keyboard.down('x')
     await page.waitForFunction(() => JSON.parse(document.querySelector('canvas')!.dataset.pose!).speed === 0)
-    await page.keyboard.up('Space')
+    await page.keyboard.up('x')
   }
   await expect(surface).toContainText('Calle')
   await page.keyboard.down('w')

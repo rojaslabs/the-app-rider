@@ -201,8 +201,11 @@ export function createModel() {
     const breathe = .006 * Math.sin(time * 1.9)
     const pump = .016 * Math.abs(Math.sin(phase)) * feedback.effort
     const tilt = turn * .11
-    const hip = point(.985 + bounce, .16, .022 * sway)
-    const chest = point(1.375 + bounce + breathe - pump, -.07 + lean, .055 * sway - tilt)
+    // Gathering for a hop, elbows and back bend; in the air the rider rises off the saddle and the
+    // bicycle comes up to meet the knees.
+    const { crouch = 0 } = feedback
+    const hip = point(.985 + bounce + .015 * crouch + .085 * perch, .16 + .05 * crouch + .07 * perch, .022 * sway)
+    const chest = point(1.375 + bounce + breathe - pump - .15 * crouch + .05 * perch, -.07 + lean - .06 * crouch - .02 * perch, .055 * sway - tilt)
     const feet = [-1, 1].map(side => point(.4 + side * .15 * Math.cos(phase), .08 - side * .15 * Math.sin(phase), side * .12)) as Stance['feet']
     // Hands follow the handlebar as it turns.
     const hands = [-1, 1].map(side => point(grips.y, grips.z + halfWheelbase, side * grips.x)
@@ -215,6 +218,8 @@ export function createModel() {
   let backing = 0
   let stand = 0
   let tuck = 0
+  // How far off the saddle, 0..1.
+  let perch = 0
   function animate(dt: number, speed: number, steer: number, phase: number,
     feedback: DriveFeedback, distance: number, sag = 0, balance?: Balance & Partial<Scoot>, terrain?: Terrain,
     springs: readonly [number, number] = [0, 0], nimble = 1, arm?: Arm) {
@@ -246,6 +251,7 @@ export function createModel() {
     tuck = toward(tuck, speed > 7.3 && !feedback.effort && !feedback.braking, 3)
     const rock = .075 * stand * Math.sin(phase)
     body.rotation.z = Math.max(-.66, Math.min(.66, corner + wobble + rock)) - support * .145
+    perch += (Number(feedback.air !== undefined) - perch) * (1 - Math.exp(-15 * dt))
     const stance = seated(phase, speed < 0 ? { ...feedback, effort: 0 } : feedback, fork.rotation.y, sag, time)
     // Shoulders move inside the corner, eyes stay level and look for the exit.
     const inside = -corner

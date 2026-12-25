@@ -80,6 +80,16 @@ export function createGround(context: BaseAudioContext, noise: (grain: number) =
   return {
     // Tells which floors are being heard.
     get playing() { return wheels.map(o => o.strip?.key) },
+    // Both wheels coming down, `force` 0..1: a dull thud and a handful of what lies there.
+    land(force: number) {
+      const key = wheels[0]!.strip?.key
+      if (!key) return
+      const { skid, seams, loose = [], level } = floorSounds[key], gain = Math.min(1.6, level) * force
+      voices.blip(84, .42 * force, .15, 0, 52)
+      voices.hiss(skid.hz * .8, .8 * skid.gain * force, .17, .005, .7)
+      if (seams) voices.strike(seams.hit, { gain: .7 * level * force })
+      for (const { hit, leafy } of loose) for (const delay of [.01, .05]) voices.strike(hit, { gain: 1.5 * gain * (leafy ? leaves : 1), delay })
+    },
     update({ front, rear, speed, travelled, corner = 0, skid = 0, wet = 0, braking = false }: Ride) {
       const now = context.currentTime, keys = [keyOf(front), keyOf(rear)] as const
       wheels.forEach((wheel, i) => {

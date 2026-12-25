@@ -48,6 +48,10 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 `src/world/dust.ts` levanta lo que las ruedas sacan del suelo: nubes de polvo y terrones en tierra, briznas y algún pétalo en el pasto, paja en los cultivos y barro o gotas con lluvia. La tabla `gives` dice cuánto suelta cada suelo por metro; los colores salen de `dustOf`. Lo usa `src/world/wake.ts`.
 
+### Salto
+
+`Controls` lleva `crouch` mientras se mantiene el botón y `hop` una sola vez al soltarlo; perder el foco o abrir un menú borra ambos. `src/vehicles/hop.ts` acumula la carga del salto y entrega la velocidad de despegue. La suspensión lleva cada rueda por el aire, primero la delantera, y avisa la altura (`air`) y la fuerza de la caída (`landed`). Con las ruedas en el aire no hay pedaleo, freno, pendiente ni agua, y el giro baja al 30 %. Los obstáculos y los portones cerrados siguen deteniendo la bici: `Terrain.resolve` no sabe de alturas. `src/main.ts` trata a la bici como detenida para huellas, polvo, piedras y charcos mientras `air` exista. Los valores están en `hopping`, y `Load.hop` dice cuánto salta cada carga.
+
 ### Remolque
 
 `src/main.ts` une las dos partes, que no se conocen. Cada cuadro pide `traffic.anchor(foco, remolcado)`, que da la cola del vehículo con cuerda más cercano (posición, rumbo con la convención de Pose y velocidad), y la entrega con `driver.tow(ancla)` antes de `driver.step`. Como el tráfico se mueve después, el ancla llega con un cuadro de atraso y `src/vehicles/tow.ts` la adelanta por su cuenta dentro del paso. Mientras `feedback.towed` sea verdadero, `traffic.update` recibe la posición de la mano (objeto `grip` del modelo): con ella dibuja la cuerda, acelera y no reubica el vehículo. `traffic.hail(foco)` responde al timbre y `traffic.engine` y `traffic.tightened` alimentan el sonido.
@@ -107,6 +111,8 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - Aparecen Floor, Crop y Footing. Terrain suma floor, opcional. DriveFeedback suma floor (rueda delantera y trasera), travelled (metros recorridos, también hacia atrás) y corner (0 a 1), presentes solo si el terreno informa el piso. `audio.update` recibe la humedad como tercer parámetro, opcional.
 - HUD.cargo.carry es opcional: solo existe en modo desarrollo y es lo que habilita la tecla C.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
+
+- Controls suma crouch y hop. DriveFeedback suma crouch (0 a 1), air (metros bajo la rueda más baja, solo durante un salto) y landed (0 a 1, en el cuadro de la caída), todos opcionales.
 
 ## Estado y eventos
 

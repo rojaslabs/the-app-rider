@@ -5,7 +5,7 @@ Reparte pedidos en bicicleta por el valle. Cada entrega abre la siguiente: la pr
 ## Jugar
 
 1. Abre el teléfono con **P**. Lee los mensajes y acepta un pedido. Ninguno vence.
-2. Sigue recto hasta el círculo frente a Panadería Miga. Frena con **Espacio** y recoge con **E**.
+2. Sigue recto hasta el círculo frente a Panadería Miga. Frena con **S** o **↓** y recoge con **E**.
 3. Sigue la calle hasta el lago y gira a la derecha. También puedes tomar el sendero diagonal desde la panadería.
 4. Detente en el círculo del embarcadero y pulsa **E** o toca el timbre (**Q**) para entregar.
 5. Vuelve al teléfono: hay un mensaje nuevo. Después vienen la harina del molino, la torta para el quiosco y los faroles de Puerto Viejo.
@@ -60,6 +60,8 @@ Al detenerte sigues montado y apoyas un pie. Para retroceder te empujas con él,
 
 La bici se inclina para girar y las curvas se abren con la velocidad. Frena antes de una esquina cerrada. La horquilla absorbe bordillos y baches y se hunde al frenar. Si das cada pedalada justo al terminar la anterior, tomas ritmo y avanzas más rápido. Con buen ritmo o cuesta arriba el repartidor pedalea de pie, y en bajadas rápidas se agacha.
 
+Mantén **Espacio** (RB en mando) para agacharte y suelta para saltar: un toque despega unos 28 cm y agachado del todo, unos 45. Sirve para subir veredas y pasar sobre piedras y charcos; en el aire no pedaleas ni frenas y casi no giras. Con sacos de harina saltas la mitad. Un portón cerrado no se salta: se rompe con vuelo.
+
 Frena mientras giras para derrapar y salir apuntando a otro lado. Si vas directo a un muro, un pretil o la orilla, el repartidor derrapa y se detiene justo antes; si giras a tiempo, sigues de largo. Al rozar un borde pierdes solo la velocidad que iba contra él. Las ruedas levantan hojas y polvo, apartan el pasto y dejan huella. Los setos se agitan al pasar, los árboles botan hojas si los chocas, y los conos, cajas y pelotas salen volando. Al derrapar, la marca toma el color del suelo: goma en el asfalto, tierra removida en el pasto, surco en la arena. Toca el timbre con **Q** (LB en mando, ♪ en pantalla) para espantar a las palomas.
 
 ## Cargas de prueba
@@ -73,7 +75,7 @@ Cada piso suena distinto: asfalto, vereda, sendero, grava, pasto, hojas secas, a
 ## Conducción
 
 - Toca W o ↑ para dar una pedalada. Mantén pulsado para seguir pedaleando. Al soltar, el ciclista termina la pedalada y las ruedas siguen girando. La grava y el pasto ofrecen más resistencia y menos agarre que la calle.
-- Usa A/D o ←/→ para girar y Espacio para frenar. S o ↓ permite retroceder. La tarjeta indica el tipo de suelo, la pendiente y la velocidad en km/h.
+- Usa A/D o ←/→ para girar. S o ↓ frena y, ya detenido, retrocede; X frena sin retroceder. Espacio salta. La tarjeta indica el tipo de suelo, la pendiente y la velocidad en km/h.
 
 Puedes girar en el sitio. Esc abre o cierra el menú y el mapa se amplía al pulsarlo. La partida se guarda en el navegador en cada cambio de etapa. Vuelve a la misma dirección para retomarla.
 
