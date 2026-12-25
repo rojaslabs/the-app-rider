@@ -1,13 +1,20 @@
-import type { DriveFeedback, Ear, Footing, GameState, Sounding } from '../core/contracts'
+import type { DriveFeedback, Ear, Footing, GameState, Point, Sounding } from '../core/contracts'
+import { createBike } from './bike'
 import { createGround } from './ground'
-import { driveMix } from './mix'
-import { createNoise } from './noise'
+import { createNoise, createScatter } from './noise'
 import { createPlaces } from './places'
+import { createRain, type Shower } from './rain'
 import { createVoices } from './voices'
+import { loudness, usual, type Volumes } from './volumes'
 
 export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow' | 'crack' | 'creak' | 'slosh' | 'coo' | 'toot' | 'rope' | 'smash' | 'groan'
 
 const still: { front: Footing, rear: Footing } = { front: { floor: 'asphalt' }, rear: { floor: 'asphalt' } }
+const roughness = { street: .15, trail: .6, offroad: 1 } as const
+// What can be heard on its own, to compare sounds with each other.
+export type Part = 'ground' | 'bike' | 'weather' | 'places'
+// How far a cue with a place of its own can be heard.
+const reach = { full: 5, far: 75 }
 
 const settled = .599 // measured: what is left of a quiet sound after the compressor
 // Holds back the peaks when a shower, an engine and a skid meet, and lets everything else through as it is.
@@ -35,11 +42,13 @@ export function createSynth(context: BaseAudioContext) {
   const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate)
   const samples = buffer.getChannelData(0)
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-  const { blip, hiss, strike, pool } = createVoices(context, buffer, effects)
-  // Drops and crickets are not in the way of anything else.
-  const nature = createVoices(context, buffer, ambient, pool)
-  const ground = createGround(context, createNoise(context), { blip, hiss, strike, pool }, effects)
-  const places = createPlaces(context, buffer, ambient, pool)
+  const parts = { ground: context.createGain(), bike: context.createGain(), weather: context.createGain(), places: context.createGain() }
+  for (const part of [parts.ground, parts.bike]) part.connect(effects)
+  for (const part of [parts.weather, parts.places]) part.connect(ambient)
+  const voices = createVoices(context, buffer, effects), { blip, hiss, pool } = voices, noise = createNoise(context), scatter = createScatter(context)
+  const ground = createGround(context, noise, createVoices(context, buffer, parts.ground, pool), parts.ground)
+  const bike = createBike(context, buffer, createVoices(context, buffer, parts.bike, pool), parts.bike)
+  const places = createPlaces(context, { noise, scatter, hiss: buffer }, parts.places, pool), rain = createRain(context, { noise, scatter }, parts.weather)
   const breeze = context.createBufferSource()
   breeze.buffer = buffer
   breeze.loop = true
@@ -53,23 +62,10 @@ export function createSynth(context: BaseAudioContext) {
   // Far in the background: it must not cover what the tyres have to say.
   const lull = context.createGain()
   lull.gain.value = .13
-  breeze.connect(filter).connect(lull).connect(ambient)
+  breeze.connect(filter).connect(lull).connect(parts.weather)
   wave.start()
   breeze.start()
 
-  const chain = context.createBiquadFilter()
-  chain.type = 'bandpass'
-  chain.Q.value = 3
-  const wheel = context.createGain()
-  wheel.gain.value = 0
-  breeze.connect(chain).connect(wheel).connect(effects)
-  const air = context.createBiquadFilter()
-  air.type = 'bandpass'
-  air.frequency.value = 620
-  air.Q.value = .5
-  const wind = context.createGain()
-  wind.gain.value = 0
-  breeze.connect(air).connect(wind).connect(effects)
   // An old engine close by: a low growl that stumbles a little on every turn.
   const motor = context.createOscillator(), cough = context.createOscillator(), growl = context.createBiquadFilter()
   const uneven = context.createGain(), engine = context.createGain()
@@ -84,66 +80,56 @@ export function createSynth(context: BaseAudioContext) {
   motor.connect(growl).connect(throb).connect(engine).connect(effects)
   motor.start()
   cough.start()
-  // Rain: a soft wash plus the patter of single drops.
-  const wash = context.createBiquadFilter()
-  // Round drops on leaves and roofs, not the hiss of an empty channel.
-  wash.type = 'bandpass'
-  wash.frequency.value = 1150
-  wash.Q.value = .45
-  const shower = context.createGain()
-  shower.gain.value = 0
-  breeze.connect(wash).connect(shower).connect(ambient)
-  let nextDrop = 0, nextChirp = 0
+  // Both volumes of the menu, and whether the surroundings are asleep because the game is.
+  let volumes: Volumes = { effects: usual, ambience: usual }, asleep = false
+  function level(pace: number) {
+    effects.gain.setTargetAtTime(loudness(volumes.effects), context.currentTime, .03)
+    ambient.gain.setTargetAtTime(asleep ? 0 : loudness(volumes.ambience), context.currentTime, pace)
+  }
   let quiet = 0
-  let nextTick = 0
   let lastFlow = 0
-  let under = still, only = false, flying = false
-  let lastSpeed = -1
-  let lastLoad = -1
+  let under = still, flying = false
   return {
     pool, ground,
-    // Leaves nothing but the ground, to compare floors with each other.
-    solo(alone: boolean) {
-      only = alone
-      ambient.gain.setTargetAtTime(alone ? 0 : 1, context.currentTime, .02)
-      wind.gain.setTargetAtTime(0, context.currentTime, .02)
-      lastSpeed = -1
+    // Leaves nothing but one part.
+    solo(only: Part) {
+      for (const [name, { gain }] of Object.entries(parts)) gain.value = name === only ? 1 : 0
+    },
+    volume(next: Volumes) { volumes = { ...next }; level(.03) },
+    // A taste of a volume while it is being chosen, even with the surroundings asleep.
+    sample(group: keyof Volumes) {
+      const now = context.currentTime
+      if (group === 'effects') { this.cue('bell', .7); return }
+      if (asleep) {
+        ambient.gain.setTargetAtTime(loudness(volumes.ambience), now, .04)
+        ambient.gain.setTargetAtTime(0, now + 1.5, .25)
+      }
+      const { sing, hiss } = createVoices(context, buffer, ambient, pool)
+      hiss(520, .22, 1.5, 0, .7)
+      for (const [delay, hz] of [[.1, 1500], [.42, 1760], [.7, 1620]] as const) sing([[0, hz], [.12, hz * 1.1], [.24, hz * .97]], .04, .24, { delay, attack: .04, release: .1 })
     },
     mute(value: boolean) {
       master.gain.setTargetAtTime(value ? 0 : .22, context.currentTime, .02)
     },
     // `wet` from 0 to 1 is not another floor: it changes how every one of them sounds.
     update(state: GameState, feedback?: DriveFeedback, wet = 0) {
-      const pace = Math.abs(state.pose.speed), speed = Math.round(pace * 5) / 5
-      const load = feedback?.braking ? -1 : Math.round((feedback?.effort ?? 0) * 20) / 20
-      const mix = driveMix(speed, feedback)
-      const now = context.currentTime
+      const speed = Math.abs(state.pose.speed), now = context.currentTime
+      const { effort = 0, braking = false, corner = 0, skid = 0, travelled = 0, grade = 0, bump = 0, landed = 0, flow = 0, towed = false, surface = 'street', load } = feedback ?? {}
       under = feedback?.floor ?? under
-      // Joints and stones go by the metres ridden, so this one runs on every frame.
       const aloft = feedback?.air !== undefined
-      if (feedback?.landed) ground.land(feedback.landed)
       if (aloft && !flying) hiss(760, .1, .12)
       flying = aloft
-      ground.update({ ...under, wet, speed: aloft ? 0 : pace, travelled: feedback?.travelled ?? 0, corner: feedback?.corner ?? 0, skid: feedback?.skid ?? 0, braking: !!feedback?.braking })
-      if (mix.ticks && state.pose.speed > 0 && now >= nextTick) {
-        blip(2400, .045, .018)
-        nextTick = now + 1 / mix.ticks
-      }
-      if (feedback?.bump && now > quiet) {
-        // A dull knock from the frame plus the rattle of the parcel.
-        blip(74, .2 + .5 * feedback.bump, .13)
-        hiss(1900, .16 * feedback.bump, .07, .02)
+      // Joints, stones and clicks go by the metres ridden, so both run on every frame.
+      ground.update({ ...under, wet, speed: aloft ? 0 : speed, travelled, corner, skid, braking })
+      bike.update({ speed: Math.max(0, state.pose.speed), effort, braking, wet, corner, grade, aloft, towed: !!towed, rough: roughness[surface], yaw: state.pose.yaw, load })
+      if (landed) ground.land(landed)
+      if (bump && now > quiet || landed) {
+        if (!landed) ground.bump(bump)
+        if (load) bike.jolt(load, Math.max(bump, landed))
         quiet = now + .14
       }
-      const flow = feedback?.flow ?? 0
       if (flow > lastFlow) blip(520 + flow * 130, .12, .18)
       lastFlow = flow
-      if (lastSpeed === speed && lastLoad === load) return
-      lastSpeed = speed
-      lastLoad = load
-      wind.gain.setTargetAtTime(only ? 0 : mix.wind, now, .12)
-      chain.frequency.setTargetAtTime(mix.band, now, .06)
-      wheel.gain.setTargetAtTime(mix.wheel, now, .05)
     },
     // `near` 0..1, speed in m/s and how hard it works, 0..1.
     engine(near: number, speed: number, effort: number) {
@@ -155,21 +141,16 @@ export function createSynth(context: BaseAudioContext) {
     },
     // Everything with a place of its own, once per frame.
     surround(ear: Ear, sources: readonly Sounding[]) { places.update(ear, sources) },
-    // Rain and the crickets of a dry night.
-    ambience(rain: number, night: number) {
-      const now = context.currentTime
-      shower.gain.setTargetAtTime(rain * .2, now, .6)
-      if (rain > .15 && now > nextDrop) {
-        nature.blip(900 + Math.random() * 1700, .03 * rain, .03)
-        nextDrop = now + (.05 + Math.random() * .16) / rain
-      }
-      if (night > .6 && rain < .1 && now > nextChirp) {
-        const pitch = 4100 + Math.random() * 500
-        for (let i = 0; i < 4; i++) nature.blip(pitch, .02, .035, i * .055)
-        nextChirp = now + .7 + Math.random() * 1.3
-      }
+    // The rain and what it falls on. Without anything the surroundings go to sleep, softly.
+    ambience(shower?: Shower) {
+      if (asleep === !shower) return shower && rain(shower)
+      asleep = !shower
+      level(.3)
+      if (shower) rain(shower)
     },
-    cue(kind: Cue, strength: number) {
+    // With a place, it comes from there.
+    cue(kind: Cue, strength: number, at?: Point) {
+      const { blip, hiss } = at ? places.spot(at, reach) : voices
       if (kind === 'bell') for (const [delay, level] of [[0, .3], [.13, .22]] as const) {
         for (const [ratio, share, length] of [[1, 1, 1.1], [2.76, .42, .6], [5.4, .18, .25]] as const)
           blip(1865 * ratio, level * share, length, delay)

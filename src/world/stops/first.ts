@@ -8,6 +8,7 @@ import { barrel, bench, canoe, cream, glass, iron, plank, quarter, stone, table,
 const boathouse = { x: 27, z: 879 }, jetty = { x: 12, z: lagoon.z + lagoon.d }
 const pass = { x: -310, z: 606 }, winery = { x: 265, z: 404 }, tower = { x: -304, z: 118 }, cabin = { x: -300, z: -13 }
 const hives = { x: 183.6, z: 262 }, chapel = { x: 33, z: 452 }, circle = { x: -62, z: 526 }
+export const belfry = { x: chapel.x + 4.6, z: chapel.z - 3.4 }
 const megaliths = Array.from({ length: 11 }, (_, i) => {
   const a = i / 11 * Math.PI * 2 + .3
   return { x: 6.2 * Math.sin(a), z: 6.2 * Math.cos(a), yaw: a, h: 2.3 + 1.1 * Math.abs(Math.sin(i * 2.7)), lean: .07 * Math.sin(i * 5) }
@@ -191,7 +192,7 @@ export const stops: readonly Site[] = [
   },
   {
     ...chapel, room: 10,
-    bodies: [{ ...chapel, w: 4.2, d: 2.7, r: .3, solid: true }, { x: chapel.x + 4.6, z: chapel.z - 3.4, w: 1.2, d: 1.2, r: .2, solid: true }],
+    bodies: [{ ...chapel, w: 4.2, d: 2.7, r: .3, solid: true }, { ...belfry, w: 1.2, d: 1.2, r: .2, solid: true }],
     near(brush) {
       const draw = brush(chapel.x, chapel.z)
       gabled(draw, 9, 4, 6, '#f4efe2', tile, '#d9cdb4', 2.3)
@@ -201,7 +202,7 @@ export const stops: readonly Site[] = [
       draw('pole', '#d9cdb4', 4.55, 4.5, 0, .62, .1, .62, 0, 0, quarter)
       draw('pole', glass, 4.6, 4.5, 0, .48, .1, .48, 0, 0, quarter)
       for (const x of [-2.6, 0, 2.6]) for (const side of [-1, 1]) pane(draw, x, 2.2, side * 3.02, .55, 1.6, false)
-      const bell = brush(chapel.x + 4.6, chapel.z - 3.4, 0, true)
+      const bell = brush(belfry.x, belfry.z, 0, true)
       bell('box', stone, 0, -.3, 0, 2.7, 1.2, 2.7)
       bell('box', '#f4efe2', 0, 3.4, 0, 2.4, 6.8, 2.4)
       bell('box', '#d9cdb4', 0, 6.8, 0, 2.7, .2, 2.7)
@@ -221,8 +222,8 @@ export const stops: readonly Site[] = [
       const y = 22
       draw.box(chapel.x, y + 1.9, chapel.z, 9, 4.4, 6, 0, '#f4efe2')
       draw.box(chapel.x, y + 4.8, chapel.z, 9.6, 1.6, 4, 0, tile)
-      draw.box(chapel.x + 4.6, y + 4.2, chapel.z - 3.4, 2.4, 9.2, 2.4, 0, '#f4efe2')
-      draw.cone(chapel.x + 4.6, y + 8.8, chapel.z - 3.4, 2, 2, 0, tile)
+      draw.box(belfry.x, y + 4.2, belfry.z, 2.4, 9.2, 2.4, 0, '#f4efe2')
+      draw.cone(belfry.x, y + 8.8, belfry.z, 2, 2, 0, tile)
     },
   },
   {

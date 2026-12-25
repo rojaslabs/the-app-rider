@@ -1,30 +1,33 @@
 import type { DriveFeedback, Footing, GameState } from '../core/contracts'
 import { floorNames, labTexts } from '../data/sound'
 import { floorKeys, type FloorKey } from './floors'
-import { createSynth } from './synth'
+import { createSynth, type Part } from './synth'
 
 // Only while developing: hears a floor without going there, live or written to a file.
-export type Trial = { floor: FloorKey, speed: number, wet: number, corner?: number, skid?: number, braking?: boolean, after?: FloorKey }
+export type Trial = {
+  floor: FloorKey, speed: number, wet: number, corner?: number, skid?: number, braking?: boolean, after?: FloorKey
+  more?: (now: number) => Partial<DriveFeedback> // anything else the ride may have to say
+}
 const footing = (key: FloorKey): Footing => {
   const [floor, crop] = key.split(':') as [Footing['floor'], Footing['crop']]
   return { floor, ...(crop ? { crop } : {}), ...(floor === 'water' ? { depth: .22 } : {}) }
 }
-const state = (speed: number): GameState => ({ pose: { x: 0, z: 0, yaw: 0, speed }, mission: { phase: 'idle' }, completed: [], results: {} })
+const state = (speed: number, yaw = 0): GameState => ({ pose: { x: 0, z: 0, yaw, speed }, mission: { phase: 'idle' }, completed: [], results: {} })
 // Pedalling keeps the freewheel quiet, so that only the ground is heard.
-const feel = ({ floor, corner = 0, skid = 0, braking = false }: Trial, travelled: number, rear = floor): DriveFeedback => ({
-  effort: .02, braking, floor: { front: footing(floor), rear: footing(rear) }, travelled, corner, ...(skid ? { skid } : {}),
+const feel = ({ floor, corner = 0, skid = 0, braking = false, more }: Trial, travelled: number, rear = floor, now = 0): DriveFeedback => ({
+  effort: .02, braking, floor: { front: footing(floor), rear: footing(rear) }, travelled, corner, ...(skid ? { skid } : {}), ...more?.(now),
 })
 
 // The same synthesizer over a clock that does not wait. With `after`, the floor changes halfway through.
-export async function render(trial: Trial, { seconds = 4, fps = 60, rate = 44100, alone = true, more }: {
-  seconds?: number, fps?: number, rate?: number, alone?: boolean, more?: (synth: ReturnType<typeof createSynth>, now: number) => void
+export async function render(trial: Trial, { seconds = 4, fps = 60, rate = 44100, alone = 'ground', more }: {
+  seconds?: number, fps?: number, rate?: number, alone?: Part | false, more?: (synth: ReturnType<typeof createSynth>, now: number) => void
 } = {}) {
   const context = new OfflineAudioContext(2, Math.round(seconds * rate), rate), synth = createSynth(context), counts: number[] = []
-  if (alone) synth.solo(true)
+  if (alone) synth.solo(alone)
   const frame = (i: number) => {
     const now = i / fps, travelled = now * trial.speed, change = seconds / 2 * trial.speed
     const front = trial.after && travelled + .59 > change ? trial.after : trial.floor, rear = trial.after && travelled - .59 > change ? trial.after : trial.floor
-    synth.update(state(trial.speed), feel({ ...trial, floor: front }, travelled, rear), trial.wet)
+    synth.update(state(trial.speed, trial.corner ? now * trial.corner : 0), feel({ ...trial, floor: front }, travelled, rear, now), trial.wet)
     more?.(synth, now)
     counts.push(synth.pool.playing(context.currentTime))
   }

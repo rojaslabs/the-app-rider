@@ -1,5 +1,7 @@
 import { DoubleSide, Group, Mesh, MeshStandardMaterial, Shape, ShapeGeometry, SphereGeometry } from 'three'
 
+// Middle of the circle they fly over the lake.
+export const haunt = { x: 18, z: -41 }
 export function lakeGulls() {
   const flock = new Group()
   const feathers = new MeshStandardMaterial({ flatShading: true, color: '#f4efe2', side: DoubleSide })
@@ -28,7 +30,7 @@ export function lakeGulls() {
     flock.children.forEach((bird, i) => {
       const t = seconds * (.21 + i * .007) + i * .53
       const bank = .26 * Math.cos(t)
-      bird.position.set(18 + 28 * Math.sin(t), 8 + i * .44 + Math.sin(t * 3), -41 + 14 * Math.cos(t))
+      bird.position.set(haunt.x + 28 * Math.sin(t), 8 + i * .44 + Math.sin(t * 3), haunt.z + 14 * Math.cos(t))
       bird.rotation.set(0, Math.atan2(-28 * Math.cos(t), 14 * Math.sin(t)), bank, 'YXZ')
       const flap = .13 + .54 * Math.sin(13 * seconds + i) * Math.max(0, Math.cos(t * 4))
       bird.children[1]!.rotation.z = -flap

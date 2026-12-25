@@ -29,7 +29,11 @@ type Data = {
   // Old ways, drawn on the maps once they are open.
   shortcuts?: { all: readonly { id: string, road: Road }[], open: ReadonlySet<string> }
   journal?: { all: readonly (Point & { id: string, name: string })[], found: ReadonlySet<string> }
+  // From 0 to 1. `sample` plays something at the volume just chosen.
+  volumes?: { readonly now: Readonly<Record<Volume, number>>, set(name: Volume, value: number): void, sample(name: Volume): void }
 }
+const volumes = ['effects', 'ambience'] as const
+type Volume = (typeof volumes)[number]
 // Clock and weather, as the menu sees them.
 type Almanac = {
   readonly now: { hour: number, weather: keyof typeof skyTexts.names }
@@ -228,9 +232,13 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
         <small>${skyTexts.weather}</small><div class="chips">${chip('sky:', skyTexts.auto, !almanac.chosen)}${skyTexts.weathers
         .map(([label, id]) => chip('sky:' + id, label, almanac.chosen === id)).join('')}</div>`
     }
+    const volumeMenu = () => data.volumes ? `<small>${es.volume}</small><div class="volumes">${volumes.map(name => {
+      const value = Math.round(data.volumes!.now[name] * 100)
+      return `<label>${es[name]}<input type="range" data-volume="${name}" min="0" max="100" step="5" value="${value}" style="--at:${value}%"><output>${value} %</output></label>`
+    }).join('')}</div>` : ''
     if (panel === 'menu') {
       title = es.menu
-      body = `${skyMenu()}<p>${es.bikeHelp} ${es.driveHelp}</p>
+      body = `${skyMenu()}${volumeMenu()}<p>${es.bikeHelp} ${es.driveHelp}</p>
         <p>${es.controls} ${chooser ? cargoTexts.help : ''} ${ridingHelp}</p><p>${towHelp}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
     } else if (panel === 'map') {
       title = es.valley
@@ -287,16 +295,37 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
       bus.emit('action', { type: 'accept', orderId: order })
     } else if (act === 'interact') bus.emit('action', { type: 'interact' })
   }
+  const sliderOf = (node: EventTarget | null) => node instanceof HTMLInputElement && node.dataset.volume ? node : undefined
+  root.oninput = event => {
+    const slider = sliderOf(event.target)
+    if (!slider) return
+    data.volumes?.set(slider.dataset.volume as Volume, slider.valueAsNumber / 100)
+    slider.style.setProperty('--at', slider.value + '%')
+    slider.nextElementSibling!.textContent = slider.value + ' %'
+  }
+  root.onchange = event => {
+    const slider = sliderOf(event.target)
+    if (slider) data.volumes?.sample(slider.dataset.volume as Volume)
+  }
+  function slide(slider: HTMLInputElement, step: number) {
+    slider.stepUp(step)
+    for (const type of ['input', 'change']) slider.dispatchEvent(new Event(type, { bubbles: true }))
+  }
   dialog.oncancel = event => {
     event.preventDefault()
     show(null)
   }
   function move(step: number) {
-    const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:not([hidden])'))
+    const buttons = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([hidden]), input'))
     const index = buttons.findIndex(button => button === document.activeElement)
     buttons[(index + step + buttons.length) % buttons.length]?.focus()
   }
   function keydown(event: KeyboardEvent) {
+    // On a slider the browser takes care of left and right, while up and down go on through the menu.
+    if (sliderOf(document.activeElement)) {
+      if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') return
+      if (event.repeat && event.code.startsWith('Arrow')) event.preventDefault()
+    }
     if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
     if (event.code === 'Escape') show(panel ? null : 'menu')
     else if (event.code === 'KeyP') show(panel === 'phone' ? null : 'phone')
@@ -332,6 +361,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
       else if (!panel && i === 0 && !interact.hidden) interact.click()
       else if (panel && i === 1) show(null)
       else if (panel && i === 0 && document.activeElement instanceof HTMLButtonElement) document.activeElement.click()
+      else if (panel && i >= 14 && sliderOf(document.activeElement)) slide(sliderOf(document.activeElement)!, i === 15 ? 1 : -1)
       else if (panel && i >= 12 && i <= 15) move(i % 2 ? 1 : -1)
     }
     held = pressed

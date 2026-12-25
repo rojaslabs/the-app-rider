@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { floorKeys, floorSounds, keyOf, rolling, type FloorKey } from './floors'
-import { createSteps } from './ground'
+import { createSteps, wheelbase } from './ground'
 
 const even = () => .5
 // Rides `metres` at a speed and a frame rate, and tells where every knock fell.
@@ -36,6 +36,32 @@ it.each(['paving', 'bridge', 'stone', 'forest', 'crop:sunflower'] as const)('cou
   const [slow, normal, fast] = [20, 60, 120].map(fps => ride(key, 61.3, 6, fps).length)
   expect(slow).toBeGreaterThan(5)
   expect([normal, fast]).toEqual([slow, slow])
+})
+
+it.each([[2, 20], [5, 60], [10, 120], [10, 20]])('lets the rear wheel knock on every board after the front one, at %i m/s and %i fps', (speed, fps) => {
+  const at = { front: [] as number[], rear: [] as number[] }
+  let travelled = 0, before = 0
+  const step = createSteps((_, share, _leafy, wheel) => { at[wheel!].push(before + share * (travelled - before)) }, even, wheelbase)
+  step('wood', 0)
+  for (let i = 1; travelled < 40.1; i++) { before = travelled; travelled = Math.min(40.1, i * speed / fps); step('wood', travelled) }
+  // Off the pier, the rear wheel still has the last boards to go.
+  before = travelled
+  step('trail', travelled += .4)
+  before = travelled
+  step('trail', travelled += .8)
+  expect(at.front).toHaveLength(80)
+  expect(at.rear).toHaveLength(80)
+  at.rear.forEach((metre, i) => { expect(metre - at.front[i]!).toBeCloseTo(wheelbase, 5) })
+})
+
+it('forgets the joints between both wheels after a jump to somewhere else', () => {
+  const heard: (string | undefined)[] = [], step = createSteps((_, _share, _leafy, wheel) => heard.push(wheel), even, wheelbase)
+  step('wood', 0)
+  step('wood', .3)
+  expect(heard).toEqual(['front'])
+  step('asphalt', 300)
+  step('asphalt', 302)
+  expect(heard).toEqual(['front'])
 })
 
 it('hears nothing while standing, nor after a jump to somewhere else', () => {
