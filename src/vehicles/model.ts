@@ -189,7 +189,7 @@ export function createModel() {
   rod(chrome, crank.clone().setX(-.08), crank.clone().setX(.08), .02)
 
   const rider = createRider()
-  model.add(rider.group, weld([...parts, ...rider.parts], rider.moving))
+  model.add(rider.group, weld([...parts]))
   // Where the hand holds a rope: whoever draws the rope looks it up by name.
   const grip = new Object3D()
   grip.name = 'grip'
@@ -293,6 +293,8 @@ export function createModel() {
         shoe.y += .055 * Math.sin(Math.PI * foot)
         stance.footRoll = [0, 0]
         stance.footRoll[index] = -body.rotation.z * foot
+        stance.tread = [1, 1]
+        stance.tread[index] = 1 - foot
       }
     }
     if (arm && terrain) {

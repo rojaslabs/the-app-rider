@@ -15,26 +15,22 @@ function enamel() {
   return material
 }
 
-// Many small rigid parts drawn at once. Every part follows what it hung from, or itself when it is one
-// of those that move on their own: those nodes stay in place as the bones of a single mesh.
-export function weld(parts: readonly Mesh<BufferGeometry, MeshStandardMaterial>[], moving: ReadonlySet<Object3D> = new Set()) {
+// Many small rigid parts drawn at once. Every part follows what it hung from: those nodes stay in place
+// as the bones of a single mesh.
+export function weld(parts: readonly Mesh<BufferGeometry, MeshStandardMaterial>[]) {
   const bones: Object3D[] = [], pieces = parts.map(part => {
-    const own = moving.has(part), node = own ? part : part.parent!
+    const node = part.parent!
     if (!bones.includes(node)) bones.push(node)
     const piece = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone(), n = piece.getAttribute('position').count
     piece.deleteAttribute('uv')
-    if (!own) {
-      part.updateMatrix()
-      piece.applyMatrix4(part.matrix)
-    }
+    part.updateMatrix()
+    piece.applyMatrix4(part.matrix)
     const { color, metalness, roughness } = part.material, bone = bones.indexOf(node), fill = (...values: number[]) => Array.from({ length: n }, () => values).flat()
     piece.setAttribute('color', new Float32BufferAttribute(fill(color.r, color.g, color.b), 3))
     piece.setAttribute('finish', new Float32BufferAttribute(fill(metalness, roughness), 2))
     piece.setAttribute('skinIndex', new Uint16BufferAttribute(fill(bone, 0, 0, 0), 4))
     piece.setAttribute('skinWeight', new Float32BufferAttribute(fill(1, 0, 0, 0), 4))
-    // A node that is also a bone keeps turning, but is no longer drawn.
-    if (own) part.visible = false
-    else node.remove(part)
+    node.remove(part)
     return piece
   })
   const whole = new SkinnedMesh(mergeGeometries(pieces), enamel())

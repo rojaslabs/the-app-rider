@@ -50,11 +50,13 @@ export type Look = {
 export type Manner = 'easy' | 'hips' | 'behind' | 'thinking'
 
 // Bones by number, with what each one hangs from. Arms and legs: first the one on the person's right.
-export const parents = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 0, 9] as const
+// The feet come last and stay flat unless somebody turns them.
+export const parents = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 0, 9, 8, 10] as const
 export const joints: readonly (readonly [number, number, number])[] = [
   [0, .95, 0], [0, 1.06, -.005], [0, 1.47, -.004],
   [-.16, 1.375, -.012], [-.21, 1.12, -.014], [.16, 1.375, -.012], [.21, 1.12, -.014],
   [-.088, .9, 0], [-.096, .49, .004], [.088, .9, 0], [.096, .49, .004],
+  [-.098, .075, -.008], [.098, .075, -.008],
 ]
 
 // The corners of a body and the sheet its details are painted on.

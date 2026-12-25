@@ -132,7 +132,7 @@ export function drawLegs(body: Loft, look: Look, b: Build, skin: string, wear: {
       }
     }
     const from = paint ? end + .05 : .93
-    body.rings([.93, .85, .76, .66, .57, .52, .48, .43, .36, .29, .2, .13, .07, .035].filter(y => y <= from + .02).map(y => spot(y, -.003, { grip: grip(y, thigh), v: (.95 - y) / .92 })), { ...how, page: flesh, sides: 9 })
+    body.rings([.93, .85, .76, .66, .57, .52, .48, .43, .36, .29, .2, .13, .07, .035].filter(y => y <= from + .02).map(y => spot(y, -.003, { grip: y < .1 ? mirror ? 11 : 12 : grip(y, thigh), v: (.95 - y) / .92 })), { ...how, page: flesh, sides: 9 })
   }
   drawShoes(body, look, limbs)
 }
@@ -151,9 +151,9 @@ function drawShoes(body: Loft, look: Look, limbs: number) {
   // Boots go under the trousers.
   const top = boots && look.bottom[0] !== 'trousers' ? [ring(.1, -.012, .04, .05, .052), ring(.17, -.012, .043, .05, .052), ring(.2, -.012, .047, .053, .055, true), ring(.198, -.012, .036, .042, .044)] : [ring(.093, -.014, .037, .044, .05, true), ring(.09, -.014, .03, .036, .042)]
   body.pair(mirror => {
-    const how = { mirror, grip: mirror ? 8 : 10, sides: 14 }
+    const shin = mirror ? 8 : 10, foot = mirror ? 11 : 12, how = { mirror, grip: foot, sides: 14 }
     body.rings([ring(0, .03, .001, .002, .002), ring(0, .03, .046, .117, .092, true), ring(.024, .03, .048, .12, .094, true), ring(.025, .03, .04, .11, .084)], { ...how, color: sole })
-    body.rings([ring(.022, .03, .044, .115, .089), ring(.044, .028, .0455, .108, .088), ring(.062, .016, .044, .096, .078), ring(.078, -.004, .041, .066, .06), ...top], { ...how, page: upper })
+    body.rings([ring(.022, .03, .044, .115, .089), ring(.044, .028, .0455, .108, .088), ring(.062, .016, .044, .096, .078), ring(.078, -.004, .041, .066, .06), ...top.map(r => ({ ...r, grip: r.at[1] > .1 ? shin : [shin, foot, .6] as const }))], { ...how, page: upper })
   })
 }
 

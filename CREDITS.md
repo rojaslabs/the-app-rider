@@ -11,7 +11,7 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Letreros esmaltados, materiales de fachadas y gaviotas animadas | `src/data/shops.ts`, `src/world/shops.ts`, `src/world/materials.ts`, `src/world/gulls.ts` |
 | Villa Junco, fachadas, veredas, postes, faroles, autos, árboles, muelle, colinas, texturas de pasto y grava | `src/world/` |
 | Perfiles de montañas, nieve, bosque lejano, nubes, lago y reflejos animados. La técnica de reflejo plano, ondas cruzadas y Fresnel sigue el ejemplo [webgpu_ocean](https://threejs.org/examples/#webgpu_ocean) de three.js (MIT), con código propio | `src/world/vista/` |
-| Modelo articulado de baja poligonización, mochila, bicicleta y pedaleo | `src/vehicles/model.ts`, `src/vehicles/rider.ts` |
+| Modelo articulado de baja poligonización, mochila, bicicleta y pedaleo | `src/vehicles/model.ts`, `src/vehicles/rider.ts`, `src/vehicles/courier.ts`, `src/core/people/facets.ts` |
 | Circunvalación, puente colgante, señalética, faro, granja, molino, camping, café, arco, cultivos y bosques | `src/world/roads.ts`, `src/world/roadmesh.ts`, `src/world/bridge.ts`, `src/world/outskirts.ts`, `src/world/signs.ts`, `src/data/signs.ts` |
 | Farallones, pretil, cascadas, arroyos, alcantarillas, puente de piedra y salpicaduras | `src/world/landform.ts`, `src/world/cliffs.ts`, `src/world/parapet.ts`, `src/world/waterfalls.ts`, `src/world/water.ts`, `src/world/waterworks.ts`, `src/world/splash.ts` |
 | Cielo, hora, clima, lluvia, luces nocturnas, tráfico, globos, turbinas y fogata | `src/world/sky.ts`, `src/world/climate.ts`, `src/world/rainfall.ts`, `src/world/lighting.ts`, `src/world/traffic.ts`, `src/world/attractions.ts` |
@@ -21,7 +21,7 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Reflejos en charcos y piedras sueltas | `src/world/puddles.ts`, `src/world/gravel.ts` |
 | Camioneta con cuerda, marcas de derrape y polvo según el suelo | `src/world/cars.ts`, `src/world/fleet.ts`, `src/world/rope.ts`, `src/world/tracks.ts` |
 | Cargas: torta, sacos de harina, globos, gallina, estanque, tablones y cajas apiladas | `src/vehicles/loads.ts`, `src/data/cargo.ts` |
-| Personas: cuerpos, ropa, peinados, sombreros y animaciones | `src/world/folk.ts`, `src/world/looks.ts`, `src/world/people/`, `src/core/shapes/loft.ts` |
+| Personas: cuerpos, ropa, peinados, sombreros y animaciones | `src/world/folk.ts`, `src/world/looks.ts`, `src/core/people/`, `src/core/shapes/loft.ts` |
 | Humo, luz y pan de la panadería, y escena de entrega | `src/world/changes.ts`, `src/world/encounter.ts` |
 | Portones de los atajos, sus tablas, astillas y letrero | `src/world/shortcuts.ts`, `src/data/shortcuts.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |
