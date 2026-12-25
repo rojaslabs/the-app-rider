@@ -248,7 +248,7 @@ export function createModel() {
     const toward = (value: number, goal: boolean, rate: number) => value + (Number(goal) - value) * (1 - Math.exp(-rate * dt))
     const pushing = speed > .5 && feedback.effort > 0
     stand = toward(stand, pushing && ((feedback.grade ?? 0) > .06 || (feedback.flow ?? 0) >= 2), 5)
-    tuck = toward(tuck, speed > 7.3 && !feedback.effort && !feedback.braking, 3)
+    tuck = toward(tuck, speed > 7.3 && (!feedback.effort || (feedback.draft ?? 0) > .5) && !feedback.braking, 3)
     const rock = .075 * stand * Math.sin(phase)
     body.rotation.z = Math.max(-.66, Math.min(.66, corner + wobble + rock)) - support * .145
     perch += (Number(feedback.air !== undefined) - perch) * (1 - Math.exp(-15 * dt))

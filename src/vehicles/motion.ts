@@ -1,5 +1,6 @@
 import type { Controls, Surface } from '../core/contracts'
 import { loads, type Load } from './cargo'
+import { drafting, type Still } from './draft'
 import { createScoot } from './scoot'
 
 // Fastest yaw rate at a given pace (rad/s). A bicycle can only lean so far, so its
@@ -30,7 +31,7 @@ export function createMotion() {
     since = Infinity
   }
 
-  function advance(dt: number, speed: number, controls: Controls, surface: Surface, grade = 0, hold = 0, { mass, brake: strongest, descent, turn: nimble }: Load = loads.normal) {
+  function advance(dt: number, speed: number, controls: Controls, surface: Surface, grade = 0, hold = 0, { mass, brake: strongest, descent, turn: nimble }: Load = loads.normal, still?: Still) {
     const { throttle, steer, brake } = controls
     const grip = surface === 'street' ? 1 : surface === 'trail' ? .84 : .76
     const rolling = mass * (surface === 'street' ? .49 : surface === 'trail' ? .88 : 1.12)
@@ -53,7 +54,7 @@ export function createMotion() {
         flow = Math.min(3, flow + 1)
       } else if (stroke > .45) flow = 0
     }
-    const steps = Math.ceil(dt * 120)
+    const steps = Math.ceil(dt * 120), shelter = still?.strength ?? 0, air = drag * (1 - (1 - drafting.drag) * shelter)
     for (let i = 0; i < steps; i++) {
       const h = dt / steps
       const previous = speed
@@ -90,7 +91,7 @@ export function createMotion() {
           }
         }
 
-        const resistance = rolling + drag * pace ** 2 + mass * .09 * pace * Math.abs(steering)
+        const resistance = rolling + air * pace ** 2 + mass * .09 * pace * Math.abs(steering)
         // Standing on the pedals gets a heavy load going, however steep it is.
         const shove = 1 + Math.max(0, mass - 90) / 40 * .3 * Math.max(0, 1 - pace / 2.6)
         const drive = throttle < 0 ? -.9 * force * effort : force * (1 + .09 * flow) * shove * effort
@@ -99,9 +100,12 @@ export function createMotion() {
         const acceleration = (grip * Math.abs(drive) - resistance) / mass - direction * gravity
         const magnitude = Math.max(0, pace + h * acceleration)
         // Downhill runs faster than pedalling; the extra speed bleeds off gently.
-        const top = grade < 0 ? descent : 7 + .4 * flow
-        if (pace <= top) bleed = quick
-        const limit = Math.max(top, pace - bleed * h)
+        const own = grade < 0 ? descent : 7 + .4 * flow, top = own + Math.max(0, drafting.top - own) * shelter
+        if (shelter) bleed = slow
+        else if (pace <= top) bleed = quick
+        let limit = Math.max(top, pace - bleed * h)
+        // Close to the box, whoever is pedalling eases off just enough.
+        if (shelter && still) limit = Math.min(limit, Math.max(still.cap, pace - drafting.check * shelter * h))
         speed = !direction || !magnitude ? 0 : Math.max(-1.5, Math.min(limit, direction * magnitude))
       }
       if (pace < .4) {

@@ -25,3 +25,8 @@ it('softens the bike when coasting and silences drive sounds on pause', () => {
   expect(driveMix(4, { ...push, braking: true }).wheel).toBe(0)
   expect(driveMix(0).wheel).toBe(0)
 })
+
+it('hushes the wind behind something tall', () => {
+  expect(driveMix(9, { ...push, draft: 1 }).wind).toBeLessThan(.5 * driveMix(9, push).wind)
+  expect(driveMix(9, { ...push, draft: .5 }).wind).toBeLessThan(driveMix(9, push).wind)
+})

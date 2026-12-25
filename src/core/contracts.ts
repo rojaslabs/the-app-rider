@@ -48,6 +48,7 @@ export type DriveFeedback = Readonly<{
   air?: number // metres below the lower wheel, only during a hop
   landed?: number // 0..1, how hard the wheels came down on this frame
   towed?: boolean // true while holding a rope, false when one is within reach
+  draft?: number // 0..1, how sheltered from the wind behind a big vehicle
 }>
 export interface Driver {
   readonly feedback?: DriveFeedback
@@ -65,6 +66,8 @@ export interface Driver {
   light(level: number): void
   // Tail of the closest vehicle with a rope, once per frame before `step`; nothing when there is none.
   tow(anchor?: Tail): void
+  // Tail of the closest vehicle that parts the wind, once per frame before `step`. Yaw is that of its wake.
+  draft(tail?: Tail): void
 }
 export interface CameraRig {
   camera: PerspectiveCamera
