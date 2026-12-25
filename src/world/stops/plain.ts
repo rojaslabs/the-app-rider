@@ -19,7 +19,8 @@ export const plainPlates: readonly Nameplate[] = [
   { text: 'balloons', base: { x: 392, z: 480 }, x: 392.1, up: 1.7, z: 480, yaw: quarter, w: 3.6, h: .62, paint: '#c0572c' },
 ]
 export const plainLights = [
-  { x: 248, up: 4, z: 288 }, { x: 260, up: 4, z: 288 }, { x: 254, up: 4, z: 272 }, { x: 397, up: 3, z: 260 }, { x: 72, up: 3, z: 572 }, { x: 484, up: 4, z: 338 },
+  { x: 248, up: 4, z: 288 }, { x: 260, up: 4, z: 288 }, { x: 254, up: 4, z: 272 }, { x: 397, up: 3, z: 260 },
+  { x: 72, up: 3.4, z: 572 }, { x: 76.8, up: 2.8, z: 572 }, { x: 84.5, up: 3.6, z: 569 }, { x: 484, up: 4, z: 338 },
 ]
 
 export const plainStops: readonly Site[] = [
@@ -161,47 +162,172 @@ export const plainStops: readonly Site[] = [
     },
   },
   {
-    ...glasshouse, room: 13,
-    bodies: [{ ...glasshouse, w: 3.9, d: 7.6, r: .3, solid: true }, ...[-1, 1].map(side => ({ x: 81, z: 572 + side * 4, w: .5, d: 1.6, r: .2 }))],
+    ...glasshouse, room: 15,
+    bodies: [
+      { ...glasshouse, w: 4.1, d: 7.8, r: .3, solid: true },
+      ...[-1, 1].map(side => ({ x: 81.5, z: 572 + side * 4.4, w: .6, d: 1.7, r: .2 })),
+      ...[-1, 1].map(side => ({ x: 84.5, z: 572 + side * 4.4, w: .6, d: 1.7, r: .2 })),
+      { x: 78.6, z: 572, w: .15, d: 1.5, r: .12 }, // pergola archway posts (wide 2.6 m centre open)
+      { x: 78.5, z: 564.5, w: 1.1, d: .7, r: .2 }, // outdoor potting bench
+      { x: 78.5, z: 579.5, w: 0, d: 0, r: 1.05 }, // garden lotus pond
+      { x: 67.2, z: 577.5, w: 0, d: 0, r: .55 }, // rainwater barrel & cold frames
+    ],
     near(brush) {
-      const draw = brush(glasshouse.x, glasshouse.z), white = '#eef2ee', leaf = ['#4f8f4a', '#6da84f', '#3f7a52', '#8fbf5a']
-      draw('box', stone, 0, .1, 0, 8.2, 1.1, 15.6)
-      // What grows inside shows through the panes.
-      for (let i = 0; i < 26; i++) {
-        const x = -2.8 + (i % 4) * 1.85, z = -6.6 + i * .52
-        draw('aspen', leaf[i % 4]!, x, 1.5 + .5 * Math.sin(i * 3), z, .8, 1 + .4 * Math.sin(i * 5), .7, i)
-        if (i % 3 === 0) draw('bud', ['#e9604a', '#f3a0c8', '#ecbc47'][i % 9 / 3]!, x, 2.3, z, .16, .16, .16)
+      const draw = brush(glasshouse.x, glasshouse.z), white = '#eef2ee', sage = '#3a6f52', clay = '#b86446'
+      const leaf = ['#4f8f4a', '#6da84f', '#3f7a52', '#8fbf5a', '#2f6b49'], blooms = ['#e9604a', '#f3a0c8', '#ecbc47', '#ab77cc', '#fff6e4']
+      // Brick plinth & cream stone coping ledge all around the conservatory base.
+      draw('box', '#a95d44', 0, .42, 0, 8.3, .92, 15.7)
+      draw('box', cream, 0, .92, 0, 8.5, .14, 15.9)
+      draw('box', '#5e4b3a', 0, .96, 0, 7.6, .08, 15)
+
+      // Lush botanical interior: 2 tropical palms, 3 fruiting citrus trees, tiered potting benches, hanging ferns & warm grow-lights.
+      for (const [px, pz, h] of [[-1.2, -2.2, 4.4], [1.1, 2.8, 4.1]] as const) {
+        draw('pole', '#7a5638', px, h * .55, pz, .18, h, .18)
+        for (let i = 0; i < 8; i++) {
+          const a = i * .785
+          draw('leaf', i % 2 ? '#4f8f4a' : '#3f7a52', px + Math.sin(a) * 1.15, h + .25 - .12 * (i % 2), pz + Math.cos(a) * 1.15, .95, .1, .36, a + quarter, .28)
+        }
       }
-      draw('pole', '#7a5638', 0, 2.6, 0, .16, 4, .16)
-      for (let i = 0; i < 7; i++) draw('leaf', '#4f8f4a', Math.sin(i * .9) * 1, 4.6 - .1 * (i % 2), Math.cos(i * .9) * 1, .9, .09, .34, i * .9 + quarter, .25)
+      for (const [cx, cz, fruit] of [[-2.4, 3.8, '#f4c21f'], [2.2, -4.6, '#f07828'], [-2.2, -5.6, '#f4c21f']] as const) {
+        draw('pole', '#5e4532', cx, 1.4, cz, .12, 1.4, .12)
+        draw('pole', clay, cx, 1.05, cz, .36, .52, .36)
+        draw('aspen', '#4d8746', cx, 2.45, cz, .92, .95, .92, cx + cz)
+        for (let f = 0; f < 5; f++) draw('bud', fruit, cx + Math.sin(f * 1.3) * .52, 2.3 + (f % 2) * .35, cz + Math.cos(f * 1.3) * .52, .12, .12, .12)
+      }
+      // Interior wooden nursery tables lined with terracotta pots and exotic blooms.
+      for (const side of [-1, 1]) {
+        for (const z of [-4.4, 0, 4.4]) {
+          draw('box', plank, side * 2.65, 1.48, z, 1.35, .1, 3.2)
+          for (const dz of [-1.2, 1.2]) draw('pole', timber, side * 2.65, 1.15, z + dz, .07, .65, .07)
+          for (let p = 0; p < 5; p++) {
+            const pz = z - 1.2 + p * .6, px = side * (2.45 + (p % 2) * .35)
+            draw('pole', clay, px, 1.66, pz, .16, .24, .16)
+            draw('leaf', leaf[(p + Math.abs(z)) % leaf.length]!, px, 1.9, pz, .26, .22, .26, p)
+            if (p % 2 === 0) draw('bud', blooms[(p + (side > 0 ? 1 : 0)) % blooms.length]!, px, 2.1, pz, .12, .12, .12)
+          }
+        }
+      }
+      // Hanging fern baskets and glowing warm conservatory lamps along the central ridge.
+      for (const z of [-5.2, -2.6, 0, 2.6, 5.2]) {
+        draw('pole', iron, 0, 4.75, z, .025, 1.2, .025)
+        draw('glow', '#ffe3a3', 0, 4.15, z, .22, .26, .22)
+      }
+      for (const z of [-4.2, 1.4, 4.8]) for (const side of [-1, 1]) {
+        draw('pole', iron, side * 1.85, 3.7, z, .02, .9, .02)
+        draw('pole', clay, side * 1.85, 3.22, z, .24, .22, .24)
+        draw('leaf', '#5a944a', side * 1.85, 3.12, z, .46, .24, .46, z)
+      }
+
+      // Victorian conservatory iron-and-white frame, continuous glazed bays & raised roof lantern cupola.
       for (let k = 0; k <= 10; k++) {
         const z = -7.7 + k * 1.54
         for (const side of [-1, 1]) {
-          draw('box', white, side * 4, 2, z, .1, 2.9, .1)
-          draw('box', white, side * 2.02, 4.5, z, 4.5, .1, .1, 0, 0, side * -.48)
+          draw('box', white, side * 4, 2.2, z, .11, 2.65, .11)
+          draw('box', white, side * 2.02, 4.55, z, 4.5, .1, .1, 0, 0, side * -.48)
         }
       }
       for (const side of [-1, 1]) {
-        for (const y of [.75, 2.1, 3.45]) draw('box', white, side * 4, y, 0, .1, .1, 15.5)
-        for (const [x, y] of [[2.7, 4.15], [1.4, 4.85]] as const) draw('box', white, side * x, y, 0, .08, .08, 15.5)
-        // Panes only here and there: glass that hides nothing.
-        for (let k = 0; k < 10; k += 3) draw('pane', '#cfe8e6', side * 4, 1.4, -6.93 + k * 1.54, .03, 1.2, 1.4)
-        for (const x of [-2.7, -1.35, 1.35, 2.7]) draw('box', white, x, 2.6 + .2 * (2.7 - Math.abs(x)), side * 7.7, .08, 3.6, .08)
-        draw('box', white, 0, 3.45, side * 7.7, 8, .1, .1)
+        for (const y of [1.0, 2.25, 3.5]) draw('box', white, side * 4, y, 0, .12, .1, 15.6)
+        for (const [x, y] of [[2.7, 4.18], [1.4, 4.86]] as const) draw('box', white, side * x, y, 0, .09, .09, 15.6)
+        // Translucent glazed panels along alternating wall bays and roof skylights.
+        for (let k = 0; k < 10; k++) {
+          if (side > 0 && (k === 4 || k === 5)) continue // entrance bay
+          draw('pane', '#c8e9e7', side * 3.98, 2.25, -6.93 + k * 1.54, .03, 2.3, 1.38)
+          if (k % 2 === 0) draw('pane', '#d4f0ee', side * 2.1, 4.5, -6.93 + k * 1.54, 3.9, .03, 1.38, 0, 0, side * -.48)
+        }
+        for (const x of [-2.7, -1.35, 1.35, 2.7]) draw('box', white, x, 2.6 + .2 * (2.7 - Math.abs(x)), side * 7.7, .09, 3.6, .09)
+        draw('box', white, 0, 3.5, side * 7.7, 8.1, .11, .11)
+        draw('pane', '#c8e9e7', 0, 2.25, side * 7.68, 7.6, 2.3, .03)
       }
-      draw('box', white, 0, 5.55, 0, .3, .18, 15.7)
-      draw('box', '#3f7a52', 4.05, 1.7, 0, .12, 2.4, 1.5)
-      for (const side of [-1, 1]) {
-        const bed = resting(brush, 81, 572 + side * 4)
-        bed('box', timber, 0, .3, 0, 1.1, .5, 3.4)
-        for (let i = 0; i < 9; i++) bed('bud', ['#e9604a', '#ecbc47', '#ab77cc', '#efb8e8'][i % 4]!, .3 * Math.sin(i * 4), .72, -1.5 + i * .37, .15, .2, .15, i)
+      // Ornate central raised roof lantern / clerestory ridge with brass cresting finials.
+      draw('box', white, 0, 5.85, 0, 1.45, .65, 11.4)
+      draw('pane', '#d8f2f0', 0, 5.85, 0, 1.5, .45, 11)
+      draw('box', sage, 0, 6.22, 0, 1.7, .14, 11.8)
+      for (const z of [-5.7, 0, 5.7]) {
+        draw('pole', '#e0b85c', 0, 6.55, z, .05, .65, .05)
+        draw('leaf', '#e0b85c', 0, 6.9, z, .16, .18, .16)
       }
-      bench(brush, glasshouse.x + 6.2, glasshouse.z, quarter)
+
+      // East entrance porch with French conservatory doors, glazed canopy & hanging lanterns.
+      draw('box', sage, 4.06, 2.05, 0, .14, 2.35, 2.6)
+      for (const dz of [-.58, .58]) {
+        draw('pane', '#d4f0ee', 4.14, 2.22, dz, .04, 1.65, .92)
+        draw('box', '#e0b85c', 4.16, 1.85, dz * .28, .06, .22, .05)
+      }
+      draw('box', white, 4.7, 3.35, 0, 1.45, .12, 3.1, 0, 0, -.16)
+      for (const dz of [-1.38, 1.38]) {
+        draw('pole', white, 5.3, 1.95, dz, .08, 2.7, .08)
+        draw('glow', '#ffe3a3', 5.3, 2.95, dz, .18, .24, .18)
+      }
+
+      // Outdoor floral pergola archway & stone stepping path leading into the nursery garden.
+      const arch = resting(brush, 78.6, 572)
+      for (const dz of [-1.45, 1.45]) arch('pole', timber, 0, 1.45, dz, .11, 2.9, .11)
+      for (let r = -2; r <= 2; r++) arch('box', timber, r * .28, 2.92, 0, .1, .09, 3.4)
+      for (let v = 0; v < 10; v++) {
+        arch('leaf', v % 2 ? '#4d8746' : '#5f9a4e', -.35 + (v % 3) * .35, 3.05, -1.3 + v * .28, .38, .22, .38, v)
+        if (v % 2 === 0) arch('bud', v % 4 ? '#f3a0c8' : '#e9604a', -.25 + (v % 3) * .25, 3.16, -1.2 + v * .28, .14, .14, .14)
+      }
+      for (let s = 0; s < 5; s++) {
+        resting(brush, 77.2 + s * 1.45, 572 + Math.sin(s * 1.1) * .25)('pole', '#c9beaa', 0, .03, 0, .52, .05, .44)
+      }
+
+      // Four lush raised nursery flowerbeds (tulips, lavender, sunflowers & roses).
+      const bedPalette = [
+        ['#e9604a', '#f2cf72'], ['#ab77cc', '#c8a6e8'], ['#ecbc47', '#f07828'], ['#efb8e8', '#e9604a'],
+      ] as const
+      let bIdx = 0
+      for (const bx of [81.5, 84.5]) for (const side of [-1, 1]) {
+        const bed = resting(brush, bx, 572 + side * 4.4), [c1, c2] = bedPalette[bIdx++ % 4]!
+        bed('box', timber, 0, .28, 0, 1.2, .52, 3.4)
+        bed('box', '#5c4532', 0, .52, 0, 1.04, .06, 3.22)
+        for (let i = 0; i < 12; i++) {
+          const lx = .28 * Math.sin(i * 3.1), lz = -1.45 + i * .26
+          bed('leaf', '#558c44', lx, .66, lz, .22, .22, .22, i)
+          bed('bud', i % 2 ? c1 : c2, lx, .82, lz, .14, .16, .14, i)
+        }
+      }
+
+      // Outdoor gardener's potting station: table, clay pots, watering can, soil bags & flower wheelbarrow.
+      const pot = resting(brush, 78.5, 564.5, .2)
+      pot('box', plank, 0, .82, 0, 2.2, .09, 1.1)
+      for (const sx of [-.95, .95]) for (const sz of [-.42, .42]) pot('pole', timber, sx, .41, sz, .08, .82, .08)
+      for (const [tx, tz, h] of [[-.7, -.15, .28], [-.4, .2, .22], [.1, -.1, .32], [.65, .15, .24]] as const) {
+        pot('pole', clay, tx, .86 + h / 2, tz, .13, h, .13)
+        pot('leaf', '#5a8e43', tx, .88 + h + .1, tz, .2, .18, .2, tx * 4)
+      }
+      // Bright green watering can & yellow wheelbarrow beside the table.
+      pot('pole', '#3f8f66', .82, 1.04, -.22, .14, .28, .14)
+      pot('pole', '#3f8f66', 1.0, 1.12, -.22, .035, .32, .035, 0, 0, -.75)
+      pot('box', '#d6c6a4', -.55, .18, .1, .56, .28, .36, .2)
+      pot('box', '#efac39', 1.75, .42, .35, .74, .34, .5, -.35)
+      pot('leaf', '#5a8e43', 1.75, .64, .35, .42, .22, .34, 1)
+      pot('bud', '#e9604a', 1.75, .78, .35, .16, .14, .16)
+
+      // Small stone lotus pond & birdbath on the south garden lawn + rainwater barrel & cold frames behind.
+      const pool = resting(brush, 78.5, 579.5)
+      pool('pole', stone, 0, .18, 0, 1.12, .36, 1.12)
+      pool('pole', '#4db8c4', 0, .34, 0, .94, .06, .94)
+      for (const [lx, lz] of [[-.35, .2], [.32, -.25], [.12, .38]] as const) {
+        pool('pole', '#4d8c46', lx, .38, lz, .22, .03, .22)
+        pool('bud', '#f3a0c8', lx, .44, lz, .1, .1, .1)
+      }
+      const barrel = resting(brush, 67.2, 577.5)
+      barrel('pole', '#7a5234', 0, .5, 0, .42, 1.0, .42)
+      barrel('pole', '#469ca8', 0, .99, 0, .36, .04, .36)
+      for (const z of [567, 571]) {
+        const frame = resting(brush, 66.8, z)
+        frame('box', timber, 0, .24, 0, 1.4, .46, 2.2)
+        frame('pane', '#cfe8e6', 0, .52, 0, 1.46, .06, 2.24, 0, 0, .18)
+      }
+      bench(brush, 86.2, 572, -quarter)
+      lamp(brush(84.5, 569, Math.PI), 3.6)
     },
     far(draw, ground) {
       const y = ground(glasshouse), { x, z } = glasshouse
       draw.box(x, y + 1.8, z, 8, 3.4, 15.4, 0, '#a9cdc4')
       draw.gable(x, y + 3.5, z, 15.6, 2, 8.4, quarter, '#d3e6e0')
+      draw.box(x, y + 5.8, z, 1.5, .7, 11.4, 0, '#3a6f52')
     },
   },
 ]
