@@ -32,7 +32,7 @@ type Data = {
   // From 0 to 1. `sample` plays something at the volume just chosen.
   volumes?: { readonly now: Readonly<Record<Volume, number>>, set(name: Volume, value: number): void, sample(name: Volume): void }
 }
-const volumes = ['effects', 'ambience'] as const
+const volumes = ['effects', 'ambience', 'music'] as const
 type Volume = (typeof volumes)[number]
 // Clock and weather, as the menu sees them.
 type Almanac = {

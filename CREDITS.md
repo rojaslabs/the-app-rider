@@ -30,6 +30,7 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
 | Ambiente: olas, arroyos, cascadas, árboles, aves, grillos, ranas, lluvia, molino, campanas, botes, ovejas, feria y autos, sintetizados con Web Audio | `src/audio/water.ts`, `trees.ts`, `birds.ts`, `night.ts`, `rain.ts`, `landmarks.ts`, `passing.ts` |
+| Música del valle: seis canciones originales del proyecto sobre una misma melodía, con instrumentos sintetizados con Web Audio | `src/audio/music/` |
 | Vals del carrusel, melodía original del proyecto | `src/audio/carousel.ts` |
 | Bicicleta y carga: cadena, piñón, frenos, marco, viento y golpes de la parrilla, sintetizados con Web Audio | `src/audio/bike.ts`, `src/audio/loads.ts` |
 | Brisa, timbre, bocinas, motor, cuerda, portones y señales de entrega y choque sintetizados con Web Audio | `src/audio/synth.ts`, `src/audio/mix.ts` |

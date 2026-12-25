@@ -21,7 +21,7 @@ test('no satura con lluvia, tráfico y derrape a la vez a todo volumen, ni pasa 
     const { sound, most } = await render({ floor: 'gravel', speed: 11, wet: 1, corner: 1, skid: 1 }, {
       seconds: args.seconds, alone: false,
       more: (synth, now) => {
-        if (!now) synth.volume({ effects: 1, ambience: 1 })
+        if (!now) synth.volume({ effects: 1, ambience: 1, music: 1 })
         synth.ambience({ rain: 1, trees: 1, wood: 1, water: 1 })
         synth.surround({ x: 0, z: 0, yaw: 0 }, around)
         synth.engine(1, 12, 1)
@@ -171,12 +171,40 @@ test('el ambiente llega suave, más lejos se oye menos, y se duerme sin corte al
   expect(heard.asleep).toBeLessThan(heard.awake - 40)
 })
 
+test('la música acompaña bajo el rodado, crece al pedalear y calla junto al carrusel', async ({ page }) => {
+  const heard = await measure(page, async ({ lab }) => {
+    const { render } = await import(/* @vite-ignore */ lab) as Lab
+    // The ear hardly notices what is below 500 Hz.
+    const loud = (sound: AudioBuffer, from: number) => {
+      const s = sound.getChannelData(0), keep = Math.exp(-2 * Math.PI * 500 / sound.sampleRate), start = Math.round(from * sound.sampleRate)
+      let last = 0, sum = 0
+      for (let i = start + 1; i < s.length; i++) { last = keep * (last + s[i]! - s[i - 1]!); sum += last ** 2 }
+      return 10 * Math.log10(sum / (s.length - start) + 1e-12)
+    }
+    // The first song begins some seconds after the game does.
+    const play = async (speed: number, hour: number, rain = 0, beside = false) => loud((await render({ floor: 'trail', speed, wet: 0 }, { seconds: 14, fps: 20, alone: 'music', more: (synth, now) => {
+      synth.ambience({ rain })
+      synth.surround({ x: 0, z: 0, yaw: 0 }, beside && now > 6 ? [{ id: 'o', sound: 'carousel', x: 0, z: -3 }] : [])
+      synth.score({ hour, night: 0, rain, speed, orders: 9, party: 900 })
+    } })).sound, 9)
+    const [morning, noon, dusk, night, wet, still, carousel, trail] = await Promise.all([play(8, 8), play(8, 13), play(8, 18), play(8, 23), play(8, 13, 1), play(0, 8), play(8, 8, 0, true), render({ floor: 'trail', speed: 5, wet: 0 }, { seconds: 3 }).then(({ sound }) => loud(sound, 0))])
+    return { songs: { morning, noon, dusk, night, wet }, still, carousel, trail }
+  }, 0)
+  for (const [name, level] of Object.entries(heard.songs)) {
+    expect(level, name).toBeLessThan(heard.trail + 1)
+    expect(level, name).toBeGreaterThan(heard.trail - 16)
+  }
+  expect(heard.still).toBeLessThan(heard.songs.morning - 2)
+  expect(heard.still).toBeGreaterThan(-75)
+  expect(heard.carousel).toBeLessThan(heard.songs.morning - 25)
+})
+
 test('los volúmenes del menú se manejan con teclado, se recuerdan y Silenciar no los cambia', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('canvas[data-pose]')
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('app-rider-volumen') ?? 'null') as unknown)
   await page.keyboard.press('Escape')
-  const effects = page.getByRole('slider', { name: 'Bicicleta y efectos' }), ambience = page.getByRole('slider', { name: 'Ambiente' })
+  const effects = page.getByRole('slider', { name: 'Bicicleta y efectos' }), ambience = page.getByRole('slider', { name: 'Ambiente' }), music = page.getByRole('slider', { name: 'Música' })
   await expect(effects).toHaveValue('70')
   await expect(ambience).toHaveValue('70')
   await effects.focus()
@@ -188,7 +216,11 @@ test('los volúmenes del menú se manejan con teclado, se recuerdan y Silenciar 
   await expect(ambience).toBeFocused()
   await page.keyboard.press('End')
   await expect(ambience).toHaveValue('100')
-  expect(await stored()).toEqual({ effects: .6, ambience: 1 })
+  await page.keyboard.press('ArrowDown')
+  await expect(music).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(music).toHaveValue('65')
+  expect(await stored()).toEqual({ effects: .6, ambience: 1, music: .65 })
   await page.getByRole('button', { name: 'Silenciar' }).click()
   await expect(page.getByRole('button', { name: 'Activar sonido' })).toBeVisible()
   await expect(effects).toHaveValue('60')

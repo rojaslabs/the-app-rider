@@ -70,9 +70,11 @@ Al recoger un pedido, su carga va atrás y cambia la conducción. En modo desarr
 
 ## Sonido
 
-El menú tiene un volumen para la bicicleta y los efectos y otro para el ambiente; con las flechas izquierda y derecha se ajustan de 5 en 5. Quedan guardados en el navegador.
+El menú tiene un volumen para la bicicleta y los efectos otro para el ambiente y otro para la música; con las flechas izquierda y derecha se ajustan de 5 en 5. Quedan guardados en el navegador.
 
 Cada piso suena distinto: asfalto, vereda, sendero, grava, pasto, hojas secas, arena, cultivos, muelle, puente colgante, puente de piedra y agua. La lluvia los cambia. En modo desarrollo, con **O** se abre un panel para oírlos a 2, 5 y 10 m/s, seco y mojado, sin moverte del lugar.
+
+Seis canciones propias acompañan el paseo, cada una en su momento: mañana, tarde, atardecer, noche, lluvia y donde se baila. Suman instrumentos cuando pedaleas fuerte y con cada entrega, y entre una y otra queda un rato de silencio.
 
 ## Conducción
 

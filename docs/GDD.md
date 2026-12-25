@@ -22,6 +22,8 @@ La hora avanza sola, unos 14 minutos por día, y el clima alterna sol, nubes y l
 
 El objetivo es un mundo low poly original hecho a mano, física propia, teclado, mando y controles táctiles. Metas de rendimiento de 60 fps en gráfica integrada y carga inferior a 15 MB. Quedan fuera backend, cuentas, compras, combate, multijugador y generación procedural.
 
+La música sigue el día: una misma melodía en seis arreglos, uno para la mañana, la tarde, el atardecer, la noche, la lluvia y los lugares donde se baila. El bajo va siempre suave. Entre canciones se oye el valle.
+
 La primera cadena se llama "Vuelve la música". Parte con los pancitos de anís, de Panadería Miga al embarcadero, que sirven de tutorial: se puede seguir la calle o cruzar por el sendero. Después vienen la harina del Molino de los Girasoles para la panadería (carga pesada), la torta para el Quiosco del Valle (delicada) y los faroles de Puerto Viejo para el quiosco (alta). Desde el teléfono se puede volver a jugar la cadena completa.
 
 Con la torta en la mesa y los banderines puestos, el trío del quiosco (contrabajo, acordeón y guitarra) toca un vals lento desde el atardecer hasta la medianoche, todas las noches. Se oye desde unos 80 metros y crece al acercarse. Quien entrega de día ve el quiosco adornado y recibe un mensaje que invita a volver más tarde.

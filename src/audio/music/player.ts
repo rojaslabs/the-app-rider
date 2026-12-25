@@ -17,7 +17,7 @@ export function createPlayer(context: BaseAudioContext, out: AudioNode) {
   press.release.value = .2
   mix.connect(veil).connect(press).connect(out)
   let mood: Mood = { pace: 0, orders: 0, night: 0 }
-  let now: { song: Song, stage: GainNode, layers: readonly GainNode[], start: number, bar: number, luck: () => number } | undefined
+  let now: { song: Song, stage: GainNode, layers: readonly GainNode[], start: number, bar: number, last: number, luck: () => number } | undefined
 
   function stop(seconds = 2.5) {
     if (!now) return
@@ -46,8 +46,10 @@ export function createPlayer(context: BaseAudioContext, out: AudioNode) {
       side.connect(send).connect(band.room)
       return g
     })
-    now = { song, stage, layers, start: context.currentTime + delay, bar: 0, luck: seeded(song.tempo * 31) }
+    now = { song, stage, layers, start: context.currentTime + delay, bar: 0, last: Infinity, luck: seeded(song.tempo * 31) }
   }
+  // Once the phrase it is in is over, one more bar brings it home: the first of the tune.
+  function finish(phrase = 8) { if (now && now.last === Infinity) now.last = Math.max(phrase, Math.ceil(now.bar / phrase) * phrase) }
   // Writes the bars that begin before `until`, by default a little ahead of the clock.
   function feed(until = context.currentTime + .6) {
     if (!now) return
@@ -55,10 +57,18 @@ export function createPlayer(context: BaseAudioContext, out: AudioNode) {
     // After a pause of the page it goes on from here, without playing all it missed.
     const behind = Math.floor((context.currentTime - now.start - now.bar * long) / long)
     if (behind > 0) now.bar += behind
-    for (; now.start + now.bar * long < until; now.bar++) {
+    if (now.bar > now.last) {
+      if (context.currentTime > now.start + (now.last + 1) * long) stop()
+      return
+    }
+    for (; now.start + now.bar * long < until && now.bar <= now.last; now.bar++) {
       const from = now.start + now.bar * long
       if (from < context.currentTime) continue
-      song.play({ n: now.bar % 16, pass: Math.floor(now.bar / 16), beat, band, to: layers, at: b => Math.max(from, from + b * beat + (luck() - .5) * .012), loose: by => 1 - by + 2 * by * luck() })
+      if (now.bar === now.last) {
+        now.stage.gain.setValueAtTime(song.level, from + beat)
+        now.stage.gain.linearRampToValueAtTime(0, from + long)
+      }
+      song.play({ n: now.bar === now.last ? 0 : now.bar % 16, pass: Math.floor(now.bar / 16), beat, band, to: layers, at: b => Math.max(from, from + b * beat + (luck() - .5) * .012), loose: by => 1 - by + 2 * by * luck() })
     }
   }
   function follow(next: Mood) {
@@ -67,6 +77,6 @@ export function createPlayer(context: BaseAudioContext, out: AudioNode) {
     now?.layers.forEach((g, i) => g.gain.setTargetAtTime(joins(now!.song, i, mood), t, .7))
     veil.frequency.setTargetAtTime(14000 - 11000 * mood.night, t, .7)
   }
-  return { start, stop, feed, follow, get playing() { return now?.song.id }, get bar() { return now?.bar ?? 0 }, get layers() { return now?.layers ?? [] } }
+  return { start, stop, finish, feed, follow, get ending() { return !!now && now.last < Infinity }, get playing() { return now?.song.id }, get bar() { return now?.bar ?? 0 }, get layers() { return now?.layers ?? [] } }
 }
 export type Player = ReturnType<typeof createPlayer>

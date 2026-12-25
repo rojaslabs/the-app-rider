@@ -14,10 +14,10 @@ type Timbre = {
   side: number
 }
 const timbres: Record<keyof typeof trio.parts, Timbre> = {
-  accordion: { harmonics: [1, .5, .34, .13, .1, .05, .03], gain: .15, pair: 7, bright: [900, 1250, .25], attack: .075, side: .05 },
-  guitar: { harmonics: [1, .62, .3, .2, .06, .07, .03, .02], gain: .27, bright: [2100, 260, .28], attack: .005, fade: .62, side: .34 },
+  accordion: { harmonics: [1, .5, .34, .13, .1, .05, .03], gain: .088, pair: 7, bright: [900, 1250, .25], attack: .075, side: .05 },
+  guitar: { harmonics: [1, .62, .3, .2, .06, .07, .03, .02], gain: .16, bright: [2100, 260, .28], attack: .005, fade: .62, side: .34 },
   // Felt more than heard, under the other two.
-  bass: { harmonics: [1, .5, .18, .05], gain: .22, bright: [420, 150, .26], attack: .014, fade: .8, side: -.3 },
+  bass: { harmonics: [1, .5, .18, .05], gain: .13, bright: [420, 150, .26], attack: .014, fade: .8, side: -.3 },
 }
 
 // The three of them, each a little to its side, heard from the same place.

@@ -7,21 +7,21 @@ const shelf = (text?: string) => {
   return { kept, getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value) } }
 }
 
-it('remembers both volumes apart from the save', () => {
+it('remembers every volume apart from the save', () => {
   const store = shelf(), first = createVolumes(store)
-  expect(first.now).toEqual({ effects: usual, ambience: usual })
+  expect(first.now).toEqual({ effects: usual, ambience: usual, music: usual })
   first.set('effects', .25)
   first.set('ambience', 0)
   expect([...store.kept.keys()]).toEqual(['app-rider-volumen'])
-  expect(createVolumes(store).now).toEqual({ effects: .25, ambience: 0 })
+  expect(createVolumes(store).now).toEqual({ effects: .25, ambience: 0, music: usual })
 })
 
 it.each(['', '{', 'null', '7', '[]', '{"effects":"loud","ambience":null}', '{"effects":-1,"ambience":40}', '{"effects":1e999}'])('goes back to the usual ones with a damaged record: %s', text => {
-  expect(createVolumes(shelf(text)).now).toEqual({ effects: usual, ambience: usual })
+  expect(createVolumes(shelf(text)).now).toEqual({ effects: usual, ambience: usual, music: usual })
 })
 
 it('keeps what is still good of a damaged record', () => {
-  expect(createVolumes(shelf('{"effects":2,"ambience":0.4}')).now).toEqual({ effects: usual, ambience: .4 })
+  expect(createVolumes(shelf('{"effects":2,"ambience":0.4}')).now).toEqual({ effects: usual, ambience: .4, music: usual })
 })
 
 it('works for the session when storage fails, even when looking at it', () => {

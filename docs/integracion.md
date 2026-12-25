@@ -86,13 +86,13 @@ Quien pruebe la conducción sin `createGates` tiene todos los atajos abiertos.
 
 `src/audio/floors.ts` describe cada piso con datos: rodado, juntas cada tantos metros, golpes sueltos, curva, derrape, frenado y efecto del agua. `level` es su volumen general. Para agregar uno se suma una fila allí, su nombre en `Floor` y en `src/data/sound.ts`, y el lugar donde aparece en `src/world/floors.ts`; el sintetizador no se toca. Mojado no es un piso: `audio.update` recibe la humedad de 0 a 1, que suma un siseo (`hiss`) y apaga polvo y hojas (`hush`).
 
-`src/audio/ground.ts` lleva una pista por rueda y cruza de un piso a otro en 100 ms. Las juntas y los golpes sueltos avanzan con `DriveFeedback.travelled`, en metros, así que suenan igual a cualquier cantidad de cuadros. `src/audio/pool.ts` admite 24 sonidos cortos a la vez y descarta los más débiles. `src/audio/synth.ts` reúne todo sobre cualquier `BaseAudioContext`, con un grupo de efectos y otro de ambiente, ambos estéreo, y un limitador final.
+`src/audio/ground.ts` lleva una pista por rueda y cruza de un piso a otro en 100 ms. Las juntas y los golpes sueltos avanzan con `DriveFeedback.travelled`, en metros, así que suenan igual a cualquier cantidad de cuadros. `src/audio/pool.ts` admite 24 sonidos cortos a la vez y descarta los más débiles. `src/audio/synth.ts` reúne todo sobre cualquier `BaseAudioContext`, con grupos de efectos, ambiente y música, todos estéreo, y un limitador final.
 
 Cada junta o tabla suena dos veces: `createSteps` guarda las que ya cruzó la rueda delantera y las repite, más graves y suaves, 1,18 m después. `ground.land` y `ground.bump` dan la caída y el bache según el piso.
 
 `src/audio/bike.ts` hace sonar la bicicleta: cadena, piñón libre (por metros rodados), crujido del marco en subidas de más de 4,5 %, roce de los frenos, chillido corto solo con llantas mojadas y a más de 4,5 m/s, y viento, que en una curva pasa al oído de afuera. Los volúmenes están en `bikeMix` (`src/audio/mix.ts`). `src/audio/loads.ts` tiene una fila por tipo de carga: qué se oye con un golpe (`jolt`) y qué se acomoda sola cada tantos metros (`idle`). La carga llega en `DriveFeedback.load`, ausente con la parrilla vacía.
 
-Para comparar volúmenes, `render` de `src/audio/lab.ts` acepta `alone: 'ground' | 'bike' | 'weather' | 'places'`. Júzgalos en dBA, como oye el oído: el rodado en tierra a 5 m/s da −41,5 dBA y ningún sonido continuo debe pasar de ahí.
+Para comparar volúmenes, `render` de `src/audio/lab.ts` acepta `alone: 'ground' | 'bike' | 'weather' | 'places' | 'music'`. Júzgalos en dBA, como oye el oído: el rodado en tierra a 5 m/s da −41,5 dBA y ningún sonido continuo debe pasar de ahí.
 
 Lo que suena desde un lugar no se toca con `cue`. Quien lo dibuja entrega cada cuadro una lista de `Sounding` (id, sonido, posición y nivel): `traffic.sounds`, `changes.sounds`, `soundscape.sounds`. main.ts las junta en `audio.surround(oído, fuentes)` y `src/audio/places.ts` pone cada una a su lado, la atenúa y la opaca con la distancia. Lo que falta en la lista se apaga solo. Cada `sound` es una fila de `src/audio/performers.ts`, con los metros hasta donde suena entero y hasta donde se oye. Las melodías son datos (`Tune`, en `src/audio/tune.ts`) y siguen el reloj del audio.
 
@@ -100,7 +100,20 @@ Lo que suena desde un lugar no se toca con `cue`. Quien lo dibuja entrega cada c
 
 La lluvia (`src/audio/rain.ts`) son cuatro capas continuas que `rainMix` mezcla según `air`. Con `audio.ambience()` sin datos el ambiente se duerme en cerca de un segundo; así se hace en pausa. Las voces cortas del ambiente son invitadas en `pool.ts`: usan 10 de las 24 como mucho y ceden siempre ante la bicicleta y los efectos.
 
-`src/audio/volumes.ts` guarda los volúmenes de efectos y de ambiente bajo `app-rider-volumen`. En 70 % el sonido es el de las mediciones; al máximo sube 6 dB. Silenciar manda sobre ambos.
+`src/audio/volumes.ts` guarda los volúmenes de efectos, de ambiente y de música bajo `app-rider-volumen`. En 70 % el sonido es el de las mediciones; al máximo sube 6 dB. Silenciar manda sobre todos.
+
+La música vive en `src/audio/music/`. `band.ts` tiene los instrumentos; `songs.ts`, las seis canciones como datos y una función por compás; `player.ts` escribe los compases un poco antes de que suenen, y `director.ts` elige. main.ts le entrega cada cuadro `audio.score({ hour, night, rain, speed, orders, party })`; `party` son los metros a la feria o al quiosco.
+
+| Canción | Momento |
+| --- | --- |
+| `return` | 6 a 11 h |
+| `bossa` | 11 a 17 h |
+| `dusk` | 17 a 20:30 h |
+| `lamps` | 20:30 a 6 h |
+| `rain` | con lluvia, a cualquier hora |
+| `waltz` | a menos de 220 m de la feria o del quiosco, y después de una entrega |
+
+Cada canción dura cerca de dos minutos y deja entre 35 y 75 segundos de silencio; si cambia el momento, termina su frase y la siguiente llega antes. Las capas (`from`, `order`, `dark`) entran con el ritmo del pedaleo, las entregas y la hora. Junto al carrusel, al trío o al camión de helados se calla: suena la música de ellos. Con el menú abierto baja a la mitad. Para sumar una canción basta una fila en `songs.ts` y su momento en `songFor`.
 
 Con `npm run dev`, la tecla O abre un panel para oír cada piso a 2, 5 y 10 m/s, seco y mojado, y guardarlo como WAV. `render` de `src/audio/lab.ts` hace lo mismo con un `OfflineAudioContext` y lo usan las pruebas de `tests/e2e/sound.spec.ts`. El panel no llega al juego compilado.
 

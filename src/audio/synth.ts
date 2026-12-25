@@ -1,7 +1,10 @@
 import type { DriveFeedback, Ear, Footing, GameState, Point, Sounding } from '../core/contracts'
 import { createBike } from './bike'
 import { createGround } from './ground'
+import { createDirector, type Scene } from './music/director'
+import { createPlayer } from './music/player'
 import { createNoise, createScatter } from './noise'
+import { performers } from './performers'
 import { createPlaces } from './places'
 import { createRain, type Shower } from './rain'
 import { createVoices } from './voices'
@@ -12,10 +15,13 @@ export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' |
 const still: { front: Footing, rear: Footing } = { front: { floor: 'asphalt' }, rear: { floor: 'asphalt' } }
 const roughness = { street: .15, trail: .6, offroad: 1 } as const
 // What can be heard on its own, to compare sounds with each other.
-export type Part = 'ground' | 'bike' | 'weather' | 'places'
+export type Part = 'ground' | 'bike' | 'weather' | 'places' | 'music'
+// Those who play a tune of their own: ours makes room for them.
+const players = ['carousel', 'bandstand', 'icecream'].map(name => ({ name, ...performers[name]! }))
 // How far a cue with a place of its own can be heard.
 const reach = { full: 5, far: 75 }
 
+const scored = .65 // measured: the music stays under the tyres
 const settled = .599 // measured: what is left of a quiet sound after the compressor
 // Holds back the peaks when a shower, an engine and a skid meet, and lets everything else through as it is.
 function limiter(context: BaseAudioContext) {
@@ -30,9 +36,9 @@ function limiter(context: BaseAudioContext) {
 }
 // Everything that can be heard, made on the spot. It also runs on an OfflineAudioContext.
 export function createSynth(context: BaseAudioContext) {
-  const master = context.createGain(), effects = context.createGain(), ambient = context.createGain()
-  // Both groups carry two channels, whatever is played into them.
-  for (const group of [effects, ambient]) {
+  const master = context.createGain(), effects = context.createGain(), ambient = context.createGain(), music = context.createGain()
+  // The groups carry two channels, whatever is played into them.
+  for (const group of [effects, ambient, music]) {
     group.channelCount = 2
     group.channelCountMode = 'explicit'
     group.connect(master)
@@ -42,9 +48,11 @@ export function createSynth(context: BaseAudioContext) {
   const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate)
   const samples = buffer.getChannelData(0)
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-  const parts = { ground: context.createGain(), bike: context.createGain(), weather: context.createGain(), places: context.createGain() }
+  const parts = { ground: context.createGain(), bike: context.createGain(), weather: context.createGain(), places: context.createGain(), music: context.createGain() }
   for (const part of [parts.ground, parts.bike]) part.connect(effects)
   for (const part of [parts.weather, parts.places]) part.connect(ambient)
+  parts.music.connect(music)
+  const player = createPlayer(context, parts.music), director = createDirector(player)
   const voices = createVoices(context, buffer, effects), { blip, hiss, pool } = voices, noise = createNoise(context), scatter = createScatter(context)
   const ground = createGround(context, noise, createVoices(context, buffer, parts.ground, pool), parts.ground)
   const bike = createBike(context, buffer, createVoices(context, buffer, parts.bike, pool), parts.bike)
@@ -80,13 +88,16 @@ export function createSynth(context: BaseAudioContext) {
   motor.connect(growl).connect(throb).connect(engine).connect(effects)
   motor.start()
   cough.start()
-  // Both volumes of the menu, and whether the surroundings are asleep because the game is.
-  let volumes: Volumes = { effects: usual, ambience: usual }, asleep = false
+  // The volumes of the menu, and whether the surroundings are asleep because the game is.
+  let volumes: Volumes = { effects: usual, ambience: usual, music: usual }, asleep = false, others = 0
   function level(pace: number) {
     effects.gain.setTargetAtTime(loudness(volumes.effects), context.currentTime, .03)
     ambient.gain.setTargetAtTime(asleep ? 0 : loudness(volumes.ambience), context.currentTime, pace)
+    // Softer while the game is stopped, and none at all right beside another tune.
+    music.gain.setTargetAtTime(scored * loudness(volumes.music) * (asleep ? .5 : 1 - others), context.currentTime, Math.max(pace, .12))
   }
-  let quiet = 0
+  let quiet = 0, heard = 0
+  level(.01)
   let lastFlow = 0
   let under = still, flying = false
   return {
@@ -99,6 +110,7 @@ export function createSynth(context: BaseAudioContext) {
     // A taste of a volume while it is being chosen, even with the surroundings asleep.
     sample(group: keyof Volumes) {
       const now = context.currentTime
+      if (group === 'music') { director.taste(); return }
       if (group === 'effects') { this.cue('bell', .7); return }
       if (asleep) {
         ambient.gain.setTargetAtTime(loudness(volumes.ambience), now, .04)
@@ -140,7 +152,21 @@ export function createSynth(context: BaseAudioContext) {
       growl.frequency.setTargetAtTime((190 + 22 * speed + 220 * effort) * Math.sqrt(pitch), now, .2)
     },
     // Everything with a place of its own, once per frame.
-    surround(ear: Ear, sources: readonly Sounding[]) { places.update(ear, sources) },
+    surround(ear: Ear, sources: readonly Sounding[]) {
+      places.update(ear, sources)
+      let near = 0
+      for (const { name, full, far } of players) for (const o of sources) if (o.sound === name) near = Math.max(near, Math.min(1, 1.5 * (1 - Math.max(0, Math.hypot(o.x - ear.x, o.z - ear.z) - full) / (far - full))))
+      if (Math.abs(near - others) < .03 && (near > 0 || !others)) return
+      others = near
+      level(.5)
+    },
+    // The music, once per frame: it follows the hour, the weather, the place and the pace.
+    score(scene: Scene) {
+      const now = context.currentTime
+      director.update(Math.min(.5, now - heard), scene, others < .3)
+      heard = now
+    },
+    cheer() { director.cheer() },
     // The rain and what it falls on. Without anything the surroundings go to sleep, softly.
     ambience(shower?: Shower) {
       if (asleep === !shower) return shower && rain(shower)
