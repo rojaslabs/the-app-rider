@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { discoveries } from '../data/discoveries'
 import { coast, inland, island, shoreline } from '../data/island'
-import { cityBodies } from './islandPlan'
+import { teleports } from '../data/teleports'
+import { cityBodies, roadworks } from './islandPlan'
 import { groundHeight } from './relief'
 import { causeway, cityHosts, roadAt } from './roads'
 import { terrain } from './terrain'
@@ -79,4 +80,24 @@ it('gives Playa Brisa a wide sandy slope and gentle shallow water along the east
   expect(terrain.resolve({ x: 126, z: -250 }, shallow, .45).blocked).toBe(false)
   expect(terrain.wade!(shallow)).toBeGreaterThan(.15)
   expect(terrain.wade!(shallow)).toBeLessThan(.4)
+})
+
+it('cordons off street roadworks pits while leaving an open lane to ride past each site', () => {
+  expect(roadworks).toHaveLength(4)
+  for (const site of roadworks) {
+    // Pit centre is blocked by its barricade.
+    expect(terrain.resolve({ x: site.x, z: site.z }, { x: site.x, z: site.z }, .45).blocked).toBe(true)
+    // Opposite lane stays wide open to ride past cleanly.
+    const passZ = site.side < 0 ? -248 : -252
+    expect(terrain.resolve({ x: site.x - 10, z: passZ }, { x: site.x + 10, z: passZ }, .45).blocked).toBe(false)
+  }
+})
+
+it('places every teleport showcase destination on clear rideable ground', () => {
+  expect(teleports.length).toBeGreaterThanOrEqual(12)
+  for (const spot of teleports) {
+    const p = { x: spot.x, z: spot.z }
+    expect(terrain.resolve(p, p, .45).blocked, spot.id).toBe(false)
+    expect(terrain.wade!(p), spot.id).toBeLessThan(.4)
+  }
 })

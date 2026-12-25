@@ -173,11 +173,13 @@
 .junco article button { margin-top: 5px }
 .junco section article .primary { background: var(--ink) }
 .junco section > .notes:has(article) ~ button:last-child { background: #ebe8d3; color: inherit }
-.junco dialog:has(.cargo) { width: min(860px, 100vw - 28px); max-height: 92dvh }
-.junco .cargo { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px }
-.junco section .cargo button { display: grid; justify-items: start; align-content: start; gap: 4px; padding: 11px 13px; text-align: left; font-weight: 500 }
-.junco .cargo b { font: bold 17px/1.1 Georgia, serif }
-.junco .cargo span { font-size: 13px; line-height: 1.35 }
+.junco dialog:has(.cargo), .junco dialog:has(.teleports) { width: min(860px, 100vw - 28px); max-height: 92dvh }
+.junco .cargo, .junco .teleports { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px }
+.junco section .cargo button, .junco section .teleports button { display: grid; justify-items: start; align-content: start; gap: 4px; padding: 11px 13px; text-align: left; font-weight: 500 }
+.junco .cargo b, .junco .teleports b { font: bold 17px/1.1 Georgia, serif }
+.junco .cargo span, .junco .teleports span { font-size: 13px; line-height: 1.35 }
+.junco .tools .tp-btn { padding: 8px 12px; font-size: 13px; gap: 6px; min-height: 44px; background: var(--paper); color: var(--ink); box-shadow: 0 3px 0 #144a4226 }
+.junco .tools .tp-btn svg { width: 16px; height: 16px }
 .junco .cargo small { font-size: 11.5px; line-height: 1.35 }
 .junco .cargo em { font-style: normal; font-weight: 800 }
 .junco .pin { transform: scale(var(--pin, 1)) }

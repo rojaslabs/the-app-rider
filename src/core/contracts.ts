@@ -72,6 +72,8 @@ export interface Driver {
   tow(anchor?: Tail): void
   // Tail of the closest vehicle that parts the wind, once per frame before `step`. Yaw is that of its wake.
   draft(tail?: Tail): void
+  // Moves the bicycle directly to a chosen pose, resetting motion and settling both wheels on the ground.
+  teleport?(pose: Pose, world: Terrain): Pose
 }
 export interface CameraRig {
   camera: PerspectiveCamera

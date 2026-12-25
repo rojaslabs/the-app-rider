@@ -9,7 +9,7 @@ export const es = {
   done: 'Entrega completada', quiet: 'Por ahora no hay más mensajes. El valle es todo tuyo.', stop: 'Detente para entregar',
   mute: 'Silenciar', sound: 'Activar sonido',
   volume: 'Sonido', effects: 'Bicicleta y efectos', ambience: 'Ambiente', music: 'Música',
-  controls: 'WASD o flechas para conducir · Espacio para saltar: mantén para agacharte y suelta · S o ↓ para frenar, y X para frenar sin retroceder · P para el teléfono · M para el mapa · E para recoger y entregar, o el timbre (Q) · F para agarrarte de una cuerda.',
+  controls: 'WASD o flechas para conducir · Espacio para saltar: mantén para agacharte y suelta · S o ↓ para frenar, y X para frenar sin retroceder · P para el teléfono · M para el mapa · T para teletransportarte · E para recoger y entregar, o el timbre (Q) · F para agarrarte de una cuerda.',
   bikeHelp: 'Toca para dar una pedalada o mantén para seguir pedaleando.',
   driveHelp: 'Usa W o ↑ en teclado, Avanzar en pantalla, RT o la palanca izquierda en mando. Suelta para rodar por inercia.',
   speedUnit: 'km/h',

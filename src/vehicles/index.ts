@@ -324,5 +324,27 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     light,
     tow: tow.offer,
     draft: draft.offer,
+    teleport(next: Pose, world: Terrain) {
+      x = next.x
+      z = next.z
+      yaw = next.yaw
+      speed = 0
+      drift = 0
+      slide = 0
+      saving = undefined
+      rest = 0
+      tilt = 0
+      scraping = false
+      struck = false
+      jolt = 0
+      bounced = false
+      bank = undefined
+      bankRate = 0
+      clearDistance = Infinity
+      pulling = { yaw: 0, push: 0 }
+      motion.cutPower()
+      tow.drop()
+      return ride(0, { throttle: 0, steer: 0, brake: false }, world)
+    },
   }
 }

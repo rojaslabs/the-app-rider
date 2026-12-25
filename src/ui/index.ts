@@ -10,6 +10,7 @@ import { people } from '../data/people'
 import { skyTexts } from '../data/sky'
 import { findTexts } from '../data/discoveries'
 import { ridingHelp } from '../data/riding'
+import { teleports, teleportTexts, type TeleportSpot } from '../data/teleports'
 import { draftHint, towHelp, towTexts } from '../data/towing'
 import { createSpeedometer, terrainLabel } from './drive'
 import './style.css'
@@ -31,6 +32,8 @@ type Data = {
   journal?: { all: readonly (Point & { id: string, name: string })[], found: ReadonlySet<string> }
   // From 0 to 1. `sample` plays something at the volume just chosen.
   volumes?: { readonly now: Readonly<Record<Volume, number>>, set(name: Volume, value: number): void, sample(name: Volume): void }
+  // Direct jumps to showcase and test areas across the island and the valley.
+  teleport?(spot: TeleportSpot): void
 }
 const volumes = ['effects', 'ambience', 'music'] as const
 type Volume = (typeof volumes)[number]
@@ -42,7 +45,7 @@ type Almanac = {
   setHour(hour?: number): void
   setWeather(weather?: keyof typeof skyTexts.names): void
 }
-type Panel = 'phone' | 'menu' | 'map' | 'load' | null
+type Panel = 'phone' | 'menu' | 'map' | 'load' | 'places' | null
 
 function escapeText(text = '') {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -72,6 +75,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
     </div>
     <div class="tools">
       <button data-act="menu" aria-label="${es.menu}">${icon('menu')}</button>
+      ${data.teleport ? `<button data-act="places" class="tp-btn" aria-label="${teleportTexts.title}">${icon('star')}${teleportTexts.button}<kbd>T</kbd></button>` : ''}
       <button data-act="map" aria-label="${es.map}">${map.svg}<kbd>M</kbd></button>
     </div>
     <button data-act="interact" class="primary" hidden></button>
@@ -239,13 +243,21 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
     }).join('')}</div>` : ''
     if (panel === 'menu') {
       title = es.menu
-      body = `${skyMenu()}${volumeMenu()}<p>${es.bikeHelp} ${es.driveHelp}</p>
+      body = `${skyMenu()}${volumeMenu()}${data.teleport ? button('places', `${teleportTexts.title} (T)`) : ''}<p>${es.bikeHelp} ${es.driveHelp}</p>
         <p>${es.controls} ${chooser ? cargoTexts.help : ''} ${ridingHelp}</p><p>${towHelp}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
     } else if (panel === 'map') {
       title = es.valley
       body = `<div class="atlas">${mini.outerHTML.replace(/viewBox="[^"]*"/, 'viewBox="0 0 200 200"')}</div>
+        ${data.teleport ? button('places', `${teleportTexts.title} (T)`) : ''}
         <small>▲ ${es.you} ${target ? '<span class="dot">●</span>' + es.goal + ' · ' + escapeText(target.name) : ''}</small>
         <small class="legend"><i></i>${es.street}<i></i>${es.shortcut}</small>${data.journal ? `<small class="sights">${icon('star')}${skyTexts.places} ${sights}/${data.journal.all.length}</small>` : ''}${finds(pose)}<small>${es.bikeRange}</small>`
+    } else if (panel === 'places' && data.teleport) {
+      title = teleportTexts.title
+      const renderGroup = (group: TeleportSpot['group']) => `<small>${teleportTexts.groups[group]}</small><div class="teleports">${teleports
+        .filter(o => o.group === group)
+        .map(o => `<button data-act="tp:${o.id}"><b>${escapeText(o.name)}</b><span>${escapeText(o.note)}</span></button>`).join('')}</div>`
+      const skyQuick = data.almanac ? `<small>${teleportTexts.quick}</small><div class="chips">${button('quick:comets', teleportTexts.comets)}${button('quick:rainbow', teleportTexts.rainbow)}</div>` : ''
+      body = `<small>${teleportTexts.hint}</small>${skyQuick}${renderGroup('island')}${renderGroup('valley')}`
     } else if (panel === 'load' && data.cargo?.carry) {
       title = cargoTexts.title
       body = `<div class="cargo">${cargoList.map(o => `<button data-act="cargo:${o.id}" aria-pressed="${data.cargo!.kind === o.id}"><b>${o.name}</b><span>${o.about}</span><small>${o.values}</small><small><em>${cargoTexts.try}:</em> ${o.test}</small></button>`).join('')}</div>
@@ -284,7 +296,22 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
       const chosen = cargoList.find(o => o.id === act.slice(6))
       if (chosen) data.cargo?.carry?.(chosen.id)
       show(null)
-    } else if (act === 'phone' || act === 'menu' || act === 'map' || act === 'load') show(act)
+    } else if (act.startsWith('tp:')) {
+      const spot = teleports.find(o => o.id === act.slice(3))
+      if (spot && data.teleport) {
+        show(null)
+        data.teleport(spot)
+      }
+    } else if (act === 'quick:comets') {
+      data.almanac?.setHour(23)
+      data.almanac?.setWeather('sunny')
+      show(null)
+    } else if (act === 'quick:rainbow') {
+      data.almanac?.setHour(15.5)
+      data.almanac?.setWeather('rain')
+      data.almanac?.setWeather('sunny')
+      show(null)
+    } else if (act === 'phone' || act === 'menu' || act === 'map' || act === 'load' || act === 'places') show(act)
     else if (act === 'back') show(null)
     else if (act === 'replay' && state.completed.length) data.replay()
     else if (act === 'mute') {
@@ -331,6 +358,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
     if (event.code === 'Escape') show(panel ? null : 'menu')
     else if (event.code === 'KeyP') show(panel === 'phone' ? null : 'phone')
     else if (event.code === 'KeyM') show(panel === 'map' ? null : 'map')
+    else if (event.code === 'KeyT' && data.teleport) show(panel === 'places' ? null : 'places')
     else if (event.code === 'KeyC' && chooser) show(panel === 'load' ? null : 'load')
     else if (event.code === 'KeyE' && !panel && !interact.hidden) interact.click()
     else if (panel && event.code.startsWith('Arrow')) move(['ArrowUp','ArrowLeft'].includes(event.code) ? -1 : 1)

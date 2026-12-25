@@ -55,6 +55,7 @@ import { createSplash } from './world/splash'
 import { createWaterfalls } from './world/waterfalls'
 import { discoveries } from './data/discoveries'
 import { regions } from './data/regions'
+import { teleportTexts } from './data/teleports'
 import { shortcuts as passages, shortcutTexts, workshop } from './data/shortcuts'
 import { createDiscoveries } from './gameplay/discoveries'
 import { breaking, createShortcuts, meet, slowed } from './gameplay/shortcuts'
@@ -120,8 +121,8 @@ const attractions = createAttractions()
 const islandLife = createIslandLife(world, software)
 const waterfalls = createWaterfalls()
 const splash = createSplash()
-// Two of them are special: they do something for the rider.
-const traffic = createTraffic(software ? 1 : 6, software ? 0 : 5, Math.random, software ? 1 : 2)
+// Two of them are special: they do something for the rider. Yellow taxis cruise Isla Brisa.
+const traffic = createTraffic(software ? 1 : 6, software ? 0 : 5, Math.random, software ? 1 : 2, software ? 2 : 6)
 const rainfall = createRainfall(software ? 500 : 2600)
 const rides = createRides(), animals = createAnimals(world), soundscape = createSoundscape(traffic, animals)
 // Loose leaves, cones and flowers around the rider; fewer without a graphics card.
@@ -193,6 +194,14 @@ const hud = createHUD(document.querySelector('#hud')!, bus, {
   volumes: audio.volumes,
   shortcuts: { all: [...lanesOf].map(([road, id]) => ({ id, road })), open: shortcuts.open },
   cargo: { get kind() { return carried ?? 'normal' }, carry: trying ? tryOut : undefined },
+  teleport(spot) {
+    const safe = parkingPose(world, { x: spot.x, z: spot.z, yaw: spot.yaw, speed: 0 })
+    const landed = driver.teleport ? driver.teleport(safe, world) : safe
+    game.updatePose(landed)
+    world.explore(driver.focus, software ? 120 : 280)
+    rig.follow(0, landed, view)
+    hud.hint(`${teleportTexts.arrived} ${spot.name}`)
+  },
   replay() {
     const fresh = createGameplay(new Bus(), world.places, { load: () => null, save() {} })
     storage.save({ version: 2, state: fresh.state })
@@ -422,7 +431,7 @@ function tick(now: number) {
   }
   // Time, weather and everything that moves on its own stop with the menu open.
   if (!hud.paused) almanac.update(dt)
-  const { now: { hour, front, wet } } = almanac
+  const { now: { hour, front, wet, rainbow } } = almanac
   const sky = skyAt(hour, front)
   climate.seconds.value = now / 1000
   world.setSky(sky, driver.focus, wet)
@@ -431,7 +440,7 @@ function tick(now: number) {
   const building = performance.now()
   world.explore(driver.focus, software ? 3 : Math.max(1.2, Math.min(4, 13 - busy)))
   const built = performance.now() - building
-  vista.paint(sky)
+  vista.paint(sky, rainbow)
   driver.light(sky.night)
   waterfalls.update(now / 1000, 1 - .75 * sky.night)
   if (!hud.paused) soundscape.update(dt, now / 1000, { x: driver.focus.x, z: driver.focus.z, yaw: pose.yaw, speed: pose.speed }, { hour, night: sky.night, rain: sky.rain }, feedback?.floor?.front.floor)
@@ -527,12 +536,12 @@ function tick(now: number) {
 // Shaders build in parallel, with the panel already on screen, before anything has to wait for them.
 hud.render(game.state)
 {
-  const { pose } = game.state, { now: { hour, front, wet } } = almanac, sky = skyAt(hour, front)
+  const { pose } = game.state, { now: { hour, front, wet, rainbow } } = almanac, sky = skyAt(hour, front)
   world.setSky(sky, driver.focus, wet)
   islandLife.update(0, 0, { x: pose.x, z: pose.z, yaw: pose.yaw, speed: 0 }, hour, sky.night, sky.rain, false)
   // Enough to stand on, wherever the last ride ended; the rest arrives while riding.
   world.explore(driver.focus, software ? 150 : 350)
-  vista.paint(sky)
+  vista.paint(sky, rainbow)
   rig.follow(0, pose, view)
   renderer.setClearColor('#a9cbd6')
   renderer.clear()
