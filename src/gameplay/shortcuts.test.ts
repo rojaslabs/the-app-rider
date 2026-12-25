@@ -21,6 +21,20 @@ it('remembers what is open and gives its advice once', () => {
   expect(second.advise()).toBe(false)
 })
 
+it('asks for help once, and never when every way is open', () => {
+  const store = memory(), first = createShortcuts(all, store)
+  expect(first.letter).toBe(true)
+  // Until it has been read it comes again.
+  expect(createShortcuts(all, store).letter).toBe(true)
+  first.ask()
+  expect(first.letter).toBe(false)
+  first.unlock('mill')
+  expect(createShortcuts(all, store).letter).toBe(false)
+  expect([...createShortcuts(all, store).open]).toEqual(['mill'])
+  // Who had opened them all before there was a letter does not get one.
+  expect(createShortcuts(all, memory('{"open":["orchard","mill"],"advised":true}')).letter).toBe(false)
+})
+
 it.each(['{oops', '7', '[]', '"orchard"', '{"open":"orchard"}', '{"open":[3,null,"atlantis"],"advised":"yes"}'])('starts again from a damaged record: %s', text => {
   const known = createShortcuts(all, memory(text))
   expect(known.open.size).toBe(0)

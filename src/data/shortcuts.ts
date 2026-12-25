@@ -30,3 +30,5 @@ export const shortcuts: readonly Shortcut[] = [
   },
 ]
 export const shortcutTexts = { opened: 'Atajo abierto', slow: 'Con más vuelo se abre' } as const
+// Not an order: nothing waits for it.
+export const workshop = { name: 'Taller Junco', text: '¿Nos ayudas a despejar los caminos viejos? Esas tablas ceden si llegas con vuelo.' } as const

@@ -51,7 +51,7 @@ import { createSplash } from './world/splash'
 import { createWaterfalls } from './world/waterfalls'
 import { discoveries } from './data/discoveries'
 import { regions } from './data/regions'
-import { shortcuts as passages, shortcutTexts } from './data/shortcuts'
+import { shortcuts as passages, shortcutTexts, workshop } from './data/shortcuts'
 import { createDiscoveries } from './gameplay/discoveries'
 import { breaking, createShortcuts, meet, slowed } from './gameplay/shortcuts'
 import { parkingPose } from './parking'
@@ -210,8 +210,10 @@ sync(game.state)
 
 changes.show(game.state.completed)
 // Letters on their way to the phone, by the riding time left until each one arrives.
-let letters: { wait: number, person: string, text: string }[] = []
-const letter = (wait: number, person: string, text: string) => letters.push({ wait, person, text })
+let letters: { wait: number, name: string, text: string, read?: () => void }[] = []
+const letter = (wait: number, person: string, text: string) => letters.push({ wait, name: people[person]!.name, text })
+// Riding seconds until the workshop asks for the old ways.
+let request = shortcuts.letter ? 50 : Infinity
 // The delivery being watched. Whatever it still has to do happens at once when it is skipped.
 let handover: { order: Order, outcome: Outcome, since: number, taken: boolean, shown: boolean, linger: number } | undefined
 let holding = true
@@ -425,11 +427,17 @@ function tick(now: number) {
     if (events.reveal || events.ended) reveal()
     if (events.ended) take()
     if (handover && !encounter.playing) handover.linger = Math.max(0, handover.linger - dt)
+    if (!encounter.playing && !letters.length && Math.abs(pose.speed) > 1) request -= dt
+    if (request <= 0) {
+      request = Infinity
+      letters.push({ wait: 0, ...workshop, read: () => { shortcuts.ask() } })
+    }
     for (const post of letters) post.wait -= encounter.playing ? 0 : dt
     const [post] = letters
     if (post && post.wait <= 0) {
       letters.shift()
-      hud.message(people[post.person]!.name, post.text)
+      hud.message(post.name, post.text)
+      post.read?.()
       audio.cue('found')
     }
     changes.update(now / 1000, focus)

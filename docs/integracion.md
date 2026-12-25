@@ -66,6 +66,10 @@ Los portones cerrados están en `closed` de `src/world/terrain.ts`, una lista qu
 
 Las reglas del golpe están en `src/gameplay/shortcuts.ts`. Cada cuadro, antes de `driver.step`, `meet` mira si la rueda que va adelante llegará a un portón. Con 5 m/s o más, main.ts llama a `driver.knock(.9)`, `shortcuts.unlock(id)` y `gates.smash`; más lento, a `driver.knock` con un valor negativo y `gates.shake`. `slowed` da el ritmo de la cámara lenta. Los valores para ajustar jugando están en `breaking`. Los abiertos se guardan aparte bajo `app-rider-atajos`.
 
+En campo abierto se puede pedalear por todas partes, así que cada portón trae su barrera: `barrier` en `src/data/shortcuts.ts` dice de qué es (`wall`, `rocks` o `logs`) y por dónde va a cada lado. `src/world/barriers.ts` la reparte en trozos de 6 m que son `Site` como cualquier otro. Debe terminar a 60 m o más del portón, o junto a una calle; las pruebas revisan que nada la cruce. `views` despeja de árboles el tramo entre la carretera y el portón, para que se vea.
+
+La carta de Taller Junco llega una sola vez, a los 50 s de pedaleo, mientras quede algún portón cerrado (`shortcuts.letter` y `shortcuts.ask`). No es un pedido.
+
 Quien pruebe la conducción sin `createGates` tiene todos los atajos abiertos.
 
 ### Sonido de los pisos

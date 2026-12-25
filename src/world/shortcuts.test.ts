@@ -1,7 +1,7 @@
 import { InstancedMesh } from 'three'
 import { afterEach, expect, it } from 'vitest'
 import type { Point } from '../core/contracts'
-import { shortcuts } from '../data/shortcuts'
+import { shortcuts, workshop } from '../data/shortcuts'
 import { gateways, postsOf } from './gateways'
 import { groundHeight, height } from './relief'
 import { roadsNear, routes, townRoad } from './roads'
@@ -13,6 +13,11 @@ const names = new Set(shortcuts.map(o => o.id))
 const calm = () => .5
 const wayOf = (id: string) => routes.find(r => r.name === id)!
 const list = gateways.map(gate => [gate.id, gate] as const)
+
+it('names one shortcut in each part of the valley, in few words', () => {
+  expect(new Set(shortcuts.map(o => o.name)).size).toBe(4)
+  for (const text of [workshop.text, ...shortcuts.map(o => o.note)]) expect(text.length, text).toBeLessThanOrEqual(90)
+})
 
 // Metres between two points of the road network, along the lines of its roads.
 type Node = Point & { road: number, links: [number, number][] }

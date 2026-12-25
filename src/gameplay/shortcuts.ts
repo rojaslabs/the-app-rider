@@ -46,17 +46,18 @@ export function slowed(age: number) {
   return age < 0 ? 1 : breaking.slow + (1 - breaking.slow) * t * t * (3 - 2 * t)
 }
 
-// Remembers which shortcuts are open, for ever, and whether the advice has been given.
+// Remembers which shortcuts are open, for ever, and whether the advice and the letter have been given.
 export function createShortcuts(all: readonly { id: string }[], store: Pick<Storage, 'getItem' | 'setItem'> | undefined = globalThis.localStorage) {
   const open = new Set<string>()
-  let advised = false
+  let advised = false, asked = false
   try {
-    const known = JSON.parse(store?.getItem(key) ?? 'null') as { open?: unknown, advised?: unknown } | null
+    const known = JSON.parse(store?.getItem(key) ?? 'null') as { open?: unknown, advised?: unknown, asked?: unknown } | null
     if (Array.isArray(known?.open)) for (const { id } of all) if (known.open.includes(id)) open.add(id)
     advised = known?.advised === true
+    asked = known?.asked === true
   } catch { /* Un registro dañado solo vuelve a cerrar los portones. */ }
   function save() {
-    try { store?.setItem(key, JSON.stringify({ open: [...open], advised })) } catch { /* Sin espacio: vale solo para esta sesión. */ }
+    try { store?.setItem(key, JSON.stringify({ open: [...open], advised, asked })) } catch { /* Sin espacio: vale solo para esta sesión. */ }
   }
   return {
     open: open as ReadonlySet<string>,
@@ -65,6 +66,12 @@ export function createShortcuts(all: readonly { id: string }[], store: Pick<Stor
       open.add(id)
       save()
       return true
+    },
+    // Whether the workshop still has to ask for help: once, and only while something is closed.
+    get letter() { return !asked && open.size < all.length },
+    ask() {
+      asked = true
+      save()
     },
     // True only the first time.
     advise() {
