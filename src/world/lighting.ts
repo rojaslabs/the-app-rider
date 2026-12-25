@@ -1,7 +1,10 @@
 import { Group, PointLight, SpotLight, Vector3 } from 'three'
 import type { Pose } from '../core/contracts'
 
-type Spot = { x: number, y: number, z: number, fire?: boolean }
+// `power` is the share of the usual light, and `aside` how many metres farther than it is it counts when
+// there are not enough lights for every lamp.
+export type Lamp = { x: number, y: number, z: number, power?: number, aside?: number }
+type Spot = Lamp & { fire?: boolean }
 
 // A handful of real lights hop between the lamps closest to the rider, plus the two of the bicycle.
 // By day none of them exists: every pixel would pay for lights that nobody sees.
@@ -25,7 +28,7 @@ export function createLighting(lanterns: readonly Spot[], fire: Spot, count = 4)
     update(dt: number, seconds: number, night: number, pose: Pose, ground: number, rear?: { at: Vector3, braking: boolean }) {
       root.visible = night > .01
       if (!root.visible) return
-      const near = [...steady, ...extra].map(spot => ({ spot, d: Math.hypot(spot.x - pose.x, spot.z - pose.z) }))
+      const near = [...steady, ...extra].map(spot => ({ spot, d: Math.hypot(spot.x - pose.x, spot.z - pose.z) + (spot.aside ?? 0) }))
         .sort((a, b) => a.d - b.d).slice(0, count).map(({ spot }) => spot)
       const free = near.filter(spot => !lights.some(({ at }) => at === spot))
       for (const lamp of lights) {
@@ -39,7 +42,7 @@ export function createLighting(lanterns: readonly Spot[], fire: Spot, count = 4)
             lamp.light.color.set(lamp.at.fire ? '#ff8a3c' : '#ffc27a')
           }
         }
-        lamp.light.intensity = (lamp.at?.fire ? 26 + 4.2 * Math.sin(seconds * 13) + 2.6 * Math.sin(seconds * 23) : 46) * night * lamp.level
+        lamp.light.intensity = (lamp.at?.fire ? 26 + 4.2 * Math.sin(seconds * 13) + 2.6 * Math.sin(seconds * 23) : 46 * (lamp.at?.power ?? 1)) * night * lamp.level
       }
       ahead.set(Math.sin(pose.yaw), 0, -Math.cos(pose.yaw))
       beam.position.set(pose.x + ahead.x * .75, ground + 1, pose.z + ahead.z * .75)

@@ -1,5 +1,7 @@
 import { Group, Vector3, type Object3D } from 'three'
 import type { Point, Terrain } from '../core/contracts'
+import { elvira } from './audience'
+import { aisle, beside, climb, playing, spots, table, underfoot } from './bandstand'
 import { createPerson, type Person } from './folk'
 import { looks } from './looks'
 import { movers } from './terrain'
@@ -10,8 +12,14 @@ const posts: Readonly<Record<string, { wait: Point, door?: Point }>> = {
   pier: { wait: { x: 27.2, z: -25.4 } },
   bandstand: { wait: { x: 49.6, z: 334.2 } },
 }
+// Where they go afterwards, to stay. The load may be left on a table on the way.
+type Errand = { way: readonly Point[], yaw: number, table?: { step: number } & Point & { up: number } }
+const errands: Readonly<Record<string, Errand>> = {
+  nilo: { way: [aisle, ...climb, beside, spots.bass], yaw: spots.bass.yaw, table: { step: 3, ...table } },
+  elvira,
+}
 const drawn = 90 // metres from which people are drawn at all
-const steps = { reach: .45, hold: .5, end: 4.4, view: 3.1, last: 5 } // seconds of the scene; five at most
+const steps = { reach: .45, hold: .5, end: 4.4, view: 3.1, swap: 3.5, last: 5 } // seconds of the scene; five at most
 type Shot = { from: Vector3, at: Vector3 }
 type Rider = Point & { yaw: number, speed: number }
 const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -20,12 +28,13 @@ const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
   const root = new Group(), mouth = new Vector3()
   root.name = 'encounter'
-  let host: { id: string, person: Person, post: (typeof posts)[string], x: number, z: number, yaw: number, inside: boolean, done: boolean } | undefined
+  // `step`: how much of the errand is behind; `gone` when somebody else already draws them.
+  let host: { id: string, person: Person, post: (typeof posts)[string], x: number, z: number, yaw: number, inside: boolean, done: boolean, step: number, gone: boolean } | undefined
   let wanted: { person: string, place: string } | undefined
   // Modelled as soon as the order is taken, since it takes longer than a frame.
   let ready: { id: string, person: Person } | undefined
   let scene: { t: number, meet: Point, load: Object3D, from: Vector3, spin: number, taken: boolean, shot: Shot, view: Shot | undefined } | undefined
-  let held: Object3D | undefined, after = 0
+  let held: Object3D | undefined, served: Object3D | undefined, after = 0
   // The rider brakes for whoever waits; during the scene nobody rides.
   const body = { x: 0, z: 0, r: .22, alive: true }
   function stand(there: boolean) {
@@ -34,6 +43,7 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
     if (there && i < 0) movers.push(body)
     else if (!there && i >= 0) movers.splice(i, 1)
   }
+  const floor = (p: Point) => underfoot(p, p => terrain.height(p))
 
   function leave() {
     if (!host) return
@@ -41,6 +51,8 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
     held?.removeFromParent()
     held = undefined
     host.person.root.removeFromParent()
+    // Whoever has the load by now is not waiting for it any more.
+    if (host.done && host.id === wanted?.person) wanted = undefined
     if (host.id === wanted?.person) ready = { id: host.id, person: host.person }
     else host.person.dispose()
     host = undefined
@@ -51,7 +63,7 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
     const person = ready?.person ?? createPerson(look), { x, z } = post.door ?? post.wait
     ready = undefined
     root.add(person.root)
-    host = { id: wanted.person, person, post, x, z, yaw: 0, inside: !!post.door, done: false }
+    host = { id: wanted.person, person, post, x, z, yaw: 0, inside: !!post.door, done: false, step: 0, gone: false }
   }
 
   // Who should be waiting, and where; nobody when no delivery is under way.
@@ -112,14 +124,36 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
     return true
   }
 
+  // The load stays on the table, and is cleared away once nobody is looking.
+  function serve(load: Object3D | undefined) {
+    const spread = host && errands[host.id]?.table
+    held = undefined
+    load?.removeFromParent()
+    if (!load || !spread) return
+    served = load
+    load.position.set(spread.x, floor(spread) + spread.up, spread.z)
+    load.rotation.set(0, .5, 0)
+    root.add(load)
+  }
+  // While the camera turns there is time to get to the stage.
+  function vanish() {
+    if (!host || !scene) return
+    serve(scene.load)
+    host.gone = true
+    Object.assign(host, errands[host.id]!.way.at(-1))
+  }
+
   function finish() {
     if (!scene || !host) return
+    host.done = true
+    after = 0
+    if (host.gone) { scene = undefined; return }
     held = scene.load
     host.person.hands.add(held)
     settle(held)
-    host.done = true
-    after = 0
     scene = undefined
+    // By now it stands along the way.
+    if (errands[host.id] && !errands[host.id]!.table) serve(held)
   }
   // In both arms; what is too tall to see over is held lower.
   function settle(load: Object3D) {
@@ -128,9 +162,10 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
   }
 
   // `events` of this frame: the load changes hands, and the moment to show what changes.
-  function update(dt: number, seconds: number, rider: Rider): { taken?: boolean, reveal?: boolean, ended?: boolean } {
+  function update(dt: number, seconds: number, rider: Rider, hour = 12): { taken?: boolean, reveal?: boolean, ended?: boolean } {
     const post = host?.post ?? (wanted && posts[wanted.place]), away = post ? Math.hypot(rider.x - post.wait.x, rider.z - post.wait.z) : Infinity
-    if (!scene && host && (away > drawn || (host.done && host.inside))) leave()
+    if (!scene && host && (away > drawn || (host.done && (host.inside || host.gone)))) leave()
+    if (away > drawn) { served?.removeFromParent(); served = undefined }
     if (!host && wanted && away < drawn) arrive()
     if (!host) return {}
     const { person } = host, events: ReturnType<typeof update> = {}
@@ -151,7 +186,7 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
           scene.spin = scene.t
           events.taken = true
         }
-      } else {
+      } else if (!host.gone) {
         const k = Math.min(1, (scene.t - scene.spin) / steps.hold), e = k * k * (3 - 2 * k)
         gesture = 'hold'
         person.root.updateWorldMatrix(true, true)
@@ -165,12 +200,27 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
       }
       const { t, view } = scene
       if (view && before < steps.view && t >= steps.view) events.reveal = true
+      // Halfway through the turn of the camera.
+      if (view && before < steps.swap && t >= steps.swap && errands[host.id] && playing(hour)) vanish()
       if (t >= (view ? steps.last : steps.end)) { finish(); events.ended = true }
     } else if (host.done) {
-      // A moment to enjoy it, and back inside; outdoors there is nowhere to go.
+      // A moment to enjoy it, and back inside or to whatever comes next.
       after += dt
-      gesture = 'hold'
-      const { door, wait } = host.post
+      gesture = held ? 'hold' : 'idle'
+      const { door, wait } = host.post, errand = errands[host.id], aim = errand?.way[host.step]
+      if (errand && !aim) {
+        face = errand.yaw
+        if (playing(hour)) host.gone = true
+      } else if (aim && after > 1.6) {
+        // They let a bicycle pass, and walk around one that stands there.
+        const passing = Math.abs(rider.speed) > .5 && Math.hypot(rider.x - host.x, rider.z - host.z) < 1.8
+        pace = passing ? 0 : walk(dt, aim, 1.5, rider)
+        face = Math.atan2(aim.x - host.x, aim.z - host.z)
+        if (Math.hypot(host.x - aim.x, host.z - aim.z) < .15) {
+          if (errand?.table?.step === host.step) serve(held)
+          host.step++
+        }
+      }
       if (door && after > 1.6) {
         const out = Math.hypot(host.x - door.x, host.z - door.z), aim = out > 2.3 && Math.abs(host.z - wait.z) > .5 ? wait : door
         pace = walk(dt, aim, 1.5, rider)
@@ -190,9 +240,9 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
       }
     }
     host.yaw += angle(face - host.yaw) * (1 - Math.exp(-9 * dt))
-    person.root.visible = !host.inside
-    stand(!host.inside && !scene)
-    person.root.position.set(host.x, terrain.height(host), host.z)
+    person.root.visible = !host.inside && !host.gone
+    stand(person.root.visible && !scene)
+    person.root.position.set(host.x, floor(host), host.z)
     person.root.rotation.y = host.yaw
     person.update(dt, seconds, gesture, pace)
     mouth.set(host.x, person.root.position.y + person.tall + .1, host.z)
@@ -206,6 +256,6 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
     get playing() { return !!scene },
     // The camera looks at both, and in the last seconds at what has changed.
     get shot(): Shot | undefined { return scene && (scene.view && scene.t >= steps.view ? scene.view : scene.shot) },
-    get person(): string | undefined { return host?.id },
+    get person(): string | undefined { return host?.gone ? undefined : host?.id },
   }
 }

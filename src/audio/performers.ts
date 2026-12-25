@@ -6,6 +6,7 @@ import { cricket, frog } from './night'
 import { car } from './passing'
 import type { Performer } from './places'
 import { leaves, pines } from './trees'
+import { applause, bandstand } from './trio'
 import { perform } from './tune'
 import { brook, cascade, lapping, waves } from './water'
 
@@ -13,6 +14,6 @@ import { brook, cascade, lapping, waves } from './water'
 export const performers: Readonly<Record<string, Performer>> = {
   waves, lapping, brook, cascade,
   leaves, pines, sparrow, thrush, whistler, dove, gull, cricket, frog,
-  mill, chapel, boat, harbour, flock, carousel, rides,
+  mill, chapel, boat, harbour, flock, carousel, rides, bandstand, applause,
   car, icecream: { full: 14, far: 92, begin: voices => ({ play: perform(icecream, voices) }) },
 }

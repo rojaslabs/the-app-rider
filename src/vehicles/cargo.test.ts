@@ -1,3 +1,4 @@
+import { Box3, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { Bus } from '../core/bus'
 import type { CargoFeedback, CargoKind, Controls, Point, Terrain } from '../core/contracts'
@@ -54,6 +55,13 @@ it('delicate: arrives in one piece at an easy pace, but not flat out', () => {
   wild.driver.carry('delicate')
   wild.go(.1)
   expect(wild.driver.feedback!.cargo!.gauge).toBeLessThan(.05)
+  // Unless it was already broken, as when the game is loaded halfway.
+  wild.driver.carry('delicate', { broken: true })
+  wild.go(4)
+  expect(wild.driver.feedback!.cargo).toMatchObject({ state: 'damaged', gauge: 1 })
+  wild.driver.carry('heavy', { broken: true })
+  wild.go(.1)
+  expect(wild.driver.feedback!.cargo!.state).toBe('carried')
 })
 
 it('delicate: stands up again in about three seconds', () => {
@@ -200,4 +208,24 @@ it('tall: rocks sixty per cent more at walking pace, steady at speed, with wider
   expect(rocking(6, loads.tall.unsteady)).toBeCloseTo(rocking(6, 1), 5)
   const turned = (kind: CargoKind) => ride(kind, flat, 6).go(1.5, { throttle: 1, steer: 1 }).yaw
   expect(turned('normal') / turned('tall')).toBeCloseTo(1.15, 1)
+})
+
+it('tall: rides the same whatever it looks like, and is handed over as it looks', () => {
+  const size = (how?: { look: 'lanterns' }) => {
+    const tall = ride('tall')
+    tall.driver.carry('tall', how)
+    const end = tall.go(4, t => ({ throttle: 1, steer: Math.sin(t) }))
+    return { end, box: new Box3().setFromObject(tall.driver.unload()).getSize(new Vector3()) }
+  }
+  const parcels = size(), lanterns = size({ look: 'lanterns' })
+  expect(lanterns.end).toEqual(parcels.end)
+  // Long and thin.
+  expect(lanterns.box.y).toBeGreaterThan(1.45)
+  expect(lanterns.box.y).toBeLessThan(1.8)
+  expect(lanterns.box.x).toBeLessThan(lanterns.box.y * .55)
+  // The next load is an ordinary one again.
+  const { driver } = ride('tall')
+  driver.carry('tall', { look: 'lanterns' })
+  driver.carry('tall')
+  expect(new Box3().setFromObject(driver.unload()).getSize(new Vector3()).y).toBeLessThan(1.4)
 })

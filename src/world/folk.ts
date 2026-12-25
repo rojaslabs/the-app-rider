@@ -1,15 +1,17 @@
 import { Group } from 'three'
 import { assemble, joints, model, type Figure, type Look, type Manner } from '../core/people/figure'
 
-export type { Look, Manner }
+export { joints, type Look, type Manner }
 
 // How the body is held: three turns per bone, and how far the hips sink.
-type Pose = { turns: Float32Array, sink: number, shift: number, step: number, manner: Manner, stoop: number, side: 1 | -1 } // `step`: how far the legs open
+export type Pose = { turns: Float32Array, sink: number, shift: number, step: number, manner: Manner, stoop: number, side: 1 | -1 } // `step`: how far the legs open
 export type Gesture = 'idle' | 'wave' | 'reach' | 'hold'
-const turn = (pose: Pose, bone: number, x: number, y = 0, z = 0) => { pose.turns[bone * 3] = x; pose.turns[bone * 3 + 1] = y; pose.turns[bone * 3 + 2] = z }
+// Anything else somebody does, such as playing an instrument, on top of standing there. See play.ts.
+export type Act = (pose: Pose, seconds: number) => void
+export const turn = (pose: Pose, bone: number, x: number, y = 0, z = 0) => { pose.turns[bone * 3] = x; pose.turns[bone * 3 + 1] = y; pose.turns[bone * 3 + 2] = z }
 
 // Shared animations. `t` runs on its own for each person, `stride` counts radians of walking and `pace` is 0..1.
-function animate(pose: Pose, gesture: Gesture, t: number, stride: number, pace: number) {
+function animate(pose: Pose, gesture: Gesture | Act, t: number, stride: number, pace: number) {
   const { turns, step, manner, stoop, side: lean } = pose, breath = Math.sin(t * 1.7), sway = Math.sin(t * .55), still = 1 - pace
   turns.fill(0)
   // Standing, the weight rests on one leg: the hips drop on the other side and the shoulders make up for it.
@@ -38,7 +40,8 @@ function animate(pose: Pose, gesture: Gesture, t: number, stride: number, pace: 
       turn(pose, arm + 1, out ? -.45 : -1.12 - bob, 0, side * -.06)
     }
     turns[3]! += out ? .16 : -.05
-  } else if (still > .6) {
+  } else if (typeof gesture === 'function') gesture(pose, t)
+  else if (still > .6) {
     const arms = [[-1, 3], [1, 5]] as const
     // Hands on the hips, behind the back, or one at the chin with the other arm across.
     if (manner === 'hips') for (const [side, arm] of arms) { turn(pose, arm, .3, 0, side * .72); turn(pose, arm + 1, -.35, side * .5, side * -1.65) }
@@ -60,14 +63,15 @@ export function createPerson(look: Look, figure: Figure = model(look)) {
   const goal: Pose = { turns: new Float32Array(joints.length * 3), sink: 0, shift: 0, step: narrow ? .46 : 1, manner: look.manner ?? 'easy', stoop: look.stoop ?? 0, side: tall * 100 % 2 < 1 ? 1 : -1 }, now = goal.turns.slice()
   let sink = 0, shift = 0, started = false, stride = 0
   return {
-    root, hands, tall, triangles: mesh.geometry.index!.count / 3,
+    root, hands, tall, chest: bones[1]!, triangles: mesh.geometry.index!.count / 3,
     // `speed` in metres per second along the ground.
-    update(dt: number, seconds: number, gesture: Gesture, speed = 0) {
+    update(dt: number, seconds: number, gesture: Gesture | Act, speed = 0) {
       stride += dt * speed * 4.6 / tall * 1.7
       animate(goal, gesture, seconds, stride, Math.min(1, speed / 1.6))
-      const follow = started ? 1 - Math.exp(-(speed > .1 ? 16 : 9) * dt) : 1
+      const follow = started ? 1 - Math.exp(-(typeof gesture === 'function' ? 22 : speed > .1 ? 16 : 9) * dt) : 1
       started = true
-      for (let i = 0; i < now.length; i++) now[i]! += (goal.turns[i]! - now[i]!) * follow
+      // The short way round: two sets of turns can say the same and differ in a whole one.
+      for (let i = 0; i < now.length; i++) { const way = goal.turns[i]! - now[i]!; now[i]! += (way - Math.PI * 2 * Math.round(way / (Math.PI * 2))) * follow }
       sink += (goal.sink - sink) * follow
       shift += (goal.shift - shift) * follow
       bones.forEach((bone, i) => bone.rotation.set(now[i * 3]!, now[i * 3 + 1]!, now[i * 3 + 2]!))

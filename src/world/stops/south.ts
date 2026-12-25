@@ -1,13 +1,14 @@
+import { bandstand, deck, stairs } from '../bandstand'
 import { gabled, pane } from '../carpentry'
 import { hedges, maze } from '../maze'
 import { resting } from '../palette'
 import { routes } from '../roads'
 import type { Site } from '../sites'
-import { bench, cream, iron, lamp, paling, plank, quarter, stone, timber, type Nameplate } from './parts'
+import { bench, cream, lamp, paling, plank, quarter, stone, timber, type Nameplate } from './parts'
 import { sketchHouse } from './port'
 
 // The south and the middle valley: a dinosaur, a maze, turning things for the wind, sheep and music.
-const dino = { x: 142, z: 738 }, bandstand = { x: 44, z: 334 }
+const dino = { x: 142, z: 738 }
 export const breeze = { x: 446, z: 572 }, fold = { x: 30, z: 726 }
 export const pinwheels = Array.from({ length: 9 }, (_, i) => {
   const a = i * 2.4, r = 2.6 + 2.7 * Math.sqrt(i)
@@ -143,7 +144,7 @@ export const southStops: readonly Site[] = [
   },
   {
     ...bandstand, room: 12,
-    bodies: [{ ...bandstand, w: 0, d: 0, r: 4.1 }],
+    bodies: [{ ...bandstand, w: 0, d: 0, r: 4.1 }, { x: bandstand.x + 4.5 * stairs.x, z: bandstand.z + 4.5 * stairs.z, w: 0, d: 0, r: .75 }],
     near(brush) {
       const draw = brush(bandstand.x, bandstand.z), blue = '#3f6f8a'
       draw('pole', stone, 0, .1, 0, 4.2, 1.3, 4.2, Math.PI / 8)
@@ -161,14 +162,12 @@ export const southStops: readonly Site[] = [
       draw('cone', blue, 0, 5.2, 0, 4.7, 2, 4.7)
       draw('cone', cream, 0, 6.5, 0, .9, .9, .9)
       draw('leaf', '#e8c25a', 0, 7.1, 0, .22, .22, .22)
-      // Left ready for tonight: a double bass, a drum and a music stand.
-      draw('leaf', '#9a5a34', -1.4, 1.6, -.9, .5, .72, .22, .4)
-      draw('leaf', '#9a5a34', -1.4, 2.2, -.9, .36, .48, .2, .4)
-      draw('box', '#4b2f20', -1.4, 2.95, -.9, .09, 1.1, .07, .4)
-      draw('pole', '#c9493b', .9, 1.35, -1.3, .52, .5, .52, 0, quarter)
-      draw('pole', cream, .9, 1.35, -1.3, .49, .54, .49, 0, quarter)
-      draw('pole', iron, .4, 1.4, .8, .025, 1.2, .025)
-      draw('box', iron, .4, 2.05, .8, .55, .4, .03, 0, -.5)
+      const steps = brush(bandstand.x, bandstand.z, stairs.yaw)
+      for (let i = 0; i < stairs.count; i++) {
+        const top = deck - stairs.rise * i, out = stairs.from + stairs.tread * (i + .5)
+        steps('box', stone, 0, top - .55, out, stairs.wide, 1, stairs.tread)
+        steps('box', plank, 0, top - .03, out + .02, stairs.wide + .08, .06, stairs.tread + .04)
+      }
       for (let i = 0; i < 3; i++) for (const side of [-1, 1]) bench(brush, bandstand.x + 7 + i * 1.6, bandstand.z + side * 1.8, quarter * 3)
       for (let i = 0; i < 26; i++) { const a = .75 + i * .19; draw('bud', ['#e9604a', '#ecbc47', '#ab77cc', '#efb8e8'][i % 4]!, Math.sin(a + quarter) * 5.1, .3 - .012 * i, Math.cos(a + quarter) * 5.1, .2, .26, .2, i) }
       lamp(brush(56, 338.7, Math.PI), 3.4)

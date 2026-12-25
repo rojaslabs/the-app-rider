@@ -20,9 +20,12 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Animales, mariposas, luciérnagas, hojas, piñas, hongos, flores y conchas | `src/world/animals.ts`, `src/world/species.ts`, `src/world/critters.ts`, `src/world/litter.ts` |
 | Reflejos en charcos y piedras sueltas | `src/world/puddles.ts`, `src/world/gravel.ts` |
 | Camioneta con cuerda, marcas de derrape y polvo según el suelo | `src/world/cars.ts`, `src/world/fleet.ts`, `src/world/rope.ts`, `src/world/tracks.ts` |
-| Cargas: torta, sacos de harina, globos, gallina, estanque, tablones y cajas apiladas | `src/vehicles/loads.ts`, `src/data/cargo.ts` |
+| Cargas: torta, sacos de harina, globos, gallina, estanque, tablones, cajas apiladas y faroles | `src/vehicles/loads.ts`, `src/core/shapes/lantern.ts`, `src/data/cargo.ts` |
 | Personas: cuerpos, ropa, peinados, sombreros y animaciones | `src/world/folk.ts`, `src/world/looks.ts`, `src/core/people/`, `src/core/shapes/loft.ts` |
 | Humo, luz y pan de la panadería, y escena de entrega | `src/world/changes.ts`, `src/world/encounter.ts` |
+| Trío del quiosco: contrabajo, acordeón, guitarra, gestos, banderines y mesa | `src/world/instruments.ts`, `src/world/play.ts`, `src/world/concert.ts`, `src/world/gathering.ts` |
+| Faroles del camino al quiosco y vecinos que van a escuchar | `src/core/shapes/lantern.ts`, `src/world/lampway.ts`, `src/world/audience.ts` |
+| Vals del quiosco, compuesto para el juego y sintetizado con Web Audio, y aplausos | `src/data/trio.ts`, `src/audio/trio.ts` |
 | Portones de los atajos, sus tablas, astillas y letrero | `src/world/shortcuts.ts`, `src/data/shortcuts.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |

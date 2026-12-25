@@ -5,13 +5,13 @@ import { performers } from './performers'
 afterEach(() => { vi.restoreAllMocks() })
 // Audio nodes that only count what is asked of them.
 function bench() {
-  const param = () => ({ value: 0, setTargetAtTime: vi.fn(), setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() })
+  const param = () => ({ value: 0, setTargetAtTime: vi.fn(), setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(), cancelScheduledValues: vi.fn() })
   const started: { stop: ReturnType<typeof vi.fn> }[] = []
-  const node = () => { const o = { gain: param(), frequency: param(), Q: param(), playbackRate: param(), detune: param(), type: '', loop: false, buffer: null, connect: (to: unknown) => to, disconnect: vi.fn(), start: vi.fn(() => { started.push(o) }), stop: vi.fn() }; return o }
-  const calls: number[] = [], context = { currentTime: 0, sampleRate: 44100, createGain: node, createBiquadFilter: node, createBufferSource: node, createOscillator: node }
+  const node = () => { const o = { gain: param(), frequency: param(), Q: param(), playbackRate: param(), detune: param(), pan: param(), setPeriodicWave: vi.fn(), type: '', loop: false, buffer: null, connect: (to: unknown) => to, disconnect: vi.fn(), start: vi.fn(() => { started.push(o) }), stop: vi.fn() }; return o }
+  const calls: number[] = [], context = { currentTime: 0, sampleRate: 44100, createGain: node, createBiquadFilter: node, createBufferSource: node, createOscillator: node, createStereoPanner: node, createPeriodicWave: () => ({}) }
   const say = (delay = 0) => { calls.push(context.currentTime + delay) }
   const tools = {
-    context, out: node(), noise: () => ({ duration: 4 }), scatter: () => ({ duration: 4 }),
+    context, out: node(), pool: { admit: () => true, add: vi.fn() }, noise: () => ({ duration: 4 }), scatter: () => ({ duration: 4 }),
     blip: (_hz: number, _gain: number, _length: number, delay?: number) => { say(delay) }, hiss: (_hz: number, _gain: number, _length: number, delay?: number) => { say(delay) },
     sing: (_path: unknown, _gain: number, _length: number, o?: { delay?: number }) => { say(o?.delay) }, strike: (_what: unknown, o?: { delay?: number }) => { say(o?.delay) },
   }
