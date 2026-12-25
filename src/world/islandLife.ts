@@ -315,13 +315,13 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
   })
 
   // State
-  let showAge = Infinity, previousHour: number | undefined, rustleCooldown = 0
+  let showAge = Infinity, previousHour: number | undefined, rustleCooldown = 0, dropVisibility = 1
   const matrix = new Matrix4(), spin = new Quaternion(), pos = new Vector3(), scale = new Vector3(), dir = new Vector3()
   const smooth = (t: number) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c) }
 
   function triggerAutomaton() { showAge = 0 }
 
-  function update(dt: number, seconds: number, rider: IslandRider, hour: number, night: number, rain: number, bell = false): IslandEvents {
+  function update(dt: number, seconds: number, rider: IslandRider, hour: number, night: number, rain: number, bell = false, eye?: Point): IslandEvents {
     let carillon = false, fountainSplash = 0, rustle = 0
     const pace = Math.abs(rider.speed)
 
@@ -381,8 +381,23 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
       fountainLight.intensity = fountainLight.visible ? 26 * glow * pulse : 0
     }
 
-    const fountainVisible = fDist < 120
-    streamsMesh.visible = foamMesh.visible = fountainVisible
+    // Fade fountain droplets out cleanly when the camera is very close or looking right through the fountain.
+    let fountainBlocked = fDist < 5.2
+    if (eye && !fountainBlocked) {
+      const camDist = Math.hypot(eye.x - fountainSpot.x, eye.z - fountainSpot.z)
+      const dx = rider.x - eye.x, dz = rider.z - eye.z, lenSq = dx * dx + dz * dz
+      const t = lenSq > 1e-4 ? Math.max(0, Math.min(1, ((fountainSpot.x - eye.x) * dx + (fountainSpot.z - eye.z) * dz) / lenSq)) : 0
+      const segDist = Math.hypot(eye.x + dx * t - fountainSpot.x, eye.z + dz * t - fountainSpot.z)
+      fountainBlocked = camDist < 5.8 || (t > 0 && t < 1 && segDist < 4.2)
+    }
+    const dropGoal = fountainBlocked ? 0 : 1
+    dropVisibility += (dropGoal - dropVisibility) * (dt > 0 ? 1 - Math.exp(-10 * dt) : 1)
+    if (Math.abs(dropGoal - dropVisibility) < .01) dropVisibility = dropGoal
+    waterMat.opacity = .88 * dropVisibility
+    foamMat.opacity = .55 * dropVisibility
+
+    const fountainVisible = fDist < 120 && dropVisibility > .03
+    streamsMesh.visible = foamMesh.visible = burstMesh.visible = fountainVisible
     if (fountainVisible) {
       let idx = 0, ringIdx = 0
       for (const arc of arcs) {
@@ -525,6 +540,7 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
         automatonOut: keeper.visible,
         doorOpen: Math.abs(leftDoor.rotation.y),
         fountainGlow: glowMat.opacity,
+        fountainDrops: waterMat.opacity,
         bonfireLit: fireGroup.visible,
         awningPitch: awnings[0]!.group.rotation.x,
         garlandSwing: garlands[0]!.group.rotation.x,

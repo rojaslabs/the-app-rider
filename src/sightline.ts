@@ -88,7 +88,11 @@ export function riderSightline(root: Object3D) {
         if (index % 60 === 59) yield
         const matrix = new Matrix4()
         node.getMatrixAt(index, matrix)
-        const world = source.boundingBox!.clone().applyMatrix4(matrix).expandByScalar(margin)
+        const raw = source.boundingBox!.clone().applyMatrix4(matrix)
+        const rawSize = raw.getSize(new Vector3())
+        // Flat floor slabs, paving blocks, curbs and boardwalk planks never block the chase camera.
+        if (rawSize.y < .42 && Math.max(rawSize.x, rawSize.z) > 1.8) continue
+        const world = raw.expandByScalar(margin)
         const name = owner(world.getCenter(new Vector3()), near)
         let group = groups.get(name)
         if (!group) groups.set(name, group = { bounds: new Box3(), pieces: [], fade: 0 })

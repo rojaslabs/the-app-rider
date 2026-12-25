@@ -52,6 +52,12 @@ it('illuminates the plaza fountain at night or in the rain, and splashes when ri
   expect(splash.fountainSplash).toBeGreaterThan(.3)
   const repeat = life.update(.05, 1.4, { x: fountainSpot.x + 4.8, z: fountainSpot.z, yaw: 0, speed: 4, landed: .8 }, 12, 0, 0, false)
   expect(repeat.fountainSplash).toBe(0)
+
+  // When the fountain is very close to the rider or stands between camera and rider, droplets fade out cleanly.
+  for (let i = 0; i < 15; i++) life.update(.05, 2 + i * .05, { x: fountainSpot.x + 4.6, z: fountainSpot.z, yaw: 0, speed: 0 }, 12, 0, 0, false)
+  expect(life.state.fountainDrops).toBeLessThan(.05)
+  for (let i = 0; i < 15; i++) life.update(.05, 3 + i * .05, { x: fountainSpot.x + 12, z: fountainSpot.z, yaw: 0, speed: 0 }, 12, 0, 0, false, { x: fountainSpot.x + 16, z: fountainSpot.z })
+  expect(life.state.fountainDrops).toBeGreaterThan(.8)
 })
 
 it('sways market awnings and garlands with a fabric rustle when riding fast down the aisle', () => {

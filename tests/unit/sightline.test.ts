@@ -44,3 +44,19 @@ test('la cámara se detiene antes de entrar en una casa', () => {
   expect(position.x).toBeGreaterThan(x + 2.95 + .36)
   expect(sweepView(rider, { x: rider.x, z: z + 5 }, .22).blocked).toBe(false)
 })
+
+test('el piso de adoquín bajo una fuente o edificio nunca se desvanece', () => {
+  const root = new Group(), shared = new BoxGeometry()
+  const fx = -4, fz = -213 // Plaza de los Tilos fountain
+  const batch = new InstancedMesh(shared, new MeshLambertMaterial(), 2)
+  batch.setMatrixAt(0, new Matrix4().makeScale(40, .21, 62).setPosition(fx, -.08, fz)) // plaza paving floor
+  batch.setMatrixAt(1, new Matrix4().makeScale(4, 3, 4).setPosition(fx, 1.5, fz)) // fountain core
+  root.add(batch)
+  const follow = riderSightline(root)
+  const veil = (i: number) => batch.geometry.getAttribute('veil').getX(i)
+  const camera = new PerspectiveCamera()
+  camera.position.set(fx - 5, 2.2, fz)
+  follow(camera, new Vector3(fx + 5, 0, fz), 1)
+  expect(veil(1)).toBeGreaterThan(.8)
+  expect(veil(0)).toBe(0)
+})

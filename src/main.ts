@@ -435,7 +435,7 @@ function tick(now: number) {
   const sky = skyAt(hour, front)
   climate.seconds.value = now / 1000
   world.setSky(sky, driver.focus, wet)
-  if (hud.paused) islandLife.update(0, now / 1000, { x: pose.x, z: pose.z, yaw: pose.yaw, speed: 0 }, hour, sky.night, sky.rain, false)
+  if (hud.paused) islandLife.update(0, now / 1000, { x: pose.x, z: pose.z, yaw: pose.yaw, speed: 0 }, hour, sky.night, sky.rain, false, rig.camera.position)
   // Whatever is left of the frame goes to the country ahead: less when it is already full.
   const building = performance.now()
   world.explore(driver.focus, software ? 3 : Math.max(1.2, Math.min(4, 13 - busy)))
@@ -474,7 +474,7 @@ function tick(now: number) {
     lighting.add(changes.lamps)
     attractions.update(now / 1000, dt, sky.night)
     const { skid = 0, air, landed = 0 } = feedback ?? {}
-    const live = islandLife.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: pose.speed, aloft: air !== undefined, landed, skid }, hour, sky.night, sky.rain, bell)
+    const live = islandLife.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: pose.speed, aloft: air !== undefined, landed, skid }, hour, sky.night, sky.rain, bell, rig.camera.position)
     if (live.carillon) audio.cue('carillon', 1, clockFront)
     if (live.fountainSplash) {
       audio.cue('splash', live.fountainSplash)
