@@ -1,5 +1,6 @@
 import type { Point } from '../core/contracts'
 import { bounds, floorAt, lagoonAt, woodland } from './country'
+import { views } from './barriers'
 import { fieldsNear } from './fields'
 import { plot } from './plot'
 import { generator, patches, thicket } from './growth'
@@ -45,7 +46,7 @@ const crown = { pine: .15, aspen: .19, bush: .34 }
 const smooth = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u) }
 
 // Room for plants: off the roads, the crops, the beach, the lagoon and whatever has been built.
-export function open({ x, z }: Point, margin: number, built: readonly Site[]) {
+export function open({ x, z }: Point, margin: number, built: readonly (Point & { room: number })[]) {
   return z > -23 && !floorAt(x, z) && lagoonAt(x, z) > 1.04 + .02 * margin
     && !fieldsNear(x, z).some(f => Math.abs(x - f.x) < f.w + margin && Math.abs(z - f.z) < f.d + margin)
     && !built.some(o => Math.hypot(x - o.x, z - o.z) < o.room + margin) && clearGround({ x, z }, margin)
@@ -55,11 +56,11 @@ function settle(key: number, i: number, j: number): Zone {
   const west = extent.west + i * size, north = extent.north + j * size
   const luck = generator(key * 7919 + 41), ground = thicket(), trees: Tree[] = []
   const within = (o: Point, margin: number) => o.x >= west - margin && o.x < west + size + margin && o.z >= north - margin && o.z < north + size + margin
-  const close = sites.filter(o => within(o, 40)), own = close.filter(o => within(o, 0))
+  const close = sites.filter(o => within(o, 40)), own = close.filter(o => within(o, 0)), kept = [...close, ...views.filter(o => within(o, 8))]
   function plant(x: number, z: number, kind: Tree['kind'], h: number, tight = 1) {
     if (x < west || z < north || x >= west + size || z >= north + size) return false
     const room = crown[kind] * h * tight
-    if (!ground.fits(x, z, room) || !open({ x, z }, kind === 'bush' ? 1.1 : 1.5 + .07 * h, close) || tooSteep({ x, z })) return false
+    if (!ground.fits(x, z, room) || !open({ x, z }, kind === 'bush' ? 1.1 : 1.5 + .07 * h, kept) || tooSteep({ x, z })) return false
     ground.add(x, z, room)
     trees.push({ x, z, kind, h })
     return true
