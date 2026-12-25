@@ -162,10 +162,14 @@ const trying = import.meta.env.DEV, cargoKey = 'app-rider-carga'
 const ordered = ({ mission }: GameState) => mission.phase === 'delivery' ? orders.find(({ id }) => id === mission.orderId)!.cargo : undefined
 let strapped = ordered(game.state), carried = strapped
 if (trying && !carried) try { carried = cargoList.find(o => o.id === localStorage.getItem(cargoKey))?.id } catch { /* Sin almacenamiento se parte sin nada. */ }
-const broken = ({ mission }: GameState) => mission.phase === 'delivery' && !!mission.rough
+// The load of the order as it is by now, but nothing else that is being tried out.
+function how({ mission }: GameState) {
+  const order = mission.phase === 'delivery' ? orders.find(({ id }) => id === mission.orderId)! : undefined
+  return order && order.cargo === carried ? { broken: 'rough' in mission, look: order.look } : {}
+}
 function carry(kind?: CargoKind) {
   carried = kind
-  driver.carry(kind, broken(game.state))
+  driver.carry(kind, how(game.state))
 }
 function tryOut(kind: CargoKind) {
   carry(kind)
@@ -187,7 +191,7 @@ const controlsHost = document.querySelector<HTMLElement>('#controls')!
 const input = createInput(controlsHost)
 game.updatePose(parkingPose(world, game.state.pose))
 const driver = createDriver(game.state.pose, bus)
-driver.carry(carried, broken(game.state))
+driver.carry(carried, how(game.state))
 // Align the wheels even if the phone pauses the first frame.
 driver.step(0, { throttle: 0, steer: 0, brake: false }, world)
 scene.add(driver.model)

@@ -116,7 +116,8 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 
 - Controls suma crouch y hop. DriveFeedback suma crouch (0 a 1), air (metros bajo la rueda más baja, solo durante un salto) y landed (0 a 1, en el cuadro de la caída), todos opcionales.
-- Mission en fase delivery suma `rough`, opcional: verdadero desde que se rompe lo que se lleva. Gameplay.updatePose recibe además cómo va la carga y lo guarda en el momento, para que una torta rota siga rota al recargar. Driver.carry acepta un segundo dato, que ya venía rota. La versión guardada sigue siendo la 2.
+- Mission en fase delivery suma `rough`, opcional: verdadero desde que se rompe lo que se lleva. Gameplay.updatePose recibe además cómo va la carga y lo guarda en el momento, para que una torta rota siga rota al recargar. Driver.carry acepta un segundo dato: si ya venía rota y su aspecto. La versión guardada sigue siendo la 2.
+- Order suma `look`, opcional: cómo se ve la carga cuando no es la habitual de su tipo (LoadLook, hoy solo 'lanterns'). No cambia cómo se anda con ella.
 - createChanges recibe en update la hora y quién está atendiendo una entrega, y ofrece later(cambio, hora): si lo mejor de ese cambio no se ve a esa hora. createEncounter recibe la hora en update.
 
 ## Estado y eventos

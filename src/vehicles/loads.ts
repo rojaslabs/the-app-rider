@@ -1,6 +1,7 @@
 import { Box3, BoxGeometry, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three'
-import type { CargoKind } from '../core/contracts'
+import type { CargoKind, LoadLook } from '../core/contracts'
 import { hen as henShape } from '../core/shapes/hen'
+import { lantern } from '../core/shapes/lantern'
 import { sketch, type Sketch } from '../core/shapes/sketch'
 import type { Cargo } from './cargo'
 
@@ -15,7 +16,7 @@ export function createLoads(parcel: Object3D[], parent: Group) {
     return part
   }
   const shape = (make: (draw: Sketch) => void) => { const draw = sketch(); make(draw); return draw.geometry() }
-  const groups = new Map<CargoKind, Group>(), group = (kind: CargoKind) => {
+  const groups = new Map<CargoKind | LoadLook, Group>(), group = (kind: CargoKind | LoadLook) => {
     const made = new Group()
     made.position.set(0, .745, .76)
     made.visible = false
@@ -123,13 +124,32 @@ export function createLoads(parcel: Object3D[], parent: Group) {
     mesh(shape(draw => { draw.box(0, h / 2, 0, w, h - .008, w * .94, i * .13 - .2, color); draw.box(0, h / 2, 0, w * 1.01, h - .004, .05, i * .13 - .2, '#ffdf98'); draw.box(0, h - .003, 0, .05, .004, w * .95, i * .13 - .2, '#ffdf98') }), box)
   }
 
-  let shown: CargoKind | undefined, bare: boolean | undefined
-  function show({ kind, pose, empty }: Cargo) {
-    if (kind !== shown || empty !== bare) {
-      shown = kind
+  // Lanterns for the bandstand, standing in a crate and tied together.
+  const crate = group('lanterns'), bundle = new Group(), ropes = [.42, .76]
+  mesh(shape(draw => {
+    draw.box(0, .02, 0, .36, .04, .36, 0, '#8a5f3a')
+    for (const y of [.09, .21]) { for (const z of [-.17, .17]) draw.box(0, y, z, .37, .09, .025, 0, y > .1 ? '#b88a58' : '#a87c50'); for (const x of [-.17, .17]) draw.box(x, y, 0, .025, .09, .33, 0, y > .1 ? '#b88a58' : '#a87c50') }
+    for (const x of [-.165, .165]) for (const z of [-.165, .165]) draw.box(x, .14, z, .035, .27, .035, 0, '#7a5638')
+  }), crate)
+  const panes = sketch()
+  mesh(shape(draw => {
+    for (let i = 0; i < 7; i++) {
+      // One in the middle, taller, and the others leaning out around it.
+      const a = i * Math.PI / 3 + .3, out = i ? .1 : 0, l = Math.hypot(1, out), axis = [out * Math.sin(a) / l, 1 / l, out * Math.cos(a) / l] as const
+      lantern(draw, panes, [i ? .05 * Math.sin(a) : 0, .04, i ? .05 * Math.cos(a) : 0], axis, i ? 1.3 + .1 * (i % 2) : 1.56, .95)
+    }
+    for (const y of ropes) drum(draw, y - .02, .062 + .1 * y, .045, '#d9574a', '#d9574a', 9)
+  }), bundle)
+  mesh(panes.geometry(), bundle)
+  crate.add(bundle)
+
+  let shown: CargoKind | LoadLook | undefined, bare: boolean | undefined
+  function show({ kind, look, pose, empty }: Cargo) {
+    if ((look ?? kind) !== shown || empty !== bare) {
+      shown = look ?? kind
       bare = empty
       for (const part of parcel) part.visible = kind === 'normal' && !empty
-      for (const [name, made] of groups) made.visible = name === kind
+      for (const [name, made] of groups) made.visible = name === shown
     }
     const { lean, slosh, gust, damaged, calm, pull, rest, time } = pose
     if (kind === 'delicate') tiers.forEach((tier, i) => {
@@ -139,6 +159,7 @@ export function createLoads(parcel: Object3D[], parent: Group) {
       tier.scale.y = damaged ? [.62, .55, .8][i]! : 1
     })
     if (kind === 'tall') boxes.forEach((box, i) => { box.rotation.z = -lean * .34 * (i ? 1 : .4); box.rotation.x = .012 * Math.sin(time * 3 + i) })
+    if (shown === 'lanterns') bundle.rotation.set(.008 * Math.sin(time * 3.1), 0, -lean * .62 + .006 * Math.sin(time * 4.3))
     if (kind === 'light') bunch.rotation.set(.18 + .05 * Math.sin(time * 2.3), .2 * Math.sin(time * .7), -gust * .75 - lean * .4 + .05 * Math.sin(time * 5.1))
     if (kind === 'liquid') {
       // Only the top moves: it climbs one side and leaves the other.

@@ -31,7 +31,7 @@ export const orders: readonly Order[] = [
     after: 'Tocamos en el quiosco desde el atardecer. ¡Ven a escucharnos!',
   },
   {
-    id: 'lamps', chain: 'music', requires: ['cake'], person: 'elvira', cargo: 'tall', pickupId: 'port', destinationId: 'bandstand',
+    id: 'lamps', chain: 'music', requires: ['cake'], person: 'elvira', cargo: 'tall', look: 'lanterns', pickupId: 'port', destinationId: 'bandstand',
     message: 'La música es linda, pero el camino está oscuro. ¿Traes faroles del puerto?',
     reactions: {
       perfect: '¡Qué lindos! Esta noche nadie vuelve a oscuras.',

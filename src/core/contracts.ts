@@ -21,6 +21,8 @@ export type Footing = Readonly<{
 }>
 // Kinds of load the rack can carry, and how one is doing on the way.
 export type CargoKind = 'normal' | 'delicate' | 'heavy' | 'light' | 'alive' | 'liquid' | 'wide' | 'tall'
+// How a load looks when it is not the usual one of its kind.
+export type LoadLook = 'lanterns'
 export type CargoFeedback = Readonly<{
   kind: CargoKind
   state: 'carried' | 'intact' | 'leaning' | 'risky' | 'damaged' | 'still' | 'sloshing' | 'wild' | 'quiet' | 'restless' | 'pulling' | 'calm'
@@ -52,7 +54,7 @@ export interface Driver {
   step(dt: number, input: Controls, world: Terrain): Pose
   // Straps another load to the rack, as good as new unless it was already broken. With nothing the rack
   // is left empty.
-  carry(kind?: CargoKind, broken?: boolean): void
+  carry(kind?: CargoKind, how?: { broken?: boolean, look?: LoadLook | undefined }): void
   // A copy of what is on the rack, where it is now, for whoever takes it.
   unload(): Object3D
   // Something on the way gives in, or pushes back, before the next step: which share of the speed is
@@ -99,6 +101,7 @@ export type Order = Readonly<{
   person: string // who asks for it, and waits at the destination
   message: string
   cargo: CargoKind
+  look?: LoadLook
   pickupId: string
   destinationId: string
   reactions: Readonly<Record<Outcome, string>>
