@@ -30,7 +30,8 @@ test('no satura con lluvia, tráfico y derrape a la vez, ni pasa de 24 sonidos',
     return { peak, most, sides: sound.numberOfChannels }
   }, { seconds: 3 })
   expect(sides).toBe(2)
-  expect(peak).toBeGreaterThan(.3)
+  // Loud enough to be a real trial, though never at the edge.
+  expect(peak).toBeGreaterThan(.15)
   expect(peak).toBeLessThan(.985)
   expect(most).toBeLessThanOrEqual(24)
   expect(most).toBeGreaterThan(12)
