@@ -93,6 +93,15 @@ export const lagoonAt = (x: number, z: number) => {
   return Math.hypot(u, v) / (1 + .09 * Math.sin(3 * a + 1) + .06 * Math.sin(5 * a))
 }
 
+// Hidden emerald lagoon nestled deep inside Bosque Misterioso in the western woods.
+export const mysticLagoon = { x: -180, z: 280, w: 34, d: 26, level: 48 }
+export const mysticLagoonAt = (x: number, z: number) => {
+  const u = (x - mysticLagoon.x) / mysticLagoon.w, v = (z - mysticLagoon.z) / mysticLagoon.d, a = Math.atan2(v, u)
+  return Math.hypot(u, v) / (1 + .12 * Math.sin(3 * a + 2) + .08 * Math.cos(5 * a))
+}
+export const mysticWood = (x: number, z: number) =>
+  smooth((135 - Math.hypot(x - mysticLagoon.x, z - mysticLagoon.z)) / 45)
+
 export function open(x: number, z: number) {
   let y = plain(x, z)
   const high = smooth((y - 24) / 30)
@@ -105,6 +114,10 @@ export function open(x: number, z: number) {
   if (Math.abs(x - lagoon.x) < 110 && Math.abs(z - lagoon.z) < 80) {
     const out = lagoonAt(x, z), shore = lagoon.level - .36 + .36 * smooth(out) ** 2 + 1.1 * smooth((out - .9) / .4)
     y = out < 1.3 ? shore : Math.max(lagoon.level + .5, shore + (y - shore) * smooth((out - 1.3) / .9))
+  }
+  if (Math.abs(x - mysticLagoon.x) < 96 && Math.abs(z - mysticLagoon.z) < 82) {
+    const out = mysticLagoonAt(x, z), shore = mysticLagoon.level - .36 + .36 * smooth(out) ** 2 + 1.2 * smooth((out - .92) / .42)
+    y = out < 1.35 ? shore : Math.max(mysticLagoon.level + .5, shore + (y - shore) * smooth((out - 1.35) / 1.0))
   }
   // Down to the beach, and out of sight behind the first range of mountains.
   y = .12 + (y - .12) * smooth((z + 29) / 46)

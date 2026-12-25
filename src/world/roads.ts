@@ -193,8 +193,18 @@ const tracks = [
 const lane = (name: string, from: RoadPoint, points: readonly (readonly [number, number])[], width = 3.4) =>
   route(name, 'trail', width, [[from.x, from.z], ...points], { reach: 7, grade: .17, ends: [from.y, undefined], deadEnd: true })
 const [sierra, pinewood, , , shoreline] = tracks as [Route, Route, Route, Route, Route]
+const mysticNorth = at(pinewood, -316, 166), mysticSouth = at(sierra, -92, 534)
+const mysticTrail = route('mystic', 'trail', 3.4, [
+  [mysticNorth.x, mysticNorth.z], [-282, 184], [-250, 206], [-222, 236], [-180, 244], [-140, 256], [-135, 286],
+  [-154, 314], [-188, 318], [-170, 368], [-142, 422], [-114, 476], [mysticSouth.x, mysticSouth.z],
+], { reach: 12, grade: .17, ends: [mysticNorth.y, mysticSouth.y] })
+const mysticGateN = at(mysticTrail, -222, 236), mysticGateS = at(mysticTrail, -188, 318)
+const mysticWest = route('mysticwest', 'trail', 3.2, [
+  [mysticGateN.x, mysticGateN.z], [-228, 272], [-222, 304], [mysticGateS.x, mysticGateS.z],
+], { reach: 10, grade: .17, ends: [mysticGateN.y, mysticGateS.y] })
 const summitGate = middle(-230, 672), finish = at(shoreline, -66, 846)
 const lanes = [
+  mysticTrail, mysticWest,
   route('descent', 'trail', 3.6, [[summitGate.x, summitGate.z], [-238, 706], [-214, 738], [-232, 776], [-204, 812], [-164, 800], [-140, 830], [-108, 858], [finish.x, finish.z]],
     { reach: 10, grade: .125, ends: [summitGate.y, finish.y], bumps: true }),
   lane('fair', at(plainRoad, 254, 308), [[254, 300], [254, 291]], 4.4),

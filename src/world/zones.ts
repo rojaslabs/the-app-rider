@@ -1,5 +1,5 @@
 import type { Point } from '../core/contracts'
-import { bounds, floorAt, lagoonAt, woodland } from './country'
+import { bounds, floorAt, lagoonAt, mysticLagoonAt, mysticWood, woodland } from './country'
 import { views } from './barriers'
 import { fieldsNear } from './fields'
 import { plot } from './plot'
@@ -47,7 +47,7 @@ const smooth = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u 
 
 // Room for plants: off the roads, the crops, the beach, the lagoon and whatever has been built.
 export function open({ x, z }: Point, margin: number, built: readonly (Point & { room: number })[]) {
-  return z > -23 && !floorAt(x, z) && lagoonAt(x, z) > 1.04 + .02 * margin
+  return z > -23 && !floorAt(x, z) && lagoonAt(x, z) > 1.04 + .02 * margin && mysticLagoonAt(x, z) > 1.06 + .02 * margin
     && !fieldsNear(x, z).some(f => Math.abs(x - f.x) < f.w + margin && Math.abs(z - f.z) < f.d + margin)
     && !built.some(o => Math.hypot(x - o.x, z - o.z) < o.room + margin) && clearGround({ x, z }, margin)
 }
@@ -68,21 +68,22 @@ function settle(key: number, i: number, j: number): Zone {
   // Old trees first, in stands with glades between them; younger ones gather around each.
   for (let n = 0; n < 150; n++) {
     const x = west + size * luck(), z = north + size * luck(), pick = luck(), size1 = luck(), chance = luck()
-    const wild = woodland(x, z), high = natural(x, z), grove = patches(x, z, 27, 1), stand = patches(x, z, 31, 2)
-    // Woods thin out towards the summits.
-    const cover = (wild * smooth((grove - .34 + .16 * wild) / .17) + (1 - wild) * .5 * smooth((grove - .6) / .08)) * (1 - .75 * smooth((high - 62) / 20))
+    const wild = woodland(x, z), mystic = mysticWood(x, z), high = natural(x, z), grove = patches(x, z, 27, 1), stand = patches(x, z, 31, 2)
+    // Woods thin out towards the summits, but grow ancient and dense inside Bosque Misterioso.
+    const baseCover = (wild * smooth((grove - .34 + .16 * wild) / .17) + (1 - wild) * .5 * smooth((grove - .6) / .08)) * (1 - .75 * smooth((high - 62) / 20))
+    const cover = Math.max(baseCover, mystic * .94)
     if (chance > cover) {
       if (chance > .988) plant(x, z, 'aspen', 6 + 4 * size1, 1.5)
       else if (chance < cover + .06 && pick < .5) plant(x, z, 'bush', .7 + 1.3 * size1 ** 2)
       continue
     }
-    const conifer = wild > .5 ? .74 + .5 * (stand - .4) + .3 * smooth((high - 40) / 20) : .06 + .7 * smooth((stand - .56) / .12)
+    const conifer = mystic > .4 ? .86 : wild > .5 ? .74 + .5 * (stand - .4) + .3 * smooth((high - 40) / 20) : .06 + .7 * smooth((stand - .56) / .12)
     const kind = pick < conifer ? 'pine' : 'aspen', old = 1 - size1 ** 1.7
-    const h = kind === 'pine' ? 8 + 10 * old : 5 + 5.5 * old
-    if (!plant(x, z, kind, h)) continue
-    for (let k = Math.floor(luck() ** 1.4 * 3.4); k > 0; k--) {
-      const angle = luck() * Math.PI * 2, away = h * (.2 + .42 * luck()), young = luck(), bush = luck() < .28
-      plant(x + Math.sin(angle) * away, z + Math.cos(angle) * away, bush ? 'bush' : kind, bush ? .7 + 1.4 * young : h * (.24 + .5 * young ** 1.6), .72)
+    const h = kind === 'pine' ? (mystic > .4 ? 12 + 11 * old : 8 + 10 * old) : 5 + 5.5 * old
+    if (!plant(x, z, kind, h, mystic > .4 ? .82 : 1)) continue
+    for (let k = Math.floor(luck() ** 1.4 * (mystic > .4 ? 4.4 : 3.4)); k > 0; k--) {
+      const angle = luck() * Math.PI * 2, away = h * (.2 + .42 * luck()), young = luck(), bush = luck() < (mystic > .4 ? .4 : .28)
+      plant(x + Math.sin(angle) * away, z + Math.cos(angle) * away, bush ? 'bush' : kind, bush ? .8 + 1.5 * young : h * (.24 + .5 * young ** 1.6), .72)
     }
   }
   // What is built may reach over into the next zone.

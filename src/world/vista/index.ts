@@ -4,7 +4,7 @@ import {
 } from 'three'
 import { skyAt, type Sky } from '../sky'
 import { createMirror, pondLayer } from './mirror'
-import { centre, lagoon } from '../country'
+import { centre, lagoon, mysticLagoon } from '../country'
 import { natural } from '../landform'
 import { crests, mountains, rise, tall } from './mountains'
 
@@ -278,6 +278,12 @@ export function createVista(scene: Scene, { mirror = true } = {}) {
   }, level, true), level,
     `smoothstep(.45,.95,length((point.xz-vec2(${x.toFixed(1)},${z.toFixed(1)}))/vec2(${w.toFixed(1)},${d.toFixed(1)})))`,
     eye => Math.hypot(eye.x-x, eye.z-z) < 190, pondLayer, true)
+  const mysticPond = water(sheet(72, 20, (i, j) => {
+    const a = i / 72 * Math.PI * 2, r = j < 4 ? .18 * j : .62 + .032 * (j - 3)
+    return [mysticLagoon.x + mysticLagoon.w * r * Math.cos(a), mysticLagoon.z + mysticLagoon.d * r * Math.sin(a)]
+  }, mysticLagoon.level, true), mysticLagoon.level,
+    `smoothstep(.35,.95,length((point.xz-vec2(${mysticLagoon.x.toFixed(1)},${mysticLagoon.z.toFixed(1)}))/vec2(${mysticLagoon.w.toFixed(1)},${mysticLagoon.d.toFixed(1)})))`,
+    () => false, undefined, true)
   const dome = new Mesh(new SphereGeometry(3000,32,20),new ShaderMaterial({
     uniforms, side: BackSide, depthWrite: false, fragmentShader: skyFragment,
     vertexShader: `
@@ -289,7 +295,7 @@ export function createVista(scene: Scene, { mirror = true } = {}) {
   }))
   dome.frustumCulled = false
   dome.renderOrder = 100
-  root.add(mesh,lake,pond,dome)
+  root.add(mesh,lake,pond,mysticPond,dome)
   function paint(sky: Sky, rainbow = 0) {
     palette.sun.value.copy(sky.sun)
     palette.horizonColor.value.copy(sky.horizon)

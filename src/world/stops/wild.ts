@@ -15,6 +15,7 @@ export const wildPlates: readonly Nameplate[] = [
 ]
 export const wildLights = [
   { x: -256, up: 3, z: 550 }, { x: -352, up: 3, z: 588 }, { x: -264, up: 5.6, z: 125 },
+  { x: -180, up: 3.6, z: 250 }, { x: -180, up: 2.3, z: 262 },
 ]
 
 // The castle: towers with what is left of their height, and walls between them, broken here and there.
@@ -293,6 +294,69 @@ export const wildStops: readonly Site[] = [
     far(draw, ground) {
       for (const [dx, dz, colour] of umbrellas) draw.cone(beach.x + dx, ground(beach) + 2.05, beach.z + dz, 1.6, .7, 0, colour)
       draw.box(beach.x + 3, 2.4, -20, 1.6, 1.4, 1.4, 0, '#d9574a')
+    },
+  },
+  // Bosque Misterioso: mossy stone archway, wooden lagoon dock, rune monoliths & bioluminescent mushrooms.
+  {
+    x: -180, z: 251, room: 11,
+    bodies: [
+      { x: -182.6, z: 250, w: .55, d: .55, r: .2, solid: true },
+      { x: -177.4, z: 250, w: .55, d: .55, r: .2, solid: true },
+      { x: -191, z: 255, w: 0, d: 0, r: .7, solid: true },
+      { x: -169, z: 256, w: 0, d: 0, r: .7, solid: true },
+      { x: -187, z: 248, w: 0, d: 0, r: .6 },
+      { x: -173, z: 249, w: 0, d: 0, r: .6 },
+    ],
+    near(brush) {
+      const moss = '#477656', ancient = '#6c746e', rune = '#5ef2dc', violet = '#b882f2'
+      // Ancient mossy stone archway framing the descent to the emerald lagoon.
+      const gate = brush(-180, 250)
+      for (const side of [-2.6, 2.6]) {
+        gate('box', ancient, side, 1.65, 0, 1.05, 3.3, 1.05)
+        gate('box', '#5b635e', side, .35, 0, 1.25, .7, 1.25)
+        gate('leaf', moss, side * .92, 2.6, .42, .55, .42, .45, side)
+        gate('leaf', '#3c6a4d', side * 1.04, 1.3, -.45, .48, .55, .4, side + 2)
+        gate('box', rune, side, 1.75, .54, .18, .9, .05)
+      }
+      gate('box', ancient, 0, 3.55, 0, 6.6, .75, 1.15)
+      gate('leaf', moss, -1.2, 4.02, .2, 1.3, .34, .85, 1)
+      gate('leaf', '#3f6e4e', 1.4, 4.0, -.15, 1.1, .32, .8, 3)
+      gate('pole', iron, 0, 3.0, 0, .035, .65, .035)
+      gate('glow', rune, 0, 2.62, 0, .28, .38, .28)
+      // Weathered wooden foot-dock jutting out over the calm forest lagoon.
+      const dock = brush(-180, 258, 0, false, 48.28)
+      for (let i = 0; i < 14; i++) dock('box', i % 2 ? '#6e523a' : '#5e4531', 0, .06, -5.2 + i * .72, 2.6, .08, .62)
+      for (const sx of [-1.2, 1.2]) for (const sz of [-4.5, -1.5, 1.5, 4.2]) dock('pole', '#473425', sx, -.6, sz, .12, 1.6, .12)
+      dock('pole', timber, 1.15, 1.05, 4.1, .08, 2.1, .08)
+      dock('glow', rune, 1.15, 2.18, 4.1, .24, .32, .24)
+      // Ancient mossy monoliths with glowing rune bands and floating forest wisps.
+      for (const [mx, mz, h, yaw] of [[-191, 255, 3.4, .4], [-169, 256, 3.8, -.5], [-187, 248, 2.3, .9], [-173, 249, 2.5, -.8]] as const) {
+        const mono = brush(mx, mz, yaw)
+        mono('box', ancient, 0, h / 2, 0, .95, h, .75)
+        mono('cone', '#5a635e', 0, h + .35, 0, .65, .75, .55, Math.PI / 4)
+        mono('box', h > 3 ? rune : violet, 0, h * .58, .39, .14, h * .38, .05)
+        mono('leaf', moss, -.42, .45, .35, .45, .35, .42, mx)
+        mono('glow', h > 3 ? rune : violet, .65, h * .75, .55, .14, .14, .14)
+      }
+      // Clusters of bioluminescent giant mushrooms scattered around the mossy clearing & shoreline.
+      const shrooms = [
+        [-184.5, 251.5, rune, .62], [-185.4, 252.2, violet, .42], [-175.4, 251.2, rune, .58],
+        [-174.6, 252.1, '#8ef5c8', .4], [-189.2, 253.8, violet, .55], [-170.8, 254.2, rune, .52],
+        [-183.2, 254.8, '#8ef5c8', .46], [-176.8, 254.5, violet, .48], [-192.6, 256.4, rune, .5],
+        [-167.4, 257.2, violet, .46], [-188.4, 246.8, '#8ef5c8', .44], [-171.6, 247.4, rune, .52],
+      ] as const
+      for (const [sx, sz, glowCol, s] of shrooms) {
+        const sh = brush(sx, sz, sx + sz)
+        sh('pole', '#ebe3cf', 0, s * .42, 0, s * .14, s * .84, s * .14)
+        sh('cone', glowCol, 0, s * .92, 0, s * .56, s * .36, s * .56)
+        sh('glow', glowCol, 0, s * .78, 0, s * .34, s * .12, s * .34)
+      }
+    },
+    far(draw, ground) {
+      const y = ground({ x: -180, z: 250 })
+      draw.box(-180, y + 3.5, 250, 6.6, .8, 1.2, 0, '#6c746e')
+      draw.box(-191, y + 1.7, 255, 1, 3.4, .8, .4, '#6c746e')
+      draw.box(-169, y + 1.9, 256, 1, 3.8, .8, -.5, '#6c746e')
     },
   },
 ]

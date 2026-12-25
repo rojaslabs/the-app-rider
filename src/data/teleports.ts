@@ -30,6 +30,7 @@ export const teleports: readonly TeleportSpot[] = [
   { id: 'parque-isla', group: 'island', name: 'Parque de Juegos (Isla Brisa)', note: 'Columpios, sube y baja, mesas de picnic y zonas verdes.', x: 76, z: -332, yaw: 0 },
   { id: 'puente-lago', group: 'island', name: 'Puente del Lago', note: 'Cruce principal sobre el lago rumbo a Isla Brisa.', x: 22, z: -66, yaw: 0 },
   { id: 'villa-junco', group: 'valley', name: 'Villa Junco (Inicio)', note: 'Panadería, parque y calles del pueblo original.', x: 22, z: 8, yaw: 0 },
+  { id: 'bosque-misterioso', group: 'valley', name: 'Bosque Misterioso', note: 'Pinos gigantes, senderos ocultos, hongos luminosos y laguna escondida.', x: -180, z: 244, yaw: Math.PI },
   { id: 'laguna-sur', group: 'valley', name: 'Laguna del Sur', note: 'Aguas bajas para cruzar la laguna completa en bicicleta.', x: 12, z: 882, yaw: 0 },
   { id: 'puerto-viejo', group: 'valley', name: 'Puerto Viejo', note: 'Muelle de los faroles, barcos y mercado de pescadores.', x: 386, z: -13, yaw: 0 },
   { id: 'faro-junco', group: 'valley', name: 'Faro del Junco', note: 'Acantilado sobre el lago con vista a Isla Brisa.', x: 112, z: -14, yaw: -Math.PI / 2 },

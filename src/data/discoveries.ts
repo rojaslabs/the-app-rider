@@ -44,6 +44,7 @@ export const discoveries = [
   { id: 'mine', name: 'Mina Vieja', note: 'La polea todavía gira con el viento.', x: -354, z: 583, radius: 10 },
   { id: 'giant', name: 'El Abuelo', note: 'Ya era alto cuando nadie medía el tiempo.', x: -329, z: 333, radius: 7 },
   { id: 'treehouse', name: 'Casa del Árbol', note: 'Prohibida la entrada a los adultos.', x: -266, z: 120, radius: 8 },
+  { id: 'mystic', name: 'Bosque Misterioso', note: 'Pinos gigantes, hongos luminosos, senderos antiguos y una laguna escondida.', x: -180, z: 248, radius: 14 },
   { id: 'wreck', name: 'El Naufragio', note: 'Dejó las costillas en la orilla y un cofre abierto.', x: -184, z: -23, radius: 10 },
   { id: 'descent', name: 'Descenso del Cóndor', note: 'Curvas, lomas y cuarenta metros de caída.', x: -89, z: 854, radius: 6 },
 ] as const

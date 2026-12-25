@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { land, ponds } from './chart'
-import { bounds, lagoon, lagoonAt } from './country'
+import { bounds, lagoon, lagoonAt, mysticLagoon, mysticLagoonAt } from './country'
 import { maze, passable, square } from './maze'
 import { roadAt, routes } from './roads'
 import { sites } from './sites'
@@ -39,6 +39,19 @@ it('fills the lagoon up to its shore, shallow enough to cross by bicycle', () =>
   expect(water?.depth).toBeLessThan(.42)
   for (const p of ponds[0]!) expect(lagoonAt(p.x, p.z)).toBeCloseTo(1, 1)
   expect(waterAt({ x: lagoon.x, z: lagoon.z + lagoon.d + 12 })).toBeUndefined()
+})
+
+it('hides Bosque Misterioso with tall pines, connected trails and a shallow forest lagoon', () => {
+  const water = waterAt(mysticLagoon)
+  expect(water?.level).toBe(mysticLagoon.level)
+  expect(water?.depth).toBeGreaterThan(.2)
+  expect(water?.depth).toBeLessThan(.42)
+  expect(ponds).toHaveLength(2)
+  for (const p of ponds[1]!) expect(mysticLagoonAt(p.x, p.z)).toBeCloseTo(1, 1)
+  expect(routes.some(r => r.name === 'mystic')).toBe(true)
+  expect(routes.some(r => r.name === 'mysticwest')).toBe(true)
+  const forestZone = zoneAt({ x: -150, z: 220 })!
+  expect(forestZone.trees.some(t => t.h > 14)).toBe(true)
 })
 
 it('tells crops, forest and meadow apart on the map', () => {
