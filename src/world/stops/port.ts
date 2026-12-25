@@ -34,7 +34,7 @@ function trawler(draw: Draw, hull: string, cabin: string) {
   draw('glow', '#ffd98c', 0, 2.95, -.9, .18, .2, .18)
   for (let i = 0; i < 4; i++) draw('leaf', '#4f8f7a', -.5 + i * .34, .72, 1.6 + .2 * Math.sin(i * 4), .32, .22, .4, i)
 }
-const boats = [
+export const boats = [
   { x: 366, z: -33.5, yaw: quarter, hull: '#2f6f8a', cabin: cream }, { x: 377.5, z: -45, yaw: .06, hull: '#c9493b', cabin: cream },
   { x: 394.5, z: -52, yaw: Math.PI - .05, hull: '#3f7a5a', cabin: '#f2dfb6' }, { x: 412, z: -34, yaw: -quarter + .06, hull: '#e0a33c', cabin: cream },
 ] as const

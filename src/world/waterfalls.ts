@@ -139,8 +139,6 @@ export function createWaterfalls() {
   root.add(spray)
   const matrix = new Matrix4(), at = new Vector3(), scale = new Vector3(), upright = new Quaternion()
 
-  const murmur = courses.flatMap(course => course.filter((_, i) => i % 12 === 0))
-
   function update(seconds: number, brightness: number) {
     falls.forEach(({ course, foot, clouds, start, end, across }, k) => {
       clouds.forEach((sprite, i) => {
@@ -179,11 +177,5 @@ export function createWaterfalls() {
   return {
     root, update, wader: water.wader,
     under: (p: { x: number, z: number }) => falls.some(({ foot }) => Math.hypot(p.x - foot.x, p.z - foot.z) < 1.3),
-    // 1 next to a waterfall, 0 out of earshot. The brooks only murmur.
-    near(p: { x: number, z: number }) {
-      const fall = Math.max(...falls.map(({ foot }, k) => (k < 2 ? 1 : .7) * Math.max(0, 1 - Math.hypot(p.x - foot.x, p.z - foot.z) / 38)))
-      const brook = Math.min(...murmur.map(q => Math.hypot(p.x - q.x, p.z - q.z)))
-      return Math.max(fall, .42 * Math.max(0, 1 - brook / 15))
-    },
   }
 }

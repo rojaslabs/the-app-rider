@@ -47,6 +47,7 @@ import { lanterns } from './world/outskirts'
 import { createRainfall } from './world/rainfall'
 import { createAlmanac, skyAt } from './world/sky'
 import { createTraffic } from './world/traffic'
+import { createSoundscape } from './world/soundscape'
 import { createSplash } from './world/splash'
 import { createWaterfalls } from './world/waterfalls'
 import { discoveries } from './data/discoveries'
@@ -118,7 +119,7 @@ const splash = createSplash()
 // One of them is special: it does something for whoever rings the bell.
 const traffic = createTraffic(software ? 1 : 6, software ? 0 : 6, Math.random, 1)
 const rainfall = createRainfall(software ? 500 : 2600)
-const rides = createRides(), animals = createAnimals(world)
+const rides = createRides(), animals = createAnimals(world), soundscape = createSoundscape(traffic, animals)
 // Loose leaves, cones and flowers around the rider; fewer without a graphics card.
 const fallen = createLitter(world, software ? .25 : 1), critters = createCritters(world, software ? 6 : 22, software ? 10 : 46)
 const lighting = createLighting([...lanterns, ...stopLights.map(({ x, z, up, level }) => ({ x, y: (level ?? groundHeight({ x, z })) + up, z }))], attractions.fire)
@@ -386,7 +387,7 @@ function tick(now: number) {
     if (pigeons.update(dt, now / 1000, driver.focus, pose.speed, bell)) audio.cue('flutter')
     const voice = animals.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: pose.speed }, bell)
     if (voice && now > nextVoice) {
-      audio.cue(voice as Cue, Math.random())
+      audio.cue(voice.sound as Cue, Math.random(), voice)
       nextVoice = now + 420
     }
     const stirred = fallen.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed, wide: .08 },
@@ -412,10 +413,10 @@ function tick(now: number) {
   vista.paint(sky)
   driver.light(sky.night)
   waterfalls.update(now / 1000, 1 - .75 * sky.night)
-  // Falling water sounds much like a heavy shower.
-  audio.ambience(hud.paused ? 0 : Math.max(sky.rain, .9 * waterfalls.near(driver.focus) ** 2), sky.night)
+  if (!hud.paused) soundscape.update(dt, now / 1000, { x: driver.focus.x, z: driver.focus.z, yaw: pose.yaw, speed: pose.speed }, { hour, night: sky.night, rain: sky.rain }, feedback?.floor?.front.floor)
+  audio.ambience(hud.paused ? undefined : soundscape.air)
   if (!hud.paused) {
-    if (traffic.update(dt, driver.focus, sky.night, feedback?.towed ? grip.getWorldPosition(hand) : undefined)) audio.cue('honk')
+    if (traffic.update(dt, driver.focus, sky.night, feedback?.towed ? grip.getWorldPosition(hand) : undefined)) audio.cue('honk', 1, traffic.cars.find(car => car.waiting === -7)?.model.position)
     if (traffic.tightened) {
       audio.cue('rope')
       rumble(.3, 90)
@@ -454,7 +455,7 @@ function tick(now: number) {
   audio.engine(hud.paused ? 0 : engine.near, engine.speed, engine.effort)
   // Heard from the rider, but left and right are the ones of the picture.
   rig.camera.getWorldDirection(gaze)
-  audio.surround({ x: driver.focus.x, z: driver.focus.z, yaw: Math.atan2(gaze.x, -gaze.z) }, hud.paused ? [] : [...traffic.sounds, ...changes.sounds])
+  audio.surround({ x: driver.focus.x, z: driver.focus.z, yaw: Math.atan2(gaze.x, -gaze.z) }, hud.paused ? [] : [...traffic.sounds, ...changes.sounds, ...soundscape.sounds])
   rig.stage(encounter.shot)
   rig.follow(dt, pose, view)
   const speaking = !hud.paused && handover?.taken && handover.linger > 0

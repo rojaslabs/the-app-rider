@@ -29,6 +29,20 @@ it('makes room again once they are over', () => {
   expect(pool.playing(1.2)).toBe(0)
 })
 
+it('keeps the surroundings to ten voices, and has them leave as soon as the ride needs theirs', () => {
+  const pool = createPool(24, 10), guests = Array.from({ length: 10 }, (_, i) => ({ ...voice(.5 + i * .01), guest: true }))
+  for (const o of guests) { expect(pool.admit(0, o.start, o.end, o.loud, true)).toBe(true); pool.add(o) }
+  // One more has to be louder than some other of them.
+  expect(pool.admit(0, 0, 1, .4, true)).toBe(false)
+  const ride = Array.from({ length: 24 }, () => voice(.01))
+  for (const o of ride) { expect(pool.admit(0, o.start, o.end, o.loud)).toBe(true); pool.add(o) }
+  expect(pool.playing(.5)).toBe(24)
+  // However faint, every sound of the ride got in, and all of the others left.
+  for (const o of guests) expect(o.stop).toHaveBeenCalledOnce()
+  for (const o of ride) expect(o.stop).not.toHaveBeenCalled()
+  expect(pool.admit(0, 0, 1, 5, true)).toBe(false)
+})
+
 it('never goes past 24 however many are asked for', () => {
   const pool = createPool(24)
   let most = 0

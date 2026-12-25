@@ -55,6 +55,8 @@ type Animal = {
   x: number, z: number, yaw: number, speed: number, goal: Point, wait: number, step: number, size: number, scared: number, head: number, mood: number
 }
 const reach = 165
+type Voice = Point & { sound: string }
+const says = ({ sound }: Habit, { x, z }: Point): Voice | undefined => sound ? { sound, x, z } : undefined
 
 // Herds that graze, peck and swim on their own, and mind whoever comes near. Horses like to run
 // along with a rider and dogs to follow one for a while; everything else gets out of the way.
@@ -101,9 +103,9 @@ export function createAnimals(terrain: Pick<Terrain, 'height'>, luck = generator
     mesh.instanceMatrix.needsUpdate = stance.needsUpdate = true
   }
 
-  // Moves whatever is near enough to be seen. Returns the voice of an animal that has something to say.
-  function update(dt: number, seconds: number, rider: Point & { yaw: number, speed: number }, bell: boolean): string | undefined {
-    let voice: string | undefined
+  // Moves whatever is near enough to be seen. Returns the voice of an animal that has something to say, and where it is.
+  function update(dt: number, seconds: number, rider: Point & { yaw: number, speed: number }, bell: boolean): Voice | undefined {
+    let voice: Voice | undefined
     const pace = Math.abs(rider.speed)
     for (const pack of groups) {
       const { herd, habit, mesh, flock, spot } = pack, gap = Math.hypot(rider.x - herd.x, rider.z - herd.z)
@@ -123,16 +125,16 @@ export function createAnimals(terrain: Pick<Terrain, 'height'>, luck = generator
           // Never in a frenzy: a little faster than the wheels to catch up, and no more.
           want = Math.max(0, Math.min(habit.run, pace + 1.4, pace + (Math.hypot(wx, wz) - 1.2) * .8))
           o.wait = 1 + o.mood * 2
-          if (friendly && !voice && luck() < dt * .35) voice = habit.sound
+          if (friendly && !voice && luck() < dt * .35) voice = says(habit, o)
         } else if (species === 'cat' && !o.scared && pace < .7 && !bell && away < 8 && strayed < range + 7 && o.mood > .15) {
           // Curiosity: it comes to see whoever keeps still, and stops just short of the wheels.
           wx = -dx
           wz = -dz
           want = away > 1.5 ? habit.walk * 1.3 : 0
           o.wait = 1
-          if (away < 2 && !voice && luck() < dt * .3) voice = habit.sound
+          if (away < 2 && !voice && luck() < dt * .3) voice = says(habit, o)
         } else if (away < alarm && !friendly) {
-          if (!o.scared && habit.sound && !voice && luck() < .5) voice = habit.sound
+          if (!o.scared && habit.sound && !voice && luck() < .5) voice = says(habit, o)
           o.scared = habit.shy * (.7 + .6 * luck())
         }
         const drawn = o.wait === 1 && species === 'cat' && !o.scared
@@ -178,7 +180,8 @@ export function createAnimals(terrain: Pick<Terrain, 'height'>, luck = generator
         const low = o.speed < .2 && o.wait > 0 && away > alarm * 1.7 && Math.sin(seconds * .4 + o.mood * 20) > -.4 ? habit.graze : 0
         o.head += (low - o.head) * Math.min(1, dt * 2.4)
       }
-      if (!voice && habit.sound && gap < 45 && luck() < dt * .05) voice = habit.sound
+      // Sheep have their own murmur, see soundscape.ts: only a fright adds to it.
+      if (!voice && habit.sound && species !== 'sheep' && gap < 45 && luck() < dt * .05) voice = says(habit, flock[Math.floor(luck() * flock.length)]!)
       place(pack, seconds)
     }
     return voice

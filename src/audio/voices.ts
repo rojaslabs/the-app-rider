@@ -4,11 +4,13 @@ import { createPool } from './pool'
 type Style = { gain?: number, pitch?: number, delay?: number }
 type Song = { delay?: number, attack?: number, release?: number, shape?: OscillatorType, tremble?: readonly [rate: number, share: number] }
 
-// Short sounds, never more at once than the pool allows.
-export function createVoices(context: BaseAudioContext, noise: AudioBuffer, out: AudioNode, pool = createPool()) {
+// Short sounds, never more at once than the pool allows. For the surroundings, `arriving` tells which
+// share of their loudness reaches the rider.
+export function createVoices(context: BaseAudioContext, noise: AudioBuffer, out: AudioNode, pool = createPool(), arriving?: () => number) {
   function play(source: OscillatorNode | AudioBufferSourceNode, last: AudioNode, gain: number, length: number, delay: number, shape: (level: AudioParam, start: number) => void) {
     const now = context.currentTime, start = now + delay, end = start + length
-    if (!pool.admit(now, start, end, gain)) return
+    const loud = gain * (arriving?.() ?? 1), guest = !!arriving
+    if (!pool.admit(now, start, end, loud, guest)) return
     const envelope = context.createGain()
     envelope.gain.value = 0
     shape(envelope.gain, start)
@@ -17,7 +19,7 @@ export function createVoices(context: BaseAudioContext, noise: AudioBuffer, out:
     else source.start(start)
     source.stop(end)
     source.onended = () => envelope.disconnect()
-    pool.add({ start, end, loud: gain, stop(at) {
+    pool.add({ start, end, loud, guest, stop(at) {
       // Fades from where it is; Firefox cannot, and starts again from its peak.
       const level = envelope.gain as AudioParam & { cancelAndHoldAtTime?(at: number): void }
       if (level.cancelAndHoldAtTime) level.cancelAndHoldAtTime(at)

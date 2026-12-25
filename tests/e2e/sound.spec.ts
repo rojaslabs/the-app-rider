@@ -11,14 +11,19 @@ test.beforeEach(async ({ page }) => {
 })
 const measure = <A, R>(page: Page, work: (o: { lab: string, args: A }) => Promise<R>, args: A) => page.evaluate(work as never, { lab, args } as never) as Promise<R>
 
-test('no satura con lluvia, tráfico y derrape a la vez, ni pasa de 24 sonidos', async ({ page }) => {
+test('no satura con lluvia, tráfico y derrape a la vez a todo volumen, ni pasa de 24 sonidos', async ({ page }) => {
   const { peak, most, sides } = await measure(page, async ({ lab, args }) => {
     const { render } = await import(/* @vite-ignore */ lab) as Lab
     let cued = -1
+    // Everything a place could have around at once, and then some.
+    const around = ['waves', 'waves', 'lapping', 'brook', 'cascade', 'leaves', 'leaves', 'pines', 'sparrow', 'thrush', 'gull', 'cricket', 'cricket', 'frog', 'mill', 'chapel', 'boat', 'harbour', 'flock', 'carousel', 'rides', 'car', 'car', 'car']
+      .map((sound, i) => ({ id: sound + i, sound, x: 3 * Math.sin(i), z: 3 * Math.cos(i) }))
     const { sound, most } = await render({ floor: 'gravel', speed: 11, wet: 1, corner: 1, skid: 1 }, {
       seconds: args.seconds, alone: false,
       more: (synth, now) => {
-        synth.ambience(1, 0)
+        if (!now) synth.volume({ effects: 1, ambience: 1 })
+        synth.ambience({ rain: 1, trees: 1, wood: 1, water: 1 })
+        synth.surround({ x: 0, z: 0, yaw: 0 }, around)
         synth.engine(1, 12, 1)
         if (Math.floor(now * 4) === cued) return
         cued = Math.floor(now * 4)
@@ -78,7 +83,7 @@ test('ningún piso resulta estridente, seco o mojado, ni con lluvia encima', asy
       return { ear: 10 * Math.log10(ear / (s.length - from)), bright: Math.sqrt(moves / sum) }
     }
     const floors = await Promise.all(args.flatMap(floor => [0, 1].map(async wet => ({ floor, wet, ...listen((await render({ floor, speed: 5, wet }, { seconds: 2 })).sound) }))))
-    const rain = listen((await render({ floor: 'trail', speed: 5, wet: 1 }, { seconds: 3, alone: false, more: synth => { synth.ambience(1, 0) } })).sound)
+    const rain = listen((await render({ floor: 'trail', speed: 5, wet: 1 }, { seconds: 3, alone: false, more: synth => { synth.ambience({ rain: 1 }) } })).sound)
     return { floors, rain }
   }, ['asphalt', 'paving', 'trail', 'gravel', 'grass', 'forest', 'sand', 'crop:wheat', 'crop:sunflower', 'crop:lavender', 'crop:vine', 'wood', 'bridge', 'stone', 'water'] as const)
   const of = (floor: string, wet = 0) => heard.floors.find(o => o.floor === floor && o.wet === wet)!
@@ -128,6 +133,42 @@ test('la bicicleta suena suave: cadena, piñón, viento, freno y carga', async (
   // None of it stands out over the tyres.
   for (const [name, loud] of Object.entries(heard)) if (name !== 'squeal') expect(loud, name).toBeLessThanOrEqual(heard.trail)
   expect(heard.squeal).toBeLessThan(heard.trail + 3)
+})
+
+test('el ambiente llega suave, más lejos se oye menos, y se duerme sin corte al pausar', async ({ page }) => {
+  const heard = await measure(page, async ({ lab }) => {
+    const { render } = await import(/* @vite-ignore */ lab) as Lab
+    const { performers } = await import(/* @vite-ignore */ '/src/audio/performers.ts' as string) as typeof import('../../src/audio/performers')
+    const loud = (sound: AudioBuffer, from = 0, to = sound.duration) => {
+      let sum = 0
+      const keep = Math.exp(-2 * Math.PI * 500 / sound.sampleRate)
+      for (const side of [0, 1]) {
+        const s = sound.getChannelData(side)
+        let last = 0
+        for (let i = Math.round(from * sound.sampleRate) + 1; i < to * sound.sampleRate; i++) { last = keep * (last + s[i]! - s[i - 1]!); sum += last ** 2 }
+      }
+      return 10 * Math.log10(sum / (to - from) / 2 / sound.sampleRate + 1e-12)
+    }
+    const at = async (sound: string, away: number) => loud((await render({ floor: 'asphalt', speed: 0, wet: 0 }, { seconds: 16, alone: 'places', more: synth => { synth.surround({ x: 0, z: 0, yaw: 0 }, [{ id: 'o', sound, x: 0, z: -away }]) } })).sound)
+    const each = await Promise.all(Object.entries(performers).map(async ([name, { full, far }]) => ({ name, near: await at(name, full), out: await at(name, far * .97) })))
+    const { sound } = await render({ floor: 'asphalt', speed: 0, wet: 0 }, { seconds: 5, alone: false, more: (synth, now) => {
+      synth.ambience(now < 2 ? { rain: 1 } : undefined)
+      synth.surround({ x: 0, z: 0, yaw: 0 }, now < 2 ? [{ id: 'o', sound: 'cascade', x: 0, z: -5 }] : [])
+    } })
+    return {
+      each, trail: loud((await render({ floor: 'trail', speed: 5, wet: 0 }, { seconds: 3 })).sound),
+      awake: loud(sound, 1, 2), dozing: loud(sound, 2.1, 2.3), asleep: loud(sound, 4, 5),
+    }
+  }, 0)
+  for (const { name, near, out } of heard.each) {
+    // The ride is always what is heard best.
+    expect(near, name).toBeLessThan(heard.trail + 1)
+    expect(near, name).toBeGreaterThan(-82)
+    expect(out, name).toBeLessThan(near - 9)
+  }
+  expect(heard.dozing).toBeLessThan(heard.awake)
+  expect(heard.dozing).toBeGreaterThan(heard.awake - 9)
+  expect(heard.asleep).toBeLessThan(heard.awake - 40)
 })
 
 test('el panel de desarrollo se abre con la O y toca el piso elegido', async ({ page }) => {

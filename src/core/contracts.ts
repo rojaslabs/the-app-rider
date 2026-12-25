@@ -129,8 +129,8 @@ export interface Gameplay {
   updatePose(pose: Pose): void
 }
 // Something that can be heard from where it stands. Whoever moves or draws it says where it is on every
-// frame; `sound` names a row of src/audio/performers.ts.
-export type Sounding = Readonly<{ id: string, sound: string, x: number, z: number, level?: number }>
+// frame; `sound` names a row of src/audio/performers.ts. `pitch` is 1 unless it moves.
+export type Sounding = Readonly<{ id: string, sound: string, x: number, z: number, level?: number, pitch?: number }>
 // Where it is heard from, and which way whoever listens is looking.
 export type Ear = Point & { readonly yaw: number }
 export interface HUD { render(state: GameState, feedback?: DriveFeedback): void; dispose(): void }
