@@ -51,3 +51,21 @@ it('keeps the hour and the weather someone picks until they are released', () =>
   expect(almanac.now.hour).toBeGreaterThan(18.7)
   expect(almanac.now.weather).not.toBe('rain')
 })
+
+it('shows a rainbow after rain clears during the day and fades it out over time', () => {
+  const almanac = createAlmanac(11)
+  almanac.setHour(11)
+  expect(almanac.now.rainbow).toBe(0)
+  almanac.setWeather('rain')
+  almanac.update(1)
+  expect(almanac.now.rainbow).toBe(0)
+  almanac.setWeather('sunny')
+  expect(almanac.now.rainbow).toBeGreaterThan(.8)
+  for (let t = 0; t < 70; t++) almanac.update(1)
+  expect(almanac.now.rainbow).toBeLessThan(.05)
+  // No rainbow at night.
+  almanac.setHour(23)
+  almanac.setWeather('rain')
+  almanac.setWeather('sunny')
+  expect(almanac.now.rainbow).toBe(0)
+})

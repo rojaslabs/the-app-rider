@@ -89,7 +89,7 @@ export function skyAt(clock: number, weather: Weather | Front = 'sunny'): Sky {
 }
 
 // Clock and weather that move on their own unless someone fixes them.
-export type Almanac = { hour: number, weather: Weather, front: Front, wet: number }
+export type Almanac = { hour: number, weather: Weather, front: Front, wet: number, rainbow: number }
 const order: readonly Weather[] = ['sunny', 'cloudy', 'rain', 'cloudy']
 export const dayMinutes = 14
 
@@ -97,7 +97,8 @@ export function createAlmanac(hour = 9.5) {
   let step = 0, left = 150
   let chosen: Weather | undefined
   let still = false
-  const now: Almanac = { hour, weather: 'sunny', front: { ...front('sunny') }, wet: 0 }
+  let afterRain = 0
+  const now: Almanac = { hour, weather: 'sunny', front: { ...front('sunny') }, wet: 0, rainbow: 0 }
   function settle(rate: number) {
     const goal = front(now.weather)
     now.front.cover += (goal.cover - now.front.cover) * rate
@@ -105,6 +106,7 @@ export function createAlmanac(hour = 9.5) {
     const falling = goal.rain * Math.max(0, now.front.cover - .8) / .2
     now.front.rain += (falling - now.front.rain) * rate
   }
+  const daylight = () => Math.max(0, 1 - skyAt(now.hour, now.front).night * 1.45)
   return {
     now,
     get chosen() { return chosen },
@@ -121,6 +123,12 @@ export function createAlmanac(hour = 9.5) {
       settle(1 - Math.exp(-dt / 4))
       const soaked = now.front.rain - now.wet
       now.wet = Math.min(1, Math.max(0, now.wet + soaked * (1 - Math.exp(-dt / (soaked > 0 ? 7 : 28)))))
+      // A rainbow blooms once a shower eases while sunlight shines through the lingering moisture.
+      if (now.front.rain > .25) afterRain = Math.min(1, afterRain + dt / 4)
+      else afterRain = Math.max(0, afterRain - dt / 55)
+      const clearing = Math.max(0, 1 - now.front.rain * 1.35)
+      const target = afterRain * clearing * daylight()
+      now.rainbow += (target - now.rainbow) * (1 - Math.exp(-dt / 3.5))
     },
     // Undefined hands the clock or the weather back to nature.
     setHour(value?: number) {
@@ -128,12 +136,20 @@ export function createAlmanac(hour = 9.5) {
       if (value !== undefined) now.hour = wrapHour(value)
     },
     setWeather(value?: Weather) {
+      const wasRain = now.weather === 'rain' || now.front.rain > .25
       chosen = value
       // Picked by hand it shows at once; on its own it always drifts in.
       if (value) {
         now.weather = value
         Object.assign(now.front, front(value))
         now.wet = now.front.rain
+        if (value === 'rain') {
+          afterRain = 1
+          now.rainbow = 0
+        } else if (wasRain) {
+          afterRain = 1
+          now.rainbow = daylight() * (value === 'sunny' ? .95 : .78)
+        }
       }
       else { step = order.indexOf(now.weather); left = 60 }
     },

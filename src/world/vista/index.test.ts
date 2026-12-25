@@ -29,13 +29,14 @@ describe('lake vista', () => {
     update(4)
     update(9)
     const dusk = skyAt(18.6, 'cloudy')
-    paint(dusk)
+    paint(dusk, .7)
     expect(root.children).toEqual(children)
     for (const child of children) {
       const { uniforms } = (child as Mesh).material as ShaderMaterial
       expect(uniforms.sun!.value).toEqual(dusk.sun)
       expect(uniforms.mist!.value).toEqual(dusk.mist)
       expect(uniforms.cover!.value).toBe(dusk.cover)
+      if (uniforms.rainbow) expect(uniforms.rainbow.value).toBe(.7)
       if (uniforms.clockTime) expect(uniforms.clockTime.value).toBe(9)
     }
   })
