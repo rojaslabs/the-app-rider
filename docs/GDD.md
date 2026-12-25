@@ -16,7 +16,7 @@ El valle ocupa 1 km² y crece por etapas: primero el terreno, los caminos y los 
 
 Los pedidos van en cadena: cada entrega cambia algo visible y permanente en el valle, y ese cambio abre el siguiente pedido. No hay dinero, estrellas, puntaje, plazos ni fracaso. Quien espera reacciona según cómo llegó la carga, pero el pedido se completa y el valle cambia igual. El teléfono muestra hasta tres mensajes a la vez y ninguno vence.
 
-Al entregar hay una escena de cinco segundos como máximo, que se salta con cualquier control: la persona recibe la carga, responde con un globo de texto y la cámara muestra lo que cambia. Si el cambio queda lejos, un mensaje posterior invita a ir a mirarlo. Las personas son figuras low poly con pocas animaciones compartidas; no hay conversaciones ni afinidad.
+Al entregar hay una escena de cinco segundos como máximo, que se salta con cualquier control: la persona recibe la carga, responde con un globo de texto y la cámara muestra lo que cambia. Si el cambio queda lejos, un mensaje posterior invita a ir a mirarlo. Las personas son figuras low poly con pocas animaciones compartidas; no hay conversaciones ni afinidad. Otros 16 vecinos viven repartidos por el valle: pasean, saludan y se apartan de la bicicleta, sin pedir nada.
 
 La hora avanza sola, unos 14 minutos por día, y el clima alterna sol, nubes y lluvia. Ambos son ambientales y no cambian la conducción. No hay jornadas que cerrar. El progreso se guarda automáticamente en el dispositivo.
 

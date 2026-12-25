@@ -27,6 +27,8 @@ import { gateways } from './world/gateways'
 import { createGates } from './world/shortcuts'
 import { createRides } from './world/rides'
 import { createAnimals } from './world/animals'
+import { createNeighbours } from './world/neighbours'
+import { createTailor } from './world/tailor'
 import { createChanges } from './world/changes'
 import { createEncounter } from './world/encounter'
 import { createCritters } from './world/critters'
@@ -157,6 +159,9 @@ const journal = createDiscoveries(discoveries)
 const shortcuts = createShortcuts(gateways), gates = createGates(world, shortcuts.open)
 scene.add(gates.root)
 reflected(gates.root, undefined, puddleLayer)
+// Everybody else in the valley. They are modelled away from the game, as the rider comes near.
+const neighbours = software ? undefined : createNeighbours(world, createTailor(), person => reflected(person, undefined, puddleLayer))
+if (neighbours) scene.add(neighbours.root)
 // The rack holds what the order says. While developing, any other load can be tried out and is remembered.
 const trying = import.meta.env.DEV, cargoKey = 'app-rider-carga'
 const ordered = ({ mission }: GameState) => mission.phase === 'delivery' ? orders.find(({ id }) => id === mission.orderId)!.cargo : undefined
@@ -391,6 +396,7 @@ function tick(now: number) {
       audio.cue(voice as Cue, Math.random())
       nextVoice = now + 420
     }
+    neighbours?.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: pose.speed }, almanac.now.hour, bell)
     const stirred = fallen.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed, wide: .08 },
       traffic.cars.map(({ model, type, speed: pace }) => ({ x: model.position.x, z: model.position.z, yaw: Math.PI - model.rotation.y, speed: pace, wide: type.width / 2 + .05 })), now / 1000)
     if (stirred.leaves) audio.cue('rustle', Math.min(8, stirred.leaves))

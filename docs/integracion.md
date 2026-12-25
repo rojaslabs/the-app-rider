@@ -137,6 +137,10 @@ C proporciona catálogos por ID estable. PickupId y destinationId referencian PO
 
 `src/world/folk.ts` modela personas con un esqueleto de 11 huesos, una sola malla y una lámina pintada propia; `src/world/looks.ts` describe a cada una (rostro, peinado, ropa y forma de pararse). El cuerpo se arma en `src/core/people/` con `loft` (`src/core/shapes/loft.ts`), al alcance de todas las áreas: `figure` tiene los huesos (`model(look)` devuelve la geometría y la lámina, `assemble` la malla lista para mover); `head` esculpe y pinta la cara, `hair` el pelo por mechones, `body` tronco y extremidades, `dress` la ropa. Agregar a alguien es agregar un `Look`. `src/world/encounter.ts` decide dónde espera la persona del pedido y dirige la escena: expect(persona, lugar), begin(carga, repartidor, cámara, proporción, vista), update y finish. main.ts pausa la conducción mientras dura y ejecuta de una vez lo que falte si se salta.
 
+### Vecinos
+
+`src/world/neighbours.ts` ubica a los 16 vecinos de `looks.ts`: `spots` dice dónde está cada uno, hacia dónde mira, por dónde pasea, a qué paso y en qué horario. Saludan al pasar cerca o al oír el timbre, miran a quien se detiene junto a ellos, se apartan si una bicicleta viene encima y vuelven a su lugar. Modelar a alguien toma de 50 a 100 ms, así que `src/world/tailor.ts` lo encarga a un worker cuando el repartidor está a 150 m; se dibujan a menos de 78 m, se olvidan a más de 300 m y nadie aparece ni desaparece a menos de 45 m. Sin tarjeta gráfica no hay vecinos. Para sumar a alguien basta un `Look` y su línea en `spots`.
+
 ## Pruebas aisladas
 
 A puede simular B con terreno plano sin obstáculos. B puede probar resolve con puntos literales. C usa StoragePort en memoria y POI fijos. D recibe una instantánea fija y eventos de un Bus local.
