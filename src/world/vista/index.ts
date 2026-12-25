@@ -129,10 +129,10 @@ const lakeFragment = atmosphere + `
     color+=wave*.03*light+(glowColor+.3*light)*(1.-.9*cover)*(1.5*path+.2*sparkle*pow(max(0.,dot(normalize(reflected),sun)),12.));
     // Small waves run up the beach, break into foam and thin out over the stones.
     float swash=sin(deep*24.+clockTime*1.3+6.*cross.r+4.*swell.r);
-    float foam=max(smoothstep(.5,.95,swash)*smoothstep(.5,.04,deep),smoothstep(.07,.015,deep+.03*(chops.r-.5)))*smoothstep(-.02,.015,deep);
+    float foam=max(smoothstep(.5,.95,swash)*smoothstep(SURF,.04,deep),smoothstep(.07,.015,deep+.03*(chops.r-.5)))*smoothstep(-.02,.015,deep);
     color=mix(color,vec3(.93,.98,1.)*mix(shade,light,.75),.72*foam*(.6+.8*fizz.r));
     color=mix(color,mist,haze*smoothstep(30.,520.,far));
-    gl_FragColor=vec4(color,smoothstep(-.03,.03,deep)*max(mix(.38,1.,smoothstep(.03,.95,deep)),.85*foam));
+    gl_FragColor=vec4(color,smoothstep(-.03,.03,deep)*max(mix(.38,1.,smoothstep(.03,DEPTH,deep)),.85*foam));
     #include <colorspace_fragment>
   }
 `
@@ -202,9 +202,10 @@ export function createVista(scene: Scene, { mirror = true } = {}) {
       gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
     }`
   // Still water at one level. `shoal` says where it turns shallow, 0..1, and `near` from where its reflections are worth drawing.
-  function water(geometry: BufferGeometry, level: number, shoal: string, near: (eye: Vector3) => boolean, layer?: number) {
+  function water(geometry: BufferGeometry, level: number, shoal: string, near: (eye: Vector3) => boolean, layer?: number, calm = false) {
+    const fragment = lakeFragment.replace('SHOAL', shoal).replace('SURF', calm ? '.14' : '.5').replace('DEPTH', calm ? '.28' : '.95')
     const mesh = new Mesh(geometry, new ShaderMaterial({
-      transparent: true, side: DoubleSide, fragmentShader: lakeFragment.replace('SHOAL', shoal),
+      transparent: true, side: DoubleSide, fragmentShader: fragment,
       vertexShader: 'attribute float depth;\nvarying float deep;\n' + vertexShader.replace('point=', 'deep=depth;\n      point='),
     }))
     mesh.material.uniforms = {
@@ -228,7 +229,7 @@ export function createVista(scene: Scene, { mirror = true } = {}) {
     return [x + w * r * Math.cos(a), z + d * r * Math.sin(a)]
   }, level, true), level,
     `smoothstep(.45,.95,length((point.xz-vec2(${x.toFixed(1)},${z.toFixed(1)}))/vec2(${w.toFixed(1)},${d.toFixed(1)})))`,
-    eye => Math.hypot(eye.x-x, eye.z-z) < 190, pondLayer)
+    eye => Math.hypot(eye.x-x, eye.z-z) < 190, pondLayer, true)
   const dome = new Mesh(new SphereGeometry(3000,32,20),new ShaderMaterial({
     uniforms, side: BackSide, depthWrite: false, fragmentShader: skyFragment,
     vertexShader: `

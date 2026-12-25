@@ -54,14 +54,22 @@ it('climbs over the bakery ridge and descends to the shore', () => {
   expect(steepest(-28, 72, 65)).toBeLessThan(.42)
 })
 
-it('lets wheels into the shallows of the lake and the lagoon, up to the hubs', () => {
+it('lets wheels into the shallows of the lake and straight across the whole lagoon', () => {
   const lake = terrain.resolve({ x: 212, z: -24 }, { x: 212, z: -50 }, .45).position
   expect(terrain.wade!({ x: 212, z: -30 })).toBe(0)
   expect(terrain.wade!(lake)).toBeGreaterThan(.2)
   expect(terrain.wade!(lake)).toBeLessThan(.5)
-  const pond = terrain.resolve({ x: 40, z: 874 }, { x: 10, z: 840 }, .45).position
-  expect(terrain.wade!(pond)).toBeGreaterThan(.15)
-  expect(terrain.wade!(pond)).toBeLessThan(.5)
+  // Crossing Laguna del Sur completely from shore to shore, north-south and west-east.
+  const acrossNS = terrain.resolve({ x: 0, z: 806 }, { x: 0, z: 874 }, .45)
+  const acrossWE = terrain.resolve({ x: -42, z: 840 }, { x: 62, z: 840 }, .45)
+  expect(terrain.wade!({ x: 0, z: 806 })).toBe(0)
+  expect(terrain.wade!({ x: 0, z: 874 })).toBe(0)
+  expect(terrain.wade!({ x: -42, z: 840 })).toBe(0)
+  expect(terrain.wade!({ x: 62, z: 840 })).toBe(0)
+  expect(acrossNS.blocked).toBe(false)
+  expect(acrossWE.blocked).toBe(false)
+  expect(terrain.wade!({ x: 10, z: 840 })).toBeGreaterThan(.2)
+  expect(terrain.wade!({ x: 10, z: 840 })).toBeLessThan(.42)
   // Neither on the bridge nor on the pier, dry above it all.
   expect(terrain.wade!({ x: 386, z: -50 })).toBe(0)
   // And no step where the beach meets the bottom.

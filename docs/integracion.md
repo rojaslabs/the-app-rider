@@ -20,7 +20,7 @@ Origen en el centro del pueblo. Una unidad equivale a un metro. +X este, +Z sur,
 
 ### Isla Brisa
 
-`src/data/island.ts` define el contorno que usan el relieve, la playa, los límites de circulación y el mapa. La vía `causeway` de `src/world/roads.ts` baja desde el puente hasta la costanera. Las calles de la isla se unen a esta y a las tres avenidas en `src/world/junctions.ts`. El plano de `src/world/islandPlan.ts` proporciona tanto las posiciones de los modelos de `src/world/islandCity.ts` como los obstáculos de `src/world/layout.ts`.
+`src/data/island.ts` define el contorno y la pendiente suave de Playa Brisa al este que usan el relieve, la playa, los límites de circulación y el mapa. La vía `causeway` de `src/world/roads.ts` baja desde el puente hasta la costanera. Las calles de la isla se unen a esta y a las tres avenidas en `src/world/junctions.ts`. El plano de `src/world/islandPlan.ts` proporciona tanto las posiciones de los modelos de `src/world/islandCity.ts` como los obstáculos de `src/world/layout.ts`. `src/world/islandLife.ts` anima las partes vivas (manecillas y autómata de la Torre del Reloj, chorros, espuma, salpicaduras e iluminación de la Fuente de los Tilos, toldos y guirnaldas del Mercado de los Colores y banderas/fogata de Playa Brisa).
 
 ### El valle de 1 km²
 
@@ -38,7 +38,7 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 `src/world/litter.ts` reparte cosas sueltas alrededor del repartidor en cuadros de 4 m. `src/world/animals.ts` tiene las manadas (`herds`) y sus hábitos, `src/world/species.ts` los cuerpos, hechos de tubos con anillos a lo largo de lomo, cuello y patas, que el sombreador articula en cadera, rodilla y cuello, y `src/world/critters.ts` mariposas y luciérnagas.
 
-`wade` de Terrain es opcional: profundidad del agua en metros en un punto. La bici la usa para frenar. `ashore` deja entrar hasta 0,42 m de profundidad, salvo junto al muelle, el embarcadero y el puente.
+`wade` de Terrain es opcional: profundidad del agua en metros en un punto. La bici la usa para frenar. `ashore` deja entrar en el lago hasta 0,42 m de profundidad (salvo junto al muelle, el embarcadero y el puente), y Laguna del Sur es poco profunda (~0,36 m) para poder cruzarla completa de orilla a orilla en bicicleta.
 
 `src/world/puddles.ts` dibuja el entorno visto desde el agua cuando llueve y `wetGround` de `src/world/climate.ts` lo mezcla en charcos y asfalto. `src/world/gravel.ts` mueve las piedras sueltas cerca del repartidor; `update` devuelve cuántas se movieron, para el sonido.
 

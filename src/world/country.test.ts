@@ -32,10 +32,11 @@ it('builds every stop off the roads and keeps trees out of it', () => {
   for (const { base } of nameplates) expect(stops.some(o => Math.hypot(o.x - base.x, o.z - base.z) < 24)).toBe(true)
 })
 
-it('fills the lagoon up to its shore, and only there', () => {
+it('fills the lagoon up to its shore, shallow enough to cross by bicycle', () => {
   const water = waterAt(lagoon)
   expect(water?.level).toBe(lagoon.level)
-  expect(water?.depth).toBeGreaterThan(1)
+  expect(water?.depth).toBeGreaterThan(.2)
+  expect(water?.depth).toBeLessThan(.42)
   for (const p of ponds[0]!) expect(lagoonAt(p.x, p.z)).toBeCloseTo(1, 1)
   expect(waterAt({ x: lagoon.x, z: lagoon.z + lagoon.d + 12 })).toBeUndefined()
 })

@@ -103,7 +103,7 @@ export function open(x: number, z: number) {
     if (out < o.ease) y += (o.level + .012 * (z - o.z) - y) * smooth(1 - out / o.ease)
   }
   if (Math.abs(x - lagoon.x) < 110 && Math.abs(z - lagoon.z) < 80) {
-    const out = lagoonAt(x, z), shore = lagoon.level - 1.5 + 1.5 * smooth(out) ** 2 + 1.1 * smooth((out - .9) / .4)
+    const out = lagoonAt(x, z), shore = lagoon.level - .36 + .36 * smooth(out) ** 2 + 1.1 * smooth((out - .9) / .4)
     y = out < 1.3 ? shore : Math.max(lagoon.level + .5, shore + (y - shore) * smooth((out - 1.3) / .9))
   }
   // Down to the beach, and out of sight behind the first range of mountains.
