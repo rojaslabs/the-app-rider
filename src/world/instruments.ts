@@ -39,7 +39,7 @@ function finish(body: Loft) {
   const geometry: BufferGeometry = body.geometry()
   for (const name of ['uv', 'skinIndex', 'skinWeight']) geometry.deleteAttribute(name)
   const mesh = new Mesh(geometry, wood)
-  mesh.castShadow = mesh.receiveShadow = true
+  mesh.receiveShadow = true
   return mesh
 }
 

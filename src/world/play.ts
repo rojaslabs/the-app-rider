@@ -195,7 +195,7 @@ function lilt(pose: Pose, beat: number) {
 }
 export type ActName = keyof typeof acts
 // The clock of whoever is there for the music: where the tune is and how far open the bellows are.
-export type Clock = { beat: number, open: number }
+export type Clock = { beat: number, open: number, on?: boolean, quiet?: boolean }
 // One of these for one person, who may be sitting on something. Nothing is created on every frame.
 export const doing = (name: ActName, clock: Clock, seat?: { height: number, scale: number }): Act => (pose, t) => {
   if (seat) sit(pose, seat.height, seat.scale, t)

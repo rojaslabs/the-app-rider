@@ -18,10 +18,13 @@ const bruno: Look = { height: 1.71, shape: 'broad', skin: '#f0c3a0', face: { eye
 // From the road to the stage.
 const up: readonly Point[] = [{ x: 88, z: 334.6 }, { x: 80, z: 336 }, { x: 72, z: 337 }, { x: 62, z: 336 }, { x: 57.6, z: 334.7 }, { x: 55.6, z: 334 }, aisle, ...climb]
 const cast: readonly (Guest & { act: keyof typeof spots })[] = [
-  { look: looks.nilo!, name: 'nilo', act: 'bass', way: [...up, spots.bass], yaw: spots.bass.yaw, come: 5.8, go: 12.25 },
-  { look: ada, act: 'accordion', way: [...up, spots.accordion], yaw: spots.accordion.yaw, come: 5.88, go: 12.35 },
-  { look: bruno, act: 'guitar', way: [...up, onDeck(1.8, -.7), onDeck(1.2, 1.1), spots.guitar], yaw: spots.guitar.yaw, seat: .7, come: 5.75, go: 12.3 },
+  { look: looks.nilo!, name: 'nilo', act: 'bass', way: [...up, spots.bass], yaw: spots.bass.yaw, come: 5.8, go: 12.4, roofed: true },
+  { look: ada, act: 'accordion', way: [...up, spots.accordion], yaw: spots.accordion.yaw, come: 5.88, go: 12.48, roofed: true },
+  { look: bruno, act: 'guitar', way: [...up, onDeck(1.8, -.7), onDeck(1.2, 1.1), spots.guitar], yaw: spots.guitar.yaw, seat: .7, come: 5.75, go: 12.44, roofed: true },
 ]
+
+// Where the tune is, for whoever plays it or listens to it.
+export const clock: Clock = { beat: trio.end + 1, open: 0 }
 
 const matrix = new Matrix4(), turn = new Quaternion(), upright = new Vector3(0, 1, 0), at = new Vector3(), size = new Vector3()
 const ease = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t) }
@@ -45,7 +48,6 @@ function bunting(from: number, sag: number) {
   }
   const mesh = new InstancedMesh(flag, new MeshLambertMaterial({ side: DoubleSide }), flags.length), root = new Group()
   mesh.name = 'flags'
-  mesh.castShadow = true
   flags.forEach((_, i) => mesh.setColorAt(i, new Color(colours[i % colours.length]!)))
   root.add(new Mesh(cord.geometry(), paint), mesh)
   return {
@@ -108,7 +110,7 @@ export const music: Change = {
   ...bandstand, range: 160, always: true, later: hour => !playing(hour),
   view: { from: { x: 51.1, y: 2.4, z: 330.7 }, at: { ...bandstand, y: 2 } },
   draw(height) {
-    const root = new Group(), stage = new Group(), clock: Clock = { beat: trio.end + 1, open: 0 }, floor = height(bandstand) + deck
+    const root = new Group(), stage = new Group(), floor = height(bandstand) + deck
     stage.position.set(bandstand.x, floor, bandstand.z)
     const flags = bunting(3.1, .3), { root: laid, set, rest } = supper()
     laid.position.set(table.x - bandstand.x, 0, table.z - bandstand.z)
@@ -165,6 +167,7 @@ export const music: Change = {
         const all = cast.every((_, i) => trioOf.there(i)), ready = all && playing(hour)
         if (ready && !on) strikeUp(seconds)
         if (ready ? !on : on && (turned || !all)) { on = ready; since = seconds }
+        clock.on = on
         clock.beat = on ? beatAt(seconds) : trio.end + (sinceNoon(hour) >= evening.to ? 1.2 + Math.min(6, (seconds - since) * 1.2) : 1)
         clock.open += (bellows(clock.beat) - clock.open) * .2
         cast.forEach((_, i) => { give(i, trioOf.there(i) && !!trioOf.person(i)?.root.visible) })
@@ -178,7 +181,7 @@ export const music: Change = {
         tasted ||= age === Infinity || Math.hypot(rider.x - bandstand.x, rider.z - bandstand.z) > 95
         rest.visible = tasted
       },
-      hide() { trioOf.clear(); on = false; tasted = true },
+      hide() { trioOf.clear(); clock.on = on = false; tasted = true },
     }
   },
 }

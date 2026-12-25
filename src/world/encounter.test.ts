@@ -47,7 +47,8 @@ it('hands every order over in five seconds at most, wherever the rider stops wit
       // Nobody walks through the bicycle, and the load is carried over rather than thrown.
       expect(close, where).toBeGreaterThan(.7)
       expect(jump, where).toBeLessThan(.45)
-      // It stays in their arms.
+      // It stays in their arms, except for the lamps, which by then stand along the lane.
+      if (order.id === 'lamps') { expect(load.parent, where).toBeNull(); continue }
       let up = load.parent
       while (up && up !== person(scene)) up = up.parent
       expect(up, where).toBeTruthy()

@@ -6,9 +6,11 @@ import type { Point, Sounding, Terrain } from '../core/contracts'
 import { orders } from '../data'
 import { music } from './concert'
 import type { Moment } from './gathering'
+import { lamps } from './lampway'
 import { homes } from './layout'
+import type { Lamp } from './lighting'
 
-type Spot = { x: number, y: number, z: number }
+type Spot = Lamp
 // From where a change is best seen as it happens, and what to look at. Heights above the ground.
 export type View = { from: Spot, at: Spot }
 type Drawing = {
@@ -62,7 +64,7 @@ function glow(w: number, h: number) {
 const [shopX, shopZ] = homes[0]
 const changes: Record<string, Change> = {
   // Panadería Miga: the oven is on, the window is lit and there is bread on every shelf.
-  music,
+  music, lamps,
   bakery: {
     x: shopX, z: shopZ, range: 420,
     view: { from: { x: 3.6, y: 3.1, z: 18.6 }, at: { x: -9, y: 7.1, z: 6.4 } },

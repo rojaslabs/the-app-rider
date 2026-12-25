@@ -25,3 +25,5 @@ El objetivo es un mundo low poly original hecho a mano, física propia, teclado,
 La primera cadena se llama "Vuelve la música". Parte con los pancitos de anís, de Panadería Miga al embarcadero, que sirven de tutorial: se puede seguir la calle o cruzar por el sendero. Después vienen la harina del Molino de los Girasoles para la panadería (carga pesada), la torta para el Quiosco del Valle (delicada) y los faroles de Puerto Viejo para el quiosco (alta). Desde el teléfono se puede volver a jugar la cadena completa.
 
 Con la torta en la mesa y los banderines puestos, el trío del quiosco (contrabajo, acordeón y guitarra) toca un vals lento desde el atardecer hasta la medianoche, todas las noches. Se oye desde unos 80 metros y crece al acercarse. Quien entrega de día ve el quiosco adornado y recibe un mensaje que invita a volver más tarde.
+
+Los faroles cierran la cadena: ocho quedan encendidos cada noche junto al camino, y desde entonces nueve vecinos suben al atardecer a escuchar. Unos se sientan en las bancas, un niño baila, una pareja da vueltas al compás del vals, y todos aplauden cuando el tema termina. Después de la medianoche se van caminando.

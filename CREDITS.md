@@ -24,6 +24,7 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Personas: cuerpos, ropa, peinados, sombreros y animaciones | `src/world/folk.ts`, `src/world/looks.ts`, `src/world/people/`, `src/core/shapes/loft.ts` |
 | Humo, luz y pan de la panadería, y escena de entrega | `src/world/changes.ts`, `src/world/encounter.ts` |
 | Trío del quiosco: contrabajo, acordeón, guitarra, gestos, banderines y mesa | `src/world/instruments.ts`, `src/world/play.ts`, `src/world/concert.ts`, `src/world/gathering.ts` |
+| Faroles del camino al quiosco y vecinos que van a escuchar | `src/core/shapes/lantern.ts`, `src/world/lampway.ts`, `src/world/audience.ts` |
 | Vals del quiosco, compuesto para el juego y sintetizado con Web Audio, y aplausos | `src/data/trio.ts`, `src/audio/trio.ts` |
 | Portones de los atajos, sus tablas, astillas y letrero | `src/world/shortcuts.ts`, `src/data/shortcuts.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |

@@ -1,5 +1,6 @@
 import { Group, Vector3, type Object3D } from 'three'
 import type { Point, Terrain } from '../core/contracts'
+import { elvira } from './audience'
 import { aisle, beside, climb, playing, spots, table, underfoot } from './bandstand'
 import { createPerson, type Person } from './folk'
 import { looks } from './looks'
@@ -14,6 +15,7 @@ const posts: Readonly<Record<string, { wait: Point, door?: Point }>> = {
 type Errand = { way: readonly Point[], yaw: number, table?: { step: number } & Point & { up: number } }
 const errands: Readonly<Record<string, Errand>> = {
   nilo: { way: [aisle, ...climb, beside, spots.bass], yaw: spots.bass.yaw, table: { step: 3, ...table } },
+  elvira,
 }
 const drawn = 90 // metres from which people are drawn at all
 const steps = { reach: .45, hold: .5, end: 4.4, view: 3.1, swap: 3.5, last: 5 } // seconds of the scene; five at most
@@ -139,6 +141,8 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
     host.person.hands.add(held)
     settle(held)
     scene = undefined
+    // By now it stands along the way.
+    if (errands[host.id] && !errands[host.id]!.table) serve(held)
   }
   // In both arms; what is too tall to see over is held lower.
   function settle(load: Object3D) {
