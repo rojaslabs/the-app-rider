@@ -39,6 +39,45 @@ export const spots: readonly Spot[] = [
   { look: 23, at: [[-92, -299], [-92, -208]], pace: 2.5, hours: day },
   { look: 24, at: [[150, -264], [150, -238]], pace: .95, hours: day },
   { look: 25, at: [[206, -262], [206, -238]], pace: 1.35, hours: day },
+  // Mercado de los Colores shoppers and vendors.
+  { look: 26, at: [[98.2, -226], [98.2, -198]], pace: .9, hours: day },
+  { look: 27, at: [[101.2, -214], [101.2, -195]], pace: .85, hours: day },
+  { look: 28, at: [[93.7, -219]], face: east, hours: day },
+  { look: 29, at: [[106.3, -201]], face: -east, hours: day },
+  // Plaza de los Tilos strollers and carts.
+  { look: 30, at: [[-10, -218], [-10, -206]], pace: .9, hours: day },
+  { look: 31, at: [[2.2, -219], [2.2, -209]], pace: .95 },
+  { look: 32, at: [[-7, -221], [1, -221]], pace: 1.6, hours: day },
+  { look: 33, at: [[-13.5, -201]], face: -east, hours: day },
+  { look: 34, at: [[11.5, -187.5]], face: east, hours: day },
+  // Torre del Reloj square, avenues, sidewalks, courtyards and west shore pier.
+  { look: 35, at: [[12, -331.5], [32, -331.5]], pace: .9 },
+  { look: 36, at: [[22, -331.5]], face: 0 },
+  { look: 37, at: [[31.5, -311], [31.5, -264]], pace: 1.1 },
+  { look: 38, at: [[12.5, -311], [12.5, -264]], pace: 1.05, hours: day },
+  { look: 39, at: [[-39.5, -234], [-39.5, -191]], pace: 1.0, hours: day },
+  { look: 40, at: [[-20.5, -311], [-20.5, -264]], pace: 1.15 },
+  { look: 41, at: [[64.5, -234], [64.5, -191]], pace: 1.0, hours: day },
+  { look: 42, at: [[83.5, -311], [83.5, -264]], pace: 1.1, hours: day },
+  { look: 43, at: [[48, -218], [48, -208]], pace: 1.4, hours: day },
+  { look: 44, at: [[-56, -292], [-56, -282]], pace: .85, hours: day },
+  { look: 45, at: [[-104, -254], [-104, -246]], pace: .85 },
+  // Playa Brisa beachgoers along boardwalk, cabanas, chiringuito, volleyball court and golden sand.
+  { look: 46, at: [[148, -286], [148, -266]], pace: 1.0, hours: day },
+  { look: 47, at: [[148, -234], [148, -212]], pace: 1.05, hours: day },
+  { look: 48, at: [[162, -228]], face: -east, hours: day },
+  { look: 49, at: [[165, -264], [165, -254]], pace: .9, hours: day },
+  { look: 50, at: [[191, -265]], face: east, hours: day },
+  { look: 51, at: [[201, -264]], face: -east, hours: day },
+  { look: 52, at: [[186, -248], [204, -248]], pace: 1.15, hours: day },
+  { look: 53, at: [[176, -236], [190, -232]], pace: 1.9, hours: day },
+  // Extra mainland town, port, beach and fairground walkers.
+  { look: 54, at: [[17, 14], [25, 14]], pace: .95, hours: day },
+  { look: 55, at: [[26, 4], [36, 4]], pace: 1.0 },
+  { look: 56, at: [[360, -15.5], [374, -15.5]], pace: .95 },
+  { look: 57, at: [[414, 16], [424, 16]], pace: .9, hours: day },
+  { look: 58, at: [[206, -15], [220, -15]], pace: 1.1, hours: day },
+  { look: 59, at: [[248, 286], [260, 286]], pace: 1.6, hours: day },
 ]
 const ordered = 150, drawn = 78, forgotten = 300 // metres to the rider
 const girth = .22
