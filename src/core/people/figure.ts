@@ -1,11 +1,12 @@
 import { Box3, Bone, CanvasTexture, MeshLambertMaterial, SkinnedMesh, Skeleton, Sphere, SRGBColorSpace, Vector3, type BufferGeometry, type Object3D } from 'three'
 import { loft } from '../shapes/loft'
 import type { Pattern } from './cloth'
-import { dress, type Hat } from './dress'
-import { drawBeard, drawHair, hairline, type Hair } from './hair'
-import { createHead, drawHead, type Face } from './head'
+import { dress } from './dress'
+import type { Beard, Hair } from './hair'
+import { drawHead, type Face } from './head'
+import type { Hat } from './wear'
 
-// A person as in an illustrated film: slender body, clothes with volume and a painted face, on a small
+// A person as in an illustrated film: slender body, clothes with volume and a head cut in flat planes, on a small
 // skeleton. Everybody in the valley comes from here, the rider too. They face +z.
 export type Look = {
   height?: number // metres
@@ -41,7 +42,7 @@ export type Look = {
   logo?: string
   bag?: string
   glasses?: string
-  beard?: readonly ['full' | 'moustache' | 'goatee', string]
+  beard?: readonly [Beard, string]
   scarf?: string
   manner?: Manner
   stoop?: number // how much age bends the back, 0..1
@@ -61,15 +62,13 @@ export const joints: readonly (readonly [number, number, number])[] = [
 
 // The corners of a body and the sheet its details are painted on.
 export type Figure = { geometry: BufferGeometry, sheet?: HTMLCanvasElement | OffscreenCanvas | ImageBitmap }
+// Everybody's head measures much the same, whatever the height of the rest.
+const heads = { adult: 1.17, child: 1.02 }
 export function model(look: Look): Figure {
-  const body = loft(), { skin, hair } = look, k = look.child ? 1.36 : 1.14
-  const face: Face = look.child ? { size: 1.22, long: .84, cheeks: 1.22, jaw: .94, brows: .8, ...look.face } : { ...look.face }
-  const head = createHead(face, k, [0, look.child ? 1.462 : 1.49, 0]), [style, tint] = hair ?? ['none', '#000000']
-  const covered = !!look.hat, edge = hairline(style)
-  drawHead(body, head, skin, face, style === 'none' ? undefined : tint, edge)
-  dress(body, head, look)
-  drawHair(body, head, style, tint, covered)
-  if (look.beard) drawBeard(body, head, ...look.beard)
+  const body = loft(), { child, height = child ? 1.2 : 1.7, skin, face, hair, beard, hat, band, glasses } = look
+  const cut = { skin, face: child ? { long: .88, cheeks: 1.25, jaw: .93, chin: .8, nose: .75, brows: .75, ...face } : { ...face }, ...hair ? { hair } : {}, ...beard ? { beard } : {}, ...hat ? { hat } : {}, ...band ? { band } : {}, ...glasses ? { glasses } : {} }
+  drawHead(body, cut, [0, child ? 1.462 : 1.49, 0], (child ? heads.child : heads.adult) * 1.74 / height, [1, 2])
+  dress(body, look)
   const geometry = body.geometry()
   return { geometry, ...body.canvas ? { sheet: body.canvas } : {} }
 }

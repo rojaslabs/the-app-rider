@@ -1,157 +1,92 @@
-import { cross, minus, unit, type Loft, type Point } from '../shapes/loft'
-import { shade } from './cloth'
-import { skull, type Head } from './head'
+import { minus, unit } from '../shapes/loft'
+import { away, blend, chance, gem, plane, plus, sheet, tube, type Facet, type Point, type Tint } from './facets'
 
-export type Hair = 'short' | 'quiff' | 'bun' | 'long' | 'bob' | 'curly' | 'ponytail' | 'braid' | 'ring' | 'crop' | 'afro' | 'none'
-const rad = Math.PI / 180
-
-// How far above the edge of the hair a place of the head is, in metres: below 0 there is skin.
-const nodes: readonly (readonly [yaw: number, y: number])[] = [[0, .068], [28, .066], [46, .056], [58, .034], [68, .012], [77, -.02], [84, -.012], [92, .012], [104, .016], [116, -.02], [132, -.062], [180, -.07]]
-export function hairline(style: Hair) {
-  return (yaw: number, y: number) => {
-    const a = Math.abs(yaw) / rad
-    let i = 1
-    while (i < nodes.length - 1 && nodes[i]![0] < a) i++
-    const [a0, y0] = nodes[i - 1]!, [a1, y1] = nodes[i]!, t = Math.min(1, Math.max(0, (a - a0) / (a1 - a0)))
-    const edge = y0 + (y1 - y0) * t
-    // Only a wreath is left around a bald head.
-    if (style === 'ring') return a < 60 ? -1 : Math.min(y - edge, .035 + .012 * Math.min(1, (a - 60) / 60) - y)
-    return style === 'none' ? -1 : y - edge
-  }
+// Hair in big facets. Every style starts from the short hair of the base head, whose corners it moves,
+// and adds its own pieces: curls, locks, a bun. Hats press down whatever would not fit in them.
+export type Hair = 'none' | 'short' | 'quiff' | 'crop' | 'ring' | 'curly' | 'afro' | 'bob' | 'long' | 'bun' | 'ponytail' | 'braid'
+export type Beard = 'full' | 'moustache' | 'goatee'
+type Style = {
+  move(name: string, p: Point): Point
+  half: Facet[], whole: Facet[] // on one side, and all around
+  ears?: boolean // false when they are covered
+  bald?(names: readonly string[]): boolean // planes that show the skin
+  brow?: string // when there is no hair to take the colour from
 }
 
-export function drawHair(body: Loft, head: Head, style: Hair, color: string, hat: boolean) {
-  if (style === 'none') return
-  const { over, radius, place, k } = head, edge = hairline(style), light = shade(color, 1.22), dark = shade(color, .66)
-  // Strands run down the page. Locks and the cap share it.
-  const page = body.page(96, 96, (brush, wide, tall) => {
-    brush.fillStyle = color
-    brush.fillRect(0, 0, wide, tall)
-    for (let i = 0; i < 46; i++) {
-      const x = (i * 29) % wide, w = 1 + (i * 7) % 3
-      brush.strokeStyle = i % 3 ? dark : light
-      brush.globalAlpha = i % 3 ? .34 : .4
-      brush.lineWidth = w
-      brush.beginPath()
-      brush.moveTo(x, -2)
-      brush.bezierCurveTo(x + 3, tall * .3, x - 4, tall * .7, x + 2, tall + 2)
-      brush.stroke()
-    }
-    brush.globalAlpha = 1
-    const g = brush.createLinearGradient(0, 0, 0, tall)
-    g.addColorStop(0, `${light}66`); g.addColorStop(.35, `${light}00`); g.addColorStop(.6, `${dark}00`); g.addColorStop(1, `${dark}aa`)
-    brush.fillStyle = g
-    brush.fillRect(0, 0, wide, tall)
-  })
-  const how = { page, grip: skull }
-  // The cap: a second skin a little above the first, that sinks into it along the hairline.
-  const fluffy = style === 'curly' || style === 'afro', thick = { short: .013, quiff: .013, crop: .0055, bun: .01, ponytail: .009, braid: .011, bob: .016, long: .015, curly: .026, afro: .045, ring: .013 }[style] * (hat && !fluffy ? .6 : 1)
-  const cols = fluffy ? 34 : 28, turns = fluffy ? 20 : 17, low = -52
-  const rows = Array.from({ length: turns + 1 }, (_, i) => {
-    const pitch = 90 + (low - 90) * i / turns
-    return Array.from({ length: cols }, (_, j) => {
-      const yaw = (j / cols * 2 - 1) * Math.PI, r = radius(yaw, pitch * rad), y = Math.sin(pitch * rad) * r, above = edge(yaw, y)
-      const crown = Math.max(0, Math.sin(pitch * rad))
-      let t = thick * Math.sqrt(Math.min(1, Math.max(0, above) / .022)) * (1 + (style === 'short' || style === 'quiff' ? .75 * crown : style === 'crop' ? .3 * crown : .2 * crown))
-      if (fluffy) t *= .72 + .5 * Math.abs(Math.sin(yaw * 4 + pitch * .07) * Math.cos(pitch * .105 + yaw * 1.5))
-      else if (style !== 'crop') t += .0032 * Math.sin(yaw * 9 + Math.sin(pitch * .05) * 2) * Math.min(1, Math.max(0, above) / .03)
-      if (hat) t *= Math.min(1, Math.max(.1, (.052 - y) / .04))
-      return over(yaw / rad, pitch, above > 0 ? t + .0004 : above > -.03 ? -.01 : -.035)
-    })
-  })
-  body.skin(rows.map(points => ({ points, grip: skull })), how)
-
-  // A lock: a flat, pointed tongue of hair along a path, facing away from the head.
-  const middle = place(0, .01, -.012)
-  function lock(path: readonly Point[], wide: number, thick: number, { tip = .12, root = .55, sides = 6 } = {}) {
-    const n = Math.max(6, path.length * 2), spots = Array.from({ length: n + 1 }, (_, i) => {
-      // Smooth curve through the points of the path.
-      const f = i / n * (path.length - 1), a = Math.min(path.length - 2, Math.floor(f)), t = f - a
-      const [p0, p1, p2, p3] = [path[Math.max(0, a - 1)]!, path[a]!, path[a + 1]!, path[Math.min(path.length - 1, a + 2)]!]
-      return [0, 1, 2].map(c => .5 * (2 * p1[c]! + (p2[c]! - p0[c]!) * t + (2 * p0[c]! - 5 * p1[c]! + 4 * p2[c]! - p3[c]!) * t * t + (3 * p1[c]! - p0[c]! - 3 * p2[c]! + p3[c]!) * t ** 3)) as unknown as Point
-    })
-    body.skin(spots.map((p, i) => {
-      const t = i / n, along = unit(minus(spots[Math.min(n, i + 1)]!, spots[Math.max(0, i - 1)]!)), out = unit(minus(p, [middle[0], Math.min(middle[1], p[1]), middle[2]])), side = unit(cross(along, out)), up = cross(side, along)
-      const fat = t < .3 ? root + (1 - root) * Math.sin(t / .3 * Math.PI / 2) : t > .55 ? tip + (1 - tip) * Math.cos((t - .55) / .45 * Math.PI / 2) : 1
-      const w = i === n ? .0006 : wide * k * fat, h = i === n ? .0006 : thick * k * Math.max(.35, fat)
-      return { grip: skull, points: Array.from({ length: sides }, (_, j) => {
-        const a = (j / sides * 2 - 1) * Math.PI, x = Math.sin(a) * w, y = Math.cos(a) * h
-        return [p[0] + side[0] * x + up[0] * y, p[1] + side[1] * x + up[1] * y, p[2] + side[2] * x + up[2] * y] as Point
-      }) }
-    }), how)
-  }
-  const on = (list: readonly (readonly [yaw: number, pitch: number, lift: number])[]) => list.map(([a, b, c]) => over(a, b, c))
-
-  if ((style === 'short' || style === 'quiff') && !hat) {
-    // Parted on one side, and combed over the other in a few thick locks.
-    const high = style === 'quiff' ? .016 : 0
-    lock(on([[26, 52, .012], [2, 50, .024 + high], [-26, 45, .02 + high * .5], [-52, 32, .008]]), .021, .011)
-    lock(on([[27, 60, .014], [4, 60, .026 + high], [-28, 56, .025], [-62, 38, .012]]), .023, .011)
-    lock(on([[24, 72, .014], [-10, 72, .025], [-48, 60, .022], [-84, 38, .012]]), .024, .011)
-    lock(on([[34, 50, .008], [50, 46, .014], [66, 34, .013], [78, 14, .007]]), .019, .009)
-    lock(on([[60, 70, .012], [86, 54, .018], [112, 30, .012]]), .024, .009)
-    lock(on([[-100, 66, .014], [-120, 44, .018], [-138, 16, .01]]), .025, .009)
-    lock(on([[170, 60, .014], [168, 34, .018], [172, 2, .009]]), .028, .009)
-  }
-  if (style === 'bob' || style === 'long' || style === 'braid' || style === 'bun' || style === 'ponytail') {
-    // Swept from the parting to behind the ears.
-    const loose = style === 'bob' || style === 'long'
-    if (!hat) {
-      lock(on([[18, 52, .008], [-8, 47, .017], [-38, 38, .016], [-66, 18, .01], [-84, 2, .008]]), .02, .009)
-      lock(on([[20, 60, .01], [-14, 58, .02], [-52, 46, .018], [-86, 22, .012], [-108, 2, .008]]), .024, .009)
-      lock(on([[22, 52, .008], [42, 43, .015], [64, 24, .012], [84, 4, .008]]), .02, .009)
-      lock(on([[26, 62, .01], [56, 52, .018], [86, 28, .013], [108, 4, .008]]), .024, .009)
-    }
-    if (loose) {
-      const fall = style === 'bob' ? -.112 : -.27
-      for (const yaw of [-74, -98, -124, -152, 180, 152, 124, 98, 74]) {
-        const a = yaw * rad, back = -Math.cos(a), front = Math.abs(yaw) < 90, r = .094 + .012 * Math.max(0, back)
-        const down = style === 'long' && front ? fall * .8 : fall + (front ? .008 : 0), spread = style === 'bob' ? 1.1 : 1.04
-        const spot = (y: number, s: number): Point => place(Math.sin(a) * r * s, y, Math.cos(a) * r * s * (front ? .7 : 1) - .012)
-        lock([over(yaw, hat ? 24 : 48, hat ? -.004 : .006), over(yaw, hat ? 14 : 26, hat ? .008 : .014), spot(-.03, 1.06), spot(down * .7, spread), spot(down, style === 'bob' ? .94 : .86)], style === 'bob' ? .031 : .032, .0125, { tip: style === 'bob' ? .5 : .15, root: .4 })
-      }
-    }
-    if (style === 'ponytail') {
-      body.ball(place(0, .062, -.108), .017 * k, .017 * k, .014 * k, { color: '#c9493b', grip: skull })
-      for (const [x, w, l] of [[0, .03, .2], [-.014, .022, .17], [.015, .022, .165]] as const) lock([place(x * .3, .062, -.1), place(x, .07, -.142), place(x * 1.6, .01, -.176), place(x * 1.3, -.07, -.158), place(x * 2, -l + .02, -.168)], w, .02, { root: .5 })
-    }
-    if (style === 'bun') {
-      for (let i = 0; i < 3; i++) { const a = i * 2.1; lock(Array.from({ length: 5 }, (_, j) => place(Math.cos(a + j * .8) * .02, .1 + Math.sin(a + j * .8) * .017, -.09 - .004 * j)), .02, .018, { tip: .4 }) }
-      body.ball(place(0, .098, -.094), .033 * k, .031 * k, .03 * k, how, 6)
-      lock(on([[62, 26, .004], [66, 4, .008], [64, -22, .01]]), .005, .003)
-      lock(on([[-62, 26, .004], [-67, 2, .008], [-64, -26, .012]]), .005, .003)
-    }
-    if (style === 'braid') {
-      for (let i = 0; i < 9; i++) {
-        const s = i % 2 ? 1 : -1, t = i / 8, w = .021 - .007 * t, y = -.03 - .029 * i, x = .03 + .045 * Math.min(1, t * 1.6), z = -.085 + .135 * Math.min(1, t * 1.25) + .003 * i
-        lock([place(x + s * w * .8, y + .026, z - .002), place(x + s * w * .45, y, z + .007), place(x - s * w * .7, y - .034, z + .002)], w, .016, { tip: .7, root: .8 })
-      }
-      body.ball(place(.075, -.285, .056), .009, .007, .009, { color: '#e8b23c', grip: skull })
-      lock([place(.075, -.285, .056), place(.077, -.31, .058), place(.075, -.335, .054)], .012, .01)
-    }
-  }
-  if (style === 'curly' && !hat) for (let i = 0; i < 16; i++) {
-    const yaw = -80 + i * 137.5 % 160, pitch = 40 + (i * 23) % 44
-    body.ball(over(yaw, pitch, .019), (.019 + .004 * (i % 3)) * k, .019 * k, .02 * k, { grip: skull, color: i % 3 ? color : shade(color, 1.1), sides: 7 }, 5)
-  }
+const heart: Point = [0, 3, -1], own = /^[a-fh-nm]\d$|^n$/, seed = (name: string) => name.charCodeAt(0) * 7 + Number(name[1] ?? 0) * 3
+const swell = (p: Point, k: number) => plus(heart, minus(p, heart), k)
+// A layer of hair that hangs around the head, from the front edge on one side to the middle behind.
+type Row = readonly [y: number, wide: number, deep: number, from: number] // `from` in degrees from the front
+function curtain(rows: readonly Row[], tints: Tint, middle = -.6): Facet[] {
+  const n = 6, layer = (by: number) => rows.map(([y, w, d, from]) => Array.from({ length: n }, (_, i): Point => { const a = (from + (180 - from) * i / (n - 1)) * Math.PI / 180; return [i === n - 1 ? 0 : Math.sin(a) * (w - by), y, middle + Math.cos(a) * (d - by)] }))
+  const outer = layer(0), inner = layer(.9), last = rows.length - 1, shaded: Tint = [tints[1], tints[1]], core = (p: Point): Point => [0, p[1], middle]
+  const quad = (corners: readonly Point[], from: Point, how = tints) => plane(away(corners, from), how)
+  return [
+    ...sheet(outer, tints, [0, -4, middle]),
+    ...inner.slice(1).flatMap((row, r) => row.slice(1).map((p, i) => { const a = inner[r]![i]!; return quad([a, inner[r]![i + 1]!, p, row[i]!], plus(a, minus(a, core(a)), 2), shaded) })),
+    ...outer[last]!.slice(1).map((p, i) => quad([outer[last]![i]!, p, inner[last]![i + 1]!, inner[last]![i]!], [p[0], p[1] + 5, p[2]], shaded)),
+    ...outer.slice(1).map((row, r) => quad([outer[r]![0]!, row[0]!, inner[r + 1]![0]!, inner[r]![0]!], outer[r]![2]!)),
+  ]
+}
+// Two big locks that part over the forehead and fall to the temples.
+const parting = (tints: Tint, low = 1): Facet[] => {
+  const from: Point = [0, 10.4, 7.5], near: Point = [2.5, 7.4, 8.4], brow: Point = [5.3, 5, 6], end: Point = [7.3, 5 - 4 * low, 3.1], back: Point = [7.5, 6.4, .8], top: Point = [4.6, 10.6, 4.4]
+  return [[from, near, brow], [from, brow, top], [top, brow, back], [brow, end, back], [near, [2.3, 7.6, 7.2], [5, 5.4, 4.6], brow]].map(corners => plane(away(corners as Point[], heart), tints))
 }
 
-export function drawBeard(body: Loft, head: Head, cut: 'full' | 'moustache' | 'goatee', color: string) {
-  const { over, k } = head, how = { grip: skull, color }
-  const tone = (p: Point) => .82 + .3 * Math.min(1, Math.max(0, (p[1] - 1.49) / .08))
-  if (cut !== 'moustache') {
-    const full = cut === 'full', width = full ? 82 : 24, m = full ? 23 : 11
-    // From one ear to the other: under the lip, along the jaw and down past the chin.
-    const rows = Array.from({ length: 8 }, (_, i) => Array.from({ length: m }, (_, j) => {
-      const yaw = (j / (m - 1) * 2 - 1) * width, a = Math.abs(yaw) / width, t = i / 7
-      const high = full ? -46 + 40 * Math.max(0, a - .16) ** .8 * 1.05 : -49, low = full ? -84 + 46 * a ** 2 : -80 + 14 * a * a
-      const lift = Math.sin(Math.min(1, t * 1.25 + .02) * Math.PI) ** .6 * (full ? .015 : .012) * (1 - a ** 4) * (1 + .16 * Math.sin(j * 2.4)) - .0012
-      return over(yaw, high + (low - high) * t, lift)
-    }))
-    body.skin(rows.map(points => ({ points, grip: skull })), { ...how, tone, open: true })
+// How far out a round head of hair goes, by corner or by row.
+const round: Readonly<Record<string, number>> = { a: 1.07, b: 1.22, c: 1.32, h1: 1.32, i1: 1.26, n: 1.24, j: 1.34, k: 1.12 }
+
+export function dressHair(style: Hair, tints: Tint, covered: boolean, tight = .92): Style {
+  // Under a hat everything over its rim stays inside.
+  const press = (name: string, p: Point): Point => covered && own.test(name) && p[1] > 4.8 ? swell(p, tight) : p
+  const basic: Style = { move: press, half: [], whole: [] }
+  const push = (by: (name: string, p: Point) => number): Style['move'] => (name, p) => own.test(name) && !(covered && p[1] > 4.8) ? swell(p, by(name, p)) : press(name, p)
+  if (style === 'none') return { ...basic, move: (name, p) => press(name, own.test(name) ? swell(p, .95) : p), bald: () => true, brow: '#6d4b35' }
+  if (style === 'crop') return { ...basic, move: push(() => .965) }
+  if (style === 'ring') return {
+    ...basic,
+    move: (name, p) => press(name, /^[a-fm]/.test(name) ? swell(p, .94) : /^h/.test(name) ? [p[0] * .985, p[1] - 2.4, p[2]] : p),
+    bald: names => names.some(o => /^[a-fm]/.test(o)),
   }
-  if (cut !== 'goatee') body.pair(mirror => {
-    const spots = [[1, -30, .003, .005], [8, -30.5, .0065, .0075], [17, -32.5, .0065, .007], [26, -36, .004, .0045], [32, -36.5, .003, .0008]] as const
-    body.rings(spots.map(([yaw, pitch, lift, r]) => ({ at: over(yaw, pitch, lift), w: r * k, d: r * k * .9, axis: [1, -.35, -.3] as Point })), { ...how, mirror, sides: 6 })
-  })
+  if (style === 'quiff') {
+    const raised: Readonly<Record<string, Point>> = { a0: [0, .5, .9], a1: [0, .4, .8], b0: [0, 2.6, 2.6], b1: [.1, 2, 1.7], c0: [0, 2.7, 1.6], d1: [0, .7, .3], d0: [0, .8, .3], b2: [0, .5, .3] }
+    return { ...basic, move: (name, p) => covered || !raised[name] ? press(name, p) : plus(p, raised[name]) }
+  }
+  if (style === 'afro') return { ...basic, move: push(name => (round[name] ?? round[name[0]!] ?? 1.4) + .08 * (chance(seed(name)) - .5)) }
+  if (style === 'curly') {
+    const curls = ([[0, 8.8, 8.2], [3.2, 8.6, 6.7], [5.8, 7.8, 3.2], [0, 11.6, 5], [3.4, 11, 3.4], [0, 12.4, .4], [3.6, 11.8, -.6], [6.2, 9.4, -.8], [0, 11.6, -4], [3.4, 10, -4.8], [7, 5.6, 1.6], [7.3, 5.8, -2.2], [6.2, 5.6, -5.4], [2.4, 6.6, -7.2], [6.9, 1.7, -3], [5.8, 1.4, -5.6], [2.4, 1.6, -7.4], [5.4, -2.6, -4.2], [2.2, -3, -6.2]] as Point[]).map((p, i) => ({ p, i }))
+    const chosen = curls.filter(({ p }) => !covered || p[1] < 4), ball = ({ p, i }: typeof curls[number]) => gem(p, 2.35 + .55 * chance(i + 3), tints, i + 1, .3)
+    return { ...basic, half: chosen.filter(({ p }) => p[0] > 0).flatMap(ball), whole: chosen.filter(({ p }) => !p[0]).flatMap(ball) }
+  }
+  if (style === 'bob') return { ...basic, ears: false, half: [...curtain([covered ? [5.6, 6.7, 7.2, 58] : [7, 7.3, 7.9, 58], [covered ? .6 : 2, 8.2, 8.7, 58], [-3.4, 8.9, 9, 56], [-7.4, 8.6, 8.7, 54], [-9, 7.6, 7.8, 56]], tints), ...covered ? [] : parting(tints)], whole: [] }
+  if (style === 'long') return { ...basic, ears: false, half: [...curtain([covered ? [5.6, 6.7, 7.2, 60] : [7, 7.3, 7.9, 60], [covered ? .4 : 1.6, 8.2, 8.7, 60], [-4, 8.6, 9, 62], [-10, 8.7, 9.4, 76], [-16.5, 8.4, 11, 98], [-23, 7.4, 13.4, 118], [-27.5, 4.4, 13.8, 130]], tints), ...covered ? [] : parting(tints, .8)], whole: [] }
+  const swept: Style = { ...basic, half: covered ? [] : parting(tints, .45) }
+  const tie: Tint = [[.86, .72, .48], [.4, .3, .2]]
+  if (style === 'bun') return { ...swept, whole: covered ? gem([0, -1.6, -8.6], [3.6, 3.2, 3], tints, 4, .05) : [...tube([[0, 9.8, -5], [0, 10.9, -5.9], [0, 13.2, -7.6], [0, 14.9, -8.8]], [2.4, 3.9, 3.7, 1.7], tints, 7), ...tube([[0, 9.2, -4.6], [0, 10.4, -5.5]], [2.9, 2.9], tie, 8)] }
+  if (style === 'ponytail') {
+    const from: Point = covered ? [0, .4, -7] : [0, 7.4, -6.6], path: Point[] = covered ? [from, [0, 0, -9.4], [0, -4.6, -11.2], [0, -10.4, -11.4], [0, -15.6, -11.8]] : [from, [0, 8.6, -9.4], [0, 6.2, -13], [0, -.6, -14.2], [0, -7.6, -12.6], [0, -13.2, -12.2]]
+    return { ...swept, whole: [...tube(path, ([1.3, 1.9, [2.9, 2.4], [3, 2.3], [2.2, 1.7], 0] as const).slice(covered ? 1 : 0), tints), ...tube([blend(path[0]!, path[1]!, .45), blend(path[0]!, path[1]!, .85)], [2.1, 2.1], tie)] }
+  }
+  if (style === 'braid') {
+    const path: Point[] = [[0, -3.4, -7], [0, -6.6, -9], [0, -10, -10.4], [0, -13.6, -11.4], [0, -17.2, -12.4], [0, -20.8, -13.4], [0, -24.2, -14]], last = path.at(-1)!
+    return { ...swept, whole: [...path.flatMap((p, i) => { const s = 2.5 - .17 * i; return gem([(i % 2 - .5) * .7, p[1], p[2]], [s, 2.35, s * .85], tints, i + 2, .16) }), ...tube([plus(last, [0, -1.6, 0]), plus(last, [0, -2.8, -.1])], [1.35, 1.35], tie), ...tube([plus(last, [0, -2.6, -.1]), plus(last, [0, -4.6, -.2]), plus(last, [0, -7.4, 0])], [1, 1.5, 0], tints)] }
+  }
+  return basic
+}
+
+// `planes` of the skin by the names of their corners, and where each corner is.
+export function growBeard(kind: Beard, tints: Tint, planes: readonly (readonly string[])[], spots: ReadonlyMap<string, Point>): Facet[] {
+  const lip = (size: number) => tube([[-.02, -5.6, 9.4], [1.7, -5.85, 9], [3.2, -6.75, 7.6], [4.1 * size, -7.4 - .5 * size, 6.3]], [[.7 * size, .55], [.78 * size, .6], [.55 * size, .45], 0], tints)
+  if (kind === 'moustache') return lip(1.15)
+  // The jaw again, some millimetres out. Where it ends it goes back to the skin.
+  const full = kind === 'full', grown = full ? /^(K|C|D|V|J|Q)\d?$/ : /^(K|C|D)\d$/, rim = full ? /^(O\d|M|E3|S5|S6)$/ : /^(O\d|Q|J1|V\d|M)$/, core: Point = [0, -5.4, 1]
+  const out = (name: string): Point => {
+    const p = spots.get(name)!, way = unit(minus(p, core))
+    if (!grown.test(name)) return plus(p, way, .05)
+    const thick = full ? name === 'Q' ? .45 : 1 + .25 * chance(seed(name)) : .7
+    return plus(plus(p, way, thick), [0, /^[CDV]/.test(name) ? -.9 * thick : 0, 0])
+  }
+  const shell = planes.filter(names => names.every(o => grown.test(o) || rim.test(o)) && names.some(o => grown.test(o))).map(names => plane(names.map(out), tints))
+  return [...shell, ...lip(full ? 1 : .7)]
 }

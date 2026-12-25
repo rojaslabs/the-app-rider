@@ -1,8 +1,7 @@
 import type { Loft, Point, Ring, Row } from '../shapes/loft'
 import type { Look } from './figure'
-import { build, drawArms, drawLegs, drawNeck, drawSkirt, drawTop, slice } from './body'
+import { build, drawArms, drawLegs, drawSkirt, drawTop, slice } from './body'
 import { fabric, shade, tailor, type Tailor } from './cloth'
-import { skull, type Head } from './head'
 
 const chest = 1, cream = '#f3ead6'
 type Outer = (y: number) => ReturnType<typeof slice>
@@ -89,7 +88,7 @@ const pocket = (t: Tailor, a: number, y: number, wide: number, tall: number, col
   else t.line([[a - wide, y], [a + wide, y]], dark, 1.8, .8)
 }
 
-export function dress(body: Loft, head: Head, look: Look) {
+export function dress(body: Loft, look: Look) {
   const { skin, top: [kind, main, second = cream], bottom: [lower, below], pattern, apron, belt } = look, b = build(look)
   const skirted = lower === 'skirt' || lower === 'dress', overalls = kind === 'overalls', long = kind === 'coat'
   const color = lower === 'dress' && !long ? below : main
@@ -101,7 +100,6 @@ export function dress(body: Loft, head: Head, look: Look) {
   const buttons = (t: Tailor, a: number, tint: string, from = 1.4) => { for (let y = from; y > hem + .03; y -= .075) t.patch(Array.from({ length: 8 }, (_, i) => [a + Math.cos(i * .785) * .055, y + Math.sin(i * .785) * .007]), tint) }
   const neck = kind === 'tee' ? 1.434 : kind === 'vest' ? 1.428 : 1.445
   const shirtTop = { color, second, ...pattern && pattern !== 'buttons' ? { pattern } : kind === 'sweater' ? { pattern: 'knit' as const } : {}, loose, hem, flare, neck }
-  drawNeck(body, skin, .1)
   if (kind === 'vest') drawTop(body, b, { color: second, second: shade(second, .85), loose: .007, hem: .95, neck: 1.445, details: t => { t.line([[0, 1.5], [0, .9]], shade(second, .6), 1.4, .6); buttons(t, .05, shade(second, .6)) } })
   drawTop(body, b, { ...shirtTop, details: t => {
     if (kind === 'shirt' || (lower === 'dress' && !long)) {
@@ -227,74 +225,5 @@ export function dress(body: Loft, head: Head, look: Look) {
     body.rings([.835, .84, .96, .985, .99].map((y, i): Ring => ({ at: [x, y, 0], w: i % 4 ? .03 : .001, d: i % 4 ? .075 : .001, n: 5, crease: i % 4 > 0 })), { color: look.bag, grip: 0, sides: 12 })
     body.rings([.905, .91, .99, .995].map((y, i): Ring => ({ at: [x - .004, y, 0], w: i % 3 ? .033 : .001, d: i % 3 ? .078 : .001, n: 5, crease: i % 3 > 0 })), { color: shade(look.bag, .82), grip: 0, sides: 12 })
     body.ball([x - .038, .925, 0], .006, .009, .012, { color: '#e0b95c', grip: 0, sides: 6 }, 3)
-  }
-  if (look.glasses) {
-    const { place } = head, tint = look.glasses
-    body.pair(mirror => {
-      const spot = (x: number, y: number, z: number) => { const p = place(x, y, z); return [mirror ? -p[0] : p[0], p[1], p[2]] as Point }
-      wire(body, Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2; return spot(.0335 + .0215 * Math.cos(a), -.0055 + .019 * Math.sin(a), .1 - .012 * Math.max(0, Math.cos(a))) }), .0024, tint, skull)
-      wire(body, [spot(.055, -.002, .088), spot(.074, .004, .05), spot(.078, .004, -.006)], .0024, tint, skull)
-    })
-    wire(body, [place(-.012, -.002, .103), place(0, .001, .106), place(.012, -.002, .103)], .0024, tint, skull)
-  }
-  if (look.hat) drawHat(body, head, look.hat, look.band)
-}
-
-export type Hat = 'beret' | 'straw' | 'beanie' | 'cap' | 'kerchief' | 'bowler' | 'baker'
-function drawHat(body: Loft, { place, k }: Head, [shape, felt]: readonly [Hat, string], band = shade(felt, .55)) {
-  // Rings around the head: height over the eyes, depth, half width, half depth and a crisp edge.
-  type Line = readonly [y: number, z: number, wide: number, deep: number, crease?: boolean]
-  const tilt: Point = [.03, 1, -.06]
-  const rings = (lines: readonly Line[], color: string, { sides = 18, page, tone }: { sides?: number, page?: ReturnType<Loft['page']>, tone?: (p: Point) => number } = {}) =>
-    body.rings(lines.map(([y, z, w, d, crease]): Ring => ({ at: place(0, y, z), w: w * k, d: d * k, axis: tilt, ...crease ? { crease } : {} })), { color, grip: skull, sides, ...page ? { page } : {}, ...tone ? { tone } : {} })
-  const weave = (color: string, step: number, slant = 0) => body.page(96, 64, (brush, wide, tall) => {
-    brush.fillStyle = color
-    brush.fillRect(0, 0, wide, tall)
-    brush.strokeStyle = shade(color, .68)
-    brush.globalAlpha = .55
-    for (let i = -tall; i < wide + tall; i += step) { brush.beginPath(); brush.moveTo(i, 0); brush.lineTo(i + slant * tall, tall); brush.stroke() }
-    if (slant) for (let y = 0; y < tall; y += step) { brush.beginPath(); brush.moveTo(0, y); brush.lineTo(wide, y); brush.stroke() }
-    brush.globalAlpha = 1
-  })
-  if (shape === 'straw') {
-    const page = weave(felt, 5, .5)
-    rings([[.07, -.006, .07, .08], [.056, -.006, .125, .14], [.05, -.008, .175, .19], [.046, -.008, .186, .2, true], [.052, -.008, .186, .2, true], [.06, -.008, .15, .165], [.07, -.008, .07, .08]], felt, { page })
-    rings([[.062, -.008, .095, .108], [.1, -.01, .092, .105], [.142, -.012, .082, .094], [.158, -.012, .07, .08], [.162, -.014, .04, .046], [.156, -.014, .001, .001]], felt, { page })
-    rings([[.066, -.008, .098, .112, true], [.092, -.009, .0965, .1105, true], [.0925, -.009, .09, .1]], band)
-  }
-  if (shape === 'bowler') {
-    rings([[.066, -.006, .07, .08], [.056, -.006, .122, .138], [.066, -.006, .136, .15], [.07, -.006, .137, .151], [.068, -.006, .13, .144], [.062, -.006, .07, .08]], felt)
-    rings([[.06, -.008, .094, .108], [.11, -.01, .0925, .106], [.142, -.012, .078, .09], [.162, -.012, .05, .058], [.168, -.012, .001, .001]], felt)
-    rings([[.064, -.008, .097, .1115, true], [.09, -.009, .0965, .111, true], [.0905, -.009, .09, .1]], band)
-  }
-  if (shape === 'beret') {
-    rings([[.05, -.006, .083, .097], [.049, -.006, .0885, .1025, true], [.07, -.007, .0885, .1025, true], [.0705, -.007, .084, .098]], band)
-    const lay = (y: number, x: number, z: number, w: number, d: number): Ring => ({ at: place(x, y, z), w: w * k, d: d * k, axis: [-.11, 1, -.1] })
-    body.rings([lay(.056, 0, -.007, .08, .094), lay(.053, .004, -.01, .104, .115), lay(.072, .01, -.016, .121, .128), lay(.1, .012, -.02, .11, .116), lay(.12, .012, -.022, .066, .07), lay(.125, .012, -.022, .001, .001)], { color: felt, grip: skull, sides: 18 })
-    body.ball(place(.013, .13, -.023), .005, .009, .005, { color: felt, grip: skull, sides: 5 }, 3)
-  }
-  if (shape === 'beanie') {
-    const page = weave(felt, 4)
-    rings([[.035, -.012, .084, .098], [.034, -.012, .091, .1055, true], [.05, -.012, .0945, .109], [.076, -.012, .092, .1065, true], [.0765, -.012, .086, .1]], band)
-    rings([[.07, -.012, .0885, .103], [.105, -.013, .084, .098], [.137, -.015, .064, .076], [.155, -.017, .036, .044], [.161, -.018, .001, .001]], felt, { page })
-    body.ball(place(0, .172, -.018), .021 * k, .02 * k, .021 * k, { color: cream, grip: skull }, 5)
-  }
-  if (shape === 'cap') {
-    rings([[.05, -.01, .084, .098], [.049, -.01, .0885, .1025, true], [.08, -.01, .0895, .1035], [.112, -.012, .078, .09], [.132, -.014, .05, .058], [.14, -.014, .001, .001]], felt)
-    const peak = (z: number, y: number, w: number): Ring => ({ at: place(0, y, z), w: w * k, d: .0035, axis: [0, -.22, 1], n: 3 })
-    body.rings([peak(.07, .062, .076), peak(.09, .062, .0775), peak(.115, .057, .072), peak(.135, .05, .058), peak(.148, .045, .034), peak(.152, .043, .004)], { color: band, grip: skull, sides: 10 })
-    body.ball(place(0, .14, -.014), .007, .005, .007, { color: band, grip: skull, sides: 6 }, 3)
-  }
-  if (shape === 'kerchief') {
-    const page = body.page(96, 64, (brush, wide, tall) => { fabric({ brush, wide, tall }, felt, 'dots', cream, .9); brush.fillStyle = shade(felt, .6); brush.globalAlpha = .7; brush.fillRect(0, tall - 5, wide, 1.5); brush.globalAlpha = 1 })
-    const line = (y: number, slope: number, w: number, d: number): Ring => ({ at: place(0, y, -.014), w: w * k, d: d * k, axis: [0, 1, -slope] })
-    body.rings([line(.128, .1, .001, .001), line(.124, .14, .04, .046), line(.104, .2, .073, .083), line(.074, .3, .0885, .103), line(.045, .42, .0915, .112), { ...line(.03, .5, .0915, .117), crease: true }, line(.031, .5, .084, .106)], { page, grip: skull, sides: 18 })
-    body.ball(place(0, -.036, -.118), .017, .012, .012, { color: felt, grip: skull }, 4)
-    body.pair(mirror => ribbon(body, [place(mirror ? -.004 : .004, -.036, -.118), place(mirror ? -.02 : .02, -.066, -.134), place(mirror ? -.034 : .034, -.1, -.13)], .014, felt, skull))
-  }
-  if (shape === 'baker') {
-    rings([[.05, -.008, .084, .098], [.049, -.008, .0885, .1035, true], [.112, -.008, .0915, .1065, true], [.113, -.008, .085, .1]], shade(felt, .93))
-    const tone = (p: Point) => .93 + .1 * Math.sin(Math.atan2(p[0], p[2]) * 9)
-    rings([[.108, -.008, .087, .102], [.128, -.01, .108, .122], [.155, -.014, .122, .134], [.182, -.016, .116, .126], [.198, -.016, .08, .086], [.202, -.016, .001, .001]], felt, { tone, sides: 20 })
   }
 }

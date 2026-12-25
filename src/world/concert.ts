@@ -12,8 +12,8 @@ import { bellows, type Clock } from './play'
 
 // What the second half of "Vuelve la música" leaves at the bandstand.
 const east = Math.PI / 2
-const ada: Look = { height: 1.67, build: 1.12, shape: 'curvy', skin: '#e2ab86', face: { eyes: '#3f6a5a', smile: 1.7, lips: '#b8433f', cheeks: 1.2, blush: 1.3, jaw: .94 }, hair: ['bun', '#2a1c1a'], top: ['tee', '#2f6f7d', '#f3ead6'], pattern: 'dots', bottom: ['dress', '#2f6f7d'], length: .4, pleats: .07, shoes: '#3a2219', tights: '#4a3a42' }
-const bruno: Look = { height: 1.71, shape: 'broad', skin: '#f0c3a0', face: { eyes: '#5a7f9a', age: .85, smile: 1.3, nose: 1.2, blush: 1.4, brows: 1.2 }, hair: ['short', '#cfc6ba'], beard: ['full', '#d8d0c4'], top: ['shirt', '#c9803a', '#f3ead6'], pattern: 'checks', rolled: true, bottom: ['trousers', '#3a4658'], shoes: '#4a2f22', boots: true, hat: ['beret', '#6d2f35'], belt: '#4a2f22' }
+const ada: Look = { height: 1.67, build: 1.12, shape: 'curvy', skin: '#e2ab86', face: { smile: 1.7, lips: '#b8433f', cheeks: 1.2, blush: 1.3, jaw: .94 }, hair: ['bun', '#2a1c1a'], top: ['tee', '#2f6f7d', '#f3ead6'], pattern: 'dots', bottom: ['dress', '#2f6f7d'], length: .4, pleats: .07, shoes: '#3a2219', tights: '#4a3a42' }
+const bruno: Look = { height: 1.71, shape: 'broad', skin: '#f0c3a0', face: { age: .85, smile: 1.3, nose: 1.2, blush: 1.4, brows: 1.2 }, hair: ['short', '#cfc6ba'], beard: ['full', '#d8d0c4'], top: ['shirt', '#c9803a', '#f3ead6'], pattern: 'checks', rolled: true, bottom: ['trousers', '#3a4658'], shoes: '#4a2f22', boots: true, hat: ['beret', '#6d2f35'], belt: '#4a2f22' }
 
 // From the road to the stage.
 const up: readonly Point[] = [{ x: 88, z: 334.6 }, { x: 80, z: 336 }, { x: 72, z: 337 }, { x: 62, z: 336 }, { x: 57.6, z: 334.7 }, { x: 55.6, z: 334 }, aisle, ...climb]

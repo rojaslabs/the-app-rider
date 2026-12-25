@@ -186,16 +186,6 @@ export function drawTop(body: Loft, b: Build, { color, second, pattern, loose, h
   body.rings(loft, { page, sides: 22 })
   return page
 }
-export function drawNeck(body: Loft, skin: string, collar: number) {
-  const page = body.page(64, 32, (brush, wide, tall) => {
-    const t = tailor(brush, wide, tall, 1.54, 1.36)
-    brush.fillStyle = skin
-    brush.fillRect(0, 0, wide, tall)
-    t.fade(1.54, 1.42, shade(skin, .6, '#8a3a34'), .75)
-  })
-  const at = (y: number, z: number, w: number, d: number, share: number): Ring => ({ at: [0, y, z], w, d, grip: [chest, 2, share], v: (1.54 - y) / .18 })
-  body.rings([at(1.36, -.012, collar, .062, 0), at(1.4, -.014, .078, .06, 0), at(1.43, -.012, .056, .054, .3), at(1.465, -.006, .049, .051, .7), at(1.5, 0, .049, .051, 1), at(1.54, .004, .05, .05, 1)], { page, sides: 12 })
-}
 // Skirts and the tails of long coats: a bell that swings with the hips.
 export function drawSkirt(body: Loft, b: Build, { color, second = color, pattern, top, hem, flare, loose = .006, folds = 0, details }: { color: string, second?: string, pattern?: Pattern, top: number, hem: number, flare: number, loose?: number, folds?: number, details?: (t: Tailor) => void }) {
   const page: Page = body.page(200, 120, (brush, wide, tall) => {

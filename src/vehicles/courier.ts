@@ -1,6 +1,6 @@
 import { fabric, shade, tailor, type Tailor } from '../core/people/cloth'
 import type { Figure } from '../core/people/figure'
-import { drawHead } from '../core/people/facets'
+import { drawHead } from '../core/people/head'
 import { loft, minus, type Grip, type Loft, type Page, type Point, type Ring, type Row, type Skin } from '../core/shapes/loft'
 
 // The courier of App Rider: a young man with short hair, jacket, jeans, gloves and a delivery pack.
@@ -420,7 +420,7 @@ let made: Figure | undefined
 export const courier = () => made ??= sew()
 function sew(): Figure {
   const body = loft(512, 1024, 2)
-  drawHead(body, { skin, hair }, [0, 1.488, 0], 1.1, [chest, 2])
+  drawHead(body, { skin, hair: ['short', hair] }, [0, 1.488, 0], 1.1, [chest, 2])
   drawJacket(body)
   drawClothes(body)
   drawPack(body)
