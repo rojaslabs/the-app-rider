@@ -45,7 +45,7 @@ export function drawArms(body: Loft, look: Look, b: Build, skin: string, sleeve:
     return { at, axis, w: w * k + loose, d: d * k + loose, n: 2.2, grip: grip(t, upper), v: t / (path.length - 1), ...more }
   }
   const { color, second, pattern, loose, end, cuff = color, roll, patch } = sleeve
-  const page = body.page(112, 128, (brush, wide, tall) => {
+  const page = end > 0 ? body.page(112, 128, (brush, wide, tall) => {
     const t = tailor(brush, wide, tall, 0, 10), dark = shade(color, .6)
     fabric(t, color, pattern, second, .8)
     t.fade(0, 3.4, shade(color, 1.25), .35)
@@ -56,7 +56,7 @@ export function drawArms(body: Loft, look: Look, b: Build, skin: string, sleeve:
     if (patch) { t.patch([[-1.95, 2.9], [-1.2, 2.9], [-1.2, 4], [-1.58, 4.4], [-1.95, 4]], patch); for (const y of [3.3, 3.65]) t.line([[-1.85, y], [-1.58, y + .3], [-1.3, y]], color, 1.8) }
     t.band(end - .7, end + .1, shade(cuff, .96), cuff === color ? .5 : 1)
     t.line([[-3.2, end - .7], [3.2, end - .7]], shade(cuff, .55), 1.4, .7)
-  })
+  }) : undefined
   const flesh = body.page(48, 64, (brush, wide, tall) => {
     brush.fillStyle = skin
     brush.fillRect(0, 0, wide, tall)
@@ -64,17 +64,23 @@ export function drawArms(body: Loft, look: Look, b: Build, skin: string, sleeve:
     t.fade(10, 5, shade(skin, .9, '#e2553f'), .5)
   })
   for (const mirror of [false, true]) {
-    const upper = mirror ? 3 : 5, stops = [0, .6, 1, 1.5, 2, 2.5, 3, 4, 5, 5.5, 6, 6.5, 7, 8, 9, 9.7].filter(t => t < end - .15), how = { mirror, sides: 11 } satisfies Skin
-    const full = loose + (end > 7 ? .003 : .006)
-    const cloth = [...stops.map(t => ring(t, upper, loose + (t > 6 && t < 8.6 && end > 9 ? .003 : 0))), ring(end - .04, upper, full), ring(end, upper, full, { crease: true }), ring(end - .02, upper, full - .008, { crease: true }), ring(end - .5, upper, full - .01)]
-    if (roll) {
-      // Rolled up: a thicker band before the edge.
-      const last = cloth.splice(-4)
-      cloth.push(ring(end - .75, upper, full), ring(end - .74, upper, full + .006, { crease: true }), ring(end - .06, upper, full + .007), ...last.slice(1).map((r, i) => i ? r : ring(end, upper, full + .003, { crease: true })))
+    const upper = mirror ? 3 : 5, how = { mirror, sides: 11 } satisfies Skin
+    if (page) {
+      const stops = [0, .6, 1, 1.5, 2, 2.5, 3, 4, 5, 5.5, 6, 6.5, 7, 8, 9, 9.7].filter(t => t < end - .15)
+      const full = loose + (end > 7 ? .003 : .006)
+      const cloth = [...stops.map(t => ring(t, upper, loose + (t > 6 && t < 8.6 && end > 9 ? .003 : 0))), ring(end - .04, upper, full), ring(end, upper, full, { crease: true }), ring(end - .02, upper, full - .008, { crease: true }), ring(end - .5, upper, full - .01)]
+      if (roll) {
+        // Rolled up: a thicker band before the edge.
+        const last = cloth.splice(-4)
+        cloth.push(ring(end - .75, upper, full), ring(end - .74, upper, full + .006, { crease: true }), ring(end - .06, upper, full + .007), ...last.slice(1).map((r, i) => i ? r : ring(end, upper, full + .003, { crease: true })))
+      }
+      body.rings(cloth, { ...how, page })
+      // The arm itself, from inside the sleeve to the wrist.
+      if (end < 9.3) body.rings([end - .6, end, (end + 10) / 2, 6.6, 7.2, 8, 9, 10].filter((t, i, all) => t >= end - .6 && all.indexOf(t) === i).sort((p, q) => p - q).map(t => ring(t, upper, -.002)), { ...how, page: flesh, sides: 9 })
+    } else {
+      // Bare arm from shoulder to wrist (swimwear and beachwear).
+      body.rings([0, .6, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10].map(t => ring(t, upper, t < 2 ? 0 : -.002)), { ...how, page: flesh, sides: 9 })
     }
-    body.rings(cloth, { ...how, page })
-    // The arm itself, from inside the sleeve to the wrist.
-    if (end < 9.3) body.rings([end - .6, end, (end + 10) / 2, 6.6, 7.2, 8, 9, 10].filter((t, i, all) => t >= end - .6 && all.indexOf(t) === i).sort((p, q) => p - q).map(t => ring(t, upper, -.002)), { ...how, page: flesh, sides: 9 })
     hand(body, b, skin, mirror, upper + 1)
   }
 }
@@ -117,8 +123,10 @@ export function drawLegs(body: Loft, look: Look, b: Build, skin: string, wear: {
     brush.fillRect(0, 0, wide, tall)
     if (!tights) { t.patch([[-.7, .52], [.7, .52], [.6, .45], [-.6, .45]], shade(skin, .9, '#e2553f'), .35); t.line([[-.5, .452], [0, .442], [.5, .452]], shade(skin, .7), 1.6, .5) }
     t.fade(.6, .9, shade(bare, .55), .6)
-    t.band(.16, 0, sock)
-    for (const y of [.15, .14]) t.line([[-3.2, y], [3.2, y]], shade(sock, .75), 1, .6)
+    if (!look.barefoot) {
+      t.band(.16, 0, sock)
+      for (const y of [.15, .14]) t.line([[-3.2, y], [3.2, y]], shade(sock, .75), 1, .6)
+    }
   })
   for (const mirror of [false, true]) {
     const thigh = mirror ? 7 : 9, how = { mirror, sides: 11 } satisfies Skin
@@ -137,8 +145,29 @@ export function drawLegs(body: Loft, look: Look, b: Build, skin: string, wear: {
   drawShoes(body, look, limbs)
 }
 function drawShoes(body: Loft, look: Look, limbs: number) {
-  const { shoes = '#4a3429', boots } = look, x = .097 * (1 + (limbs - 1) * .35) + .004, k = 1 + (limbs - 1) * .25, light = parseInt(shoes.slice(1, 3), 16) > 150
-  const sole = light ? '#fbf7ee' : shade(shoes, .5), ring = (y: number, z: number, w: number, front: number, back: number, crease = false, n = 2.7): Ring => ({ at: [x, y, z], w: w * k, d: [front, back], n, ...crease ? { crease } : {} })
+  const { shoes = '#4a3429', boots, barefoot, skin } = look, x = .097 * (1 + (limbs - 1) * .35) + .004, k = 1 + (limbs - 1) * .25, light = parseInt(shoes.slice(1, 3), 16) > 150
+  const ring = (y: number, z: number, w: number, front: number, back: number, crease = false, n = 2.7): Ring => ({ at: [x, y, z], w: w * k, d: [front, back], n, ...crease ? { crease } : {} })
+  if (barefoot) {
+    const sole = look.shoes, warm = shade(skin, .96, '#e2553f', .14)
+    const footPage = sole ? body.page(64, 32, (brush, wide, tall) => {
+      const t = tailor(brush, wide, tall, 0, 1)
+      brush.fillStyle = warm
+      brush.fillRect(0, 0, wide, tall)
+      t.line([[-1.2, .1], [-.4, .58], [0, .65], [.4, .58], [1.2, .1]], sole, 4.2, .95)
+    }) : undefined
+    body.pair(mirror => {
+      const foot = mirror ? 11 : 12, how = { mirror, grip: foot, sides: 12 }
+      if (sole) body.rings([ring(0, .03, .001, .002, .002), ring(0, .03, .044, .114, .088, true), ring(.015, .03, .044, .114, .088, true), ring(.016, .03, .036, .104, .078)], { ...how, color: sole })
+      const base = sole ? .014 : 0
+      const footRings = [
+        ring(base, .028, .001, .002, .002), ring(base, .028, .039, .105, .082, true),
+        ring(base + .026, .022, .038, .096, .078), ring(base + .048, .004, .035, .064, .054), ring(base + .068, -.008, .032, .038, .042),
+      ]
+      body.rings(footRings, footPage ? { ...how, page: footPage } : { ...how, color: warm })
+    })
+    return
+  }
+  const sole = light ? '#fbf7ee' : shade(shoes, .5)
   const upper = body.page(96, 48, (brush, wide, tall) => {
     const t = tailor(brush, wide, tall, 0, 1), dark = shade(shoes, .5)
     fabric(t, shoes, undefined, shoes)
@@ -158,24 +187,32 @@ function drawShoes(body: Loft, look: Look, limbs: number) {
 }
 
 // The clothes of the trunk, from the hem to the neck.
-export type Shirt = { color: string, second: string, pattern?: Pattern, loose: number, hem: number, flare?: number, neck: number, details?: (t: Tailor) => void }
-export function drawTop(body: Loft, b: Build, { color, second, pattern, loose, hem, flare = 0, neck, details }: Shirt) {
+export type Shirt = { color: string, second: string, pattern?: Pattern, loose: number, hem: number, flare?: number, neck: number, bare?: boolean, details?: (t: Tailor) => void }
+export function drawTop(body: Loft, b: Build, { color, second, pattern, loose, hem, flare = 0, neck, bare, details }: Shirt) {
   const high = 1.47, low = hem, page = body.page(240, 176, (brush, wide, tall) => {
     const t = tailor(brush, wide, tall, high, low), dark = shade(color, .58)
-    fabric(t, color, pattern, second)
-    t.fade(high, 1.25, shade(color, 1.22), .3)
-    t.fade(low, low + .22, dark, .34)
-    // Shadow under the arms, and creases where the waist turns.
-    for (const side of [-1, 1]) {
-      const g = brush.createRadialGradient(t.X(side * 1.57), t.Y(1.24), 2, t.X(side * 1.57), t.Y(1.24), 34)
-      g.addColorStop(0, `${dark}cc`); g.addColorStop(1, `${dark}00`)
-      brush.fillStyle = g
+    if (bare) {
+      brush.fillStyle = color
       brush.fillRect(0, 0, wide, tall)
-      t.line([[side * 1.57, 1.3], [side * 1.6, low]], dark, 1.4, .5)
-      t.fold(side * 1.35, 1.09, side * .55, 1.055, color, 5, .3)
-      t.fold(side * 1.3, 1.0, side * .7, 1.03, color, 4, .26)
-      t.fold(side * 1.25, 1.27, side * .75, 1.31, color, 4, .22)
-      t.fold(side * 2.1, 1.1, side * 2.8, 1.07, color, 5, .26)
+      t.fade(high, 1.32, shade(color, .94, '#e2553f'), .24)
+      t.fade(low, low + .16, shade(color, .86), .22)
+      t.line([[-.65, 1.37], [0, 1.35], [.65, 1.37]], shade(color, .78), 1.4, .35)
+    } else {
+      fabric(t, color, pattern, second)
+      t.fade(high, 1.25, shade(color, 1.22), .3)
+      t.fade(low, low + .22, dark, .34)
+      // Shadow under the arms, and creases where the waist turns.
+      for (const side of [-1, 1]) {
+        const g = brush.createRadialGradient(t.X(side * 1.57), t.Y(1.24), 2, t.X(side * 1.57), t.Y(1.24), 34)
+        g.addColorStop(0, `${dark}cc`); g.addColorStop(1, `${dark}00`)
+        brush.fillStyle = g
+        brush.fillRect(0, 0, wide, tall)
+        t.line([[side * 1.57, 1.3], [side * 1.6, low]], dark, 1.4, .5)
+        t.fold(side * 1.35, 1.09, side * .55, 1.055, color, 5, .3)
+        t.fold(side * 1.3, 1.0, side * .7, 1.03, color, 4, .26)
+        t.fold(side * 1.25, 1.27, side * .75, 1.31, color, 4, .22)
+        t.fold(side * 2.1, 1.1, side * 2.8, 1.07, color, 5, .26)
+      }
     }
     details?.(t)
   })

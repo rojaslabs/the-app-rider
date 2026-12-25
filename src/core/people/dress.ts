@@ -90,16 +90,16 @@ const pocket = (t: Tailor, a: number, y: number, wide: number, tall: number, col
 
 export function dress(body: Loft, look: Look) {
   const { skin, top: [kind, main, second = cream], bottom: [lower, below], pattern, apron, belt } = look, b = build(look)
-  const skirted = lower === 'skirt' || lower === 'dress', overalls = kind === 'overalls', long = kind === 'coat'
-  const color = lower === 'dress' && !long ? below : main
-  const tucked = look.tucked ?? (skirted || !!belt), dark = shade(color, .5)
+  const skirted = lower === 'skirt' || lower === 'dress', overalls = kind === 'overalls', long = kind === 'coat', swim = kind === 'swim' || kind === 'bare'
+  const color = kind === 'bare' ? skin : lower === 'dress' && !long ? below : main
+  const tucked = look.tucked ?? (skirted || !!belt || swim), dark = shade(color, .5)
 
   // The trunk. Under a waistcoat or a coat only the collar of what is below shows.
-  const loose = { shirt: .008, tee: .009, sweater: .017, coat: .024, vest: .02, overalls: .008 }[kind]
+  const loose = { shirt: .008, tee: .009, sweater: .017, coat: .024, vest: .02, overalls: .008, swim: .002, bare: 0 }[kind]
   const hem = long ? skirted ? .9 : .8 : kind === 'sweater' ? skirted ? .95 : .9 : overalls || tucked ? .93 : .86, flare = long ? .014 : tucked || kind === 'sweater' ? 0 : .012
   const buttons = (t: Tailor, a: number, tint: string, from = 1.4) => { for (let y = from; y > hem + .03; y -= .075) t.patch(Array.from({ length: 8 }, (_, i) => [a + Math.cos(i * .785) * .055, y + Math.sin(i * .785) * .007]), tint) }
-  const neck = kind === 'tee' ? 1.434 : kind === 'vest' ? 1.428 : 1.445
-  const shirtTop = { color, second, ...pattern && pattern !== 'buttons' ? { pattern } : kind === 'sweater' ? { pattern: 'knit' as const } : {}, loose, hem, flare, neck }
+  const neck = kind === 'tee' ? 1.434 : kind === 'vest' ? 1.428 : kind === 'swim' ? 1.432 : 1.445
+  const shirtTop = { color, second, ...pattern && pattern !== 'buttons' ? { pattern } : kind === 'sweater' ? { pattern: 'knit' as const } : {}, loose, hem, flare, neck, ...kind === 'bare' ? { bare: true } : {} }
   if (kind === 'vest') drawTop(body, b, { color: second, second: shade(second, .85), loose: .007, hem: .95, neck: 1.445, details: t => { t.line([[0, 1.5], [0, .9]], shade(second, .6), 1.4, .6); buttons(t, .05, shade(second, .6)) } })
   drawTop(body, b, { ...shirtTop, details: t => {
     if (kind === 'shirt' || (lower === 'dress' && !long)) {
@@ -128,6 +128,18 @@ export function dress(body: Loft, look: Look) {
       buttons(t, 0, shade(second, .62))
       for (const s of [-1, 1]) { t.line([[s * .42, 1.5], [s * .07, hem - .02]], dark, 2.2, .9); if (!look.quilted) pocket(t, s * .85, 1.08, .26, .05, color) }
       if (look.quilted) for (let y = 1.34; y > hem; y -= .07) for (const s of [-1, 1]) { t.line([[s * 3.2, y], [s * (.09 + .33 * (y - hem) / .5), y - .008]], dark, 2.6, .75); t.line([[s * 3.2, y - .012], [s * (.1 + .33 * (y - hem) / .5), y - .02]], shade(color, 1.3), 3, .4) }
+      if (look.hiVis) {
+        for (const y of [1.14, 1.0]) t.band(y + .035, y, '#e6eef2', .96)
+        for (const a of [-.72, .72, -2.35, 2.35]) t.patch([[a - .11, 1.44], [a + .11, 1.44], [a + .11, 1.14], [a - .11, 1.14]], '#e6eef2', .95)
+      }
+    }
+    if (kind === 'swim') {
+      // Scoop neckline, open back & sleeveless armhole cutouts revealing bare shoulders.
+      t.patch([[-.52, 1.48], [.52, 1.48], [.4, 1.31], [0, 1.28], [-.4, 1.31]], skin)
+      t.patch([[2.55, 1.48], [3.25, 1.48], [3.25, 1.26], [2.7, 1.28]], skin)
+      t.patch([[-3.25, 1.48], [-2.55, 1.48], [-2.7, 1.28], [-3.25, 1.26]], skin)
+      for (const s of [-1, 1]) t.patch([[s * 1.18, 1.48], [s * 1.98, 1.48], [s * 1.9, 1.24], [s * 1.26, 1.24]], skin)
+      if (look.top[2] && !pattern) t.band(1.19, 1.12, second, .95)
     }
     // What lies under a bib or an apron takes its colour, so no belly shows through.
     const under = (tint: string, around: number) => t.patch([[-.55, 1.26], [.55, 1.26], [.68, 1.12], [around, 1.05], [around, hem], [-around, hem], [-around, 1.05], [-.68, 1.12]], tint)
@@ -138,20 +150,20 @@ export function dress(body: Loft, look: Look) {
 
   // Sleeves.
   const over = kind === 'vest' ? second : color, bare = kind === 'tee' || (lower === 'dress' && !long)
-  const rolled = !bare && (look.rolled ?? (kind === 'overalls' || !!apron && !long))
+  const rolled = !bare && !swim && (look.rolled ?? (kind === 'overalls' || !!apron && !long))
   drawArms(body, look, b, skin, {
     color: over, second: kind === 'vest' ? shade(second, .85) : second, ...pattern && pattern !== 'buttons' && kind !== 'vest' ? { pattern } : {}, loose: long ? .015 : bare ? .009 : kind === 'sweater' ? .009 : .006,
-    end: bare ? 3.3 : rolled ? 6.7 : 9.75, roll: rolled, ...long ? { cuff: look.trim ?? shade(color, .84) } : kind === 'sweater' ? { cuff: shade(color, .82) } : {}, ...look.patch ? { patch: look.patch } : {},
+    end: swim ? 0 : bare ? 3.3 : rolled ? 6.7 : 9.75, roll: rolled, ...long ? { cuff: look.trim ?? shade(color, .84) } : kind === 'sweater' ? { cuff: shade(color, .82) } : {}, ...look.patch ? { patch: look.patch } : {},
   })
 
   // From the waist down.
   const trousers = overalls ? second : below, jeans = overalls || look.jeans
-  if (lower === 'trousers' || lower === 'shorts' || overalls) {
+  if (lower === 'trousers' || lower === 'shorts' || lower === 'trunks' || overalls) {
     const pelvis = (y: number, by = 1): Ring => { const r = slice(y, b, .003), [f, k] = r.d; return { ...r, w: r.w * by, d: [f * by, k * by], grip: y > .97 ? [0, chest, .35] : 0 } }
     body.rings([{ ...pelvis(.795, .3) }, pelvis(.8, .62), pelvis(.83, .9), pelvis(.88), pelvis(.94), pelvis(1), pelvis(1.03)], { color: trousers, sides: 16, tone: p => .8 + .2 * Math.min(1, Math.max(0, (p[1] - .8) / .12)) })
   }
   drawLegs(body, look, b, skin, {
-    ...lower === 'trousers' || overalls ? { color: trousers, end: look.roll ? .135 : .075, flare: look.wideLegs ? .035 : .006 } : lower === 'shorts' ? { color: below, end: .53, flare: .022 } : { end: 1 },
+    ...lower === 'trousers' || overalls ? { color: trousers, end: look.roll ? .135 : .075, flare: look.wideLegs ? .035 : .006 } : lower === 'shorts' ? { color: below, end: .53, flare: .022 } : lower === 'trunks' ? { color: below, end: .64, flare: .012 } : { end: 1 },
     ...look.roll ? { roll: look.roll } : {}, ...jeans ? { jeans: true } : {}, ...look.socks ? { sock: look.socks } : {}, ...look.tights ? { tights: look.tights } : {},
   })
   const bell = (from: number, hemline: number, wide: number, more: number): Outer => y => { const t = Math.min(1, Math.max(0, (from - y) / (from - hemline))); const r = slice(Math.max(.86, y), b, more + wide * t ** 1.15); return { ...r, at: [0, y, r.at[2]] } }

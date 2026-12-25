@@ -2,7 +2,7 @@ import { shade } from './cloth'
 import { away, blend, gem, hoops, mean, normal, plane, plus, sheet, tint, tube, type Facet, type Point, type Tint } from './facets'
 
 // What people wear on their heads, cut in the same planes as the heads and to their size.
-export type Hat = 'beret' | 'straw' | 'beanie' | 'cap' | 'kerchief' | 'bowler' | 'baker'
+export type Hat = 'beret' | 'straw' | 'beanie' | 'cap' | 'kerchief' | 'bowler' | 'baker' | 'helmet'
 const cream = '#f3ead6'
 // Around the hairline: half width, and how far it goes forwards and backwards.
 const fit = { w: 8, front: 9.5, back: 8.6 }, lean = .1
@@ -39,6 +39,17 @@ export function drawHat([shape, felt]: readonly [Hat, string], band = shade(felt
     ...hoops([round(7, .98), { ...round(8.6, 1.3), x: 1.1, z: -.8 }, { ...round(11, 1.22), x: 1.5, z: -1.2 }, { ...round(12.8, .82), x: 1.5, z: -1.4 }, { ...round(13.4, .3), x: 1.4, z: -1.4 }], main, lean, 11),
     ...tube([[1.4, 13, -1.4], [1.7, 14.9, -1.7]], [.45, .3], main, 5),
   ]
+  if (shape === 'helmet') {
+    // Hard hat: smooth protective dome with front brim and top reinforcing ridge.
+    const visor = (y: number, z: number, w: number, drop: number): Point[] => [-1, -.62, -.2, .2, .62, 1].map(t => [t * w, y - drop * t * t, z - 2.4 * t * t])
+    const rows = [visor(7.2, 9.2, 7.6, .8), visor(6.8, 12.2, 7.2, 1.1), visor(6.2, 14.2, 5.4, 1.0)], low = rows.map(row => row.map(p => plus(p, [0, -.42, 0])))
+    return [
+      ...hoops([lining(6), round(5.8, 1.04, .9), round(6.6, 1.08, 1.1), round(8.2, 1.06, .6), round(11.6, .98, .2), round(14.2, .74), round(15.2, .3)], main, lean),
+      ...sheet(rows, main, [0, -20, 8]), ...sheet(low, [main[1], main[1]], [0, 30, 8]),
+      ...rows[2]!.slice(1).map((p, i) => plane(away([rows[2]![i]!, p, low[2]![i + 1]!, low[2]![i]!], [0, 6, 8]), main)),
+      ...tube([[0, 14.9, 6.2], [0, 15.8, 2.2], [0, 15.8, -2.6], [0, 14.6, -6.2]], [.9, 1.05, 1.05, .85], trim, 4),
+    ]
+  }
   if (shape === 'baker') return [
     ...hoops([lining(5.8), round(5.7, 1), round(11.4, 1.03), round(11.6, .9)], tint(shade(felt, .95), shade(felt, .66)), lean),
     ...hoops([round(11, .94), { ...round(13, 1.24), z: -.4 }, { ...round(16, 1.34), z: -.8 }, { ...round(18.6, 1.08), z: -1 }, { ...round(19.8, .5), z: -1 }], tint(felt, shade(felt, .68)), lean, 11),

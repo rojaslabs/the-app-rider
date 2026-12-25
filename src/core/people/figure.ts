@@ -16,9 +16,9 @@ export type Look = {
   skin: string
   face?: Face
   hair?: readonly [Hair, string]
-  top: readonly [kind: 'shirt' | 'tee' | 'sweater' | 'coat' | 'vest' | 'overalls', color: string, second?: string]
+  top: readonly [kind: 'shirt' | 'tee' | 'sweater' | 'coat' | 'vest' | 'overalls' | 'swim' | 'bare', color: string, second?: string]
   pattern?: Pattern
-  bottom: readonly [kind: 'trousers' | 'shorts' | 'skirt' | 'dress', color: string]
+  bottom: readonly [kind: 'trousers' | 'shorts' | 'skirt' | 'dress' | 'trunks', color: string]
   length?: number // how high the skirt or the coat ends, in metres
   pleats?: number
   print?: Pattern // of the skirt
@@ -29,6 +29,8 @@ export type Look = {
   rolled?: boolean // sleeves
   shoes?: string
   boots?: boolean
+  barefoot?: boolean
+  hiVis?: boolean
   socks?: string
   tights?: string
   hat?: readonly [Hat, string]
