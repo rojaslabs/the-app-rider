@@ -114,14 +114,14 @@ export function createSynth(context: BaseAudioContext) {
     // `wet` from 0 to 1 is not another floor: it changes how every one of them sounds.
     update(state: GameState, feedback?: DriveFeedback, wet = 0) {
       const speed = Math.abs(state.pose.speed), now = context.currentTime
-      const { effort = 0, braking = false, corner = 0, skid = 0, travelled = 0, grade = 0, bump = 0, landed = 0, flow = 0, towed = false, surface = 'street', load } = feedback ?? {}
+      const { effort = 0, braking = false, corner = 0, skid = 0, travelled = 0, grade = 0, bump = 0, landed = 0, flow = 0, towed = false, surface = 'street', load, draft = 0 } = feedback ?? {}
       under = feedback?.floor ?? under
       const aloft = feedback?.air !== undefined
       if (aloft && !flying) hiss(760, .1, .12)
       flying = aloft
       // Joints, stones and clicks go by the metres ridden, so both run on every frame.
       ground.update({ ...under, wet, speed: aloft ? 0 : speed, travelled, corner, skid, braking })
-      bike.update({ speed: Math.max(0, state.pose.speed), effort, braking, wet, corner, grade, aloft, towed: !!towed, rough: roughness[surface], yaw: state.pose.yaw, load })
+      bike.update({ speed: Math.max(0, state.pose.speed), effort, braking, wet, corner, grade, aloft, towed: !!towed, rough: roughness[surface], yaw: state.pose.yaw, load, draft })
       if (landed) ground.land(landed)
       if (bump && now > quiet || landed) {
         if (!landed) ground.bump(bump)
@@ -131,13 +131,13 @@ export function createSynth(context: BaseAudioContext) {
       if (flow > lastFlow) blip(520 + flow * 130, .12, .18)
       lastFlow = flow
     },
-    // `near` 0..1, speed in m/s and how hard it works, 0..1.
-    engine(near: number, speed: number, effort: number) {
-      const now = context.currentTime, turns = 34 + 4.2 * speed + 14 * effort
+    // `near` 0..1, speed in m/s, how hard it works, 0..1, and how high it sounds next to a pickup.
+    engine(near: number, speed: number, effort: number, pitch = 1) {
+      const now = context.currentTime, turns = pitch * (34 + 4.2 * speed + 14 * effort)
       engine.gain.setTargetAtTime(near * (.3 + .3 * effort), now, .15)
       motor.frequency.setTargetAtTime(turns, now, .2)
       cough.frequency.setTargetAtTime(turns / 4, now, .2)
-      growl.frequency.setTargetAtTime(190 + 22 * speed + 220 * effort, now, .2)
+      growl.frequency.setTargetAtTime((190 + 22 * speed + 220 * effort) * Math.sqrt(pitch), now, .2)
     },
     // Everything with a place of its own, once per frame.
     surround(ear: Ear, sources: readonly Sounding[]) { places.update(ear, sources) },

@@ -38,3 +38,9 @@ it('lets the wind grow with speed and shift in a turn', () => {
   expect(turning.wind).toBeGreaterThan(fast!.wind)
   expect(turning.air).toBeGreaterThan(fast!.air)
 })
+
+it('hushes the wind behind something tall', () => {
+  const [open, half, full] = [0, .5, 1].map(draft => bikeMix({ speed: 9, draft }).wind)
+  expect(full!).toBeLessThan(.5 * open!)
+  expect(half!).toBeLessThan(open!)
+})

@@ -1,6 +1,7 @@
+import { Vector3 } from 'three'
 import { expect, it, vi } from 'vitest'
 import { Bus } from '../core/bus'
-import type { CargoKind, Controls, Terrain } from '../core/contracts'
+import type { CargoKind, Controls, Tail, Terrain } from '../core/contracts'
 import { createDriver } from './index'
 import { towing } from './tow'
 
@@ -12,16 +13,17 @@ type Trip = {
   fps?: number, world?: Terrain, start?: { side?: number, back?: number, speed?: number }, cargo?: CargoKind
   // Speed (m/s) and turning rate (rad/s) of whatever pulls, by the second.
   pace?: (t: number) => number, bend?: (t: number) => number
+  tail?: Partial<Tail> // what there is to hold on to, when it is not a plain rope
 }
 // A tail that drives north from the origin and a rider behind it. As in the game, the rider goes
 // first and hears about the tail as it was one frame ago.
-function trip({ fps = 60, world = flat, start = {}, cargo, pace = t => Math.min(9.5, 4.5 + .9 * t), bend = () => 0 }: Trip = {}) {
+function trip({ fps = 60, world = flat, start = {}, cargo, pace = t => Math.min(9.5, 4.5 + .9 * t), bend = () => 0, tail: bar }: Trip = {}) {
   const dt = 1 / fps, { side = 0, back = 2.4, speed = 4.5 } = start, bus = new Bus(), knocks = vi.fn()
   bus.on('collision', knocks)
   const driver = createDriver({ x: side, z: back, yaw: 0, speed }, bus)
   if (cargo) driver.carry(cargo)
   let pose = driver.step(0, { throttle: 0, steer: 0, brake: false }, world), t = 0
-  const tail = { x: 0, z: 0, yaw: 0, speed: pace(0) }
+  const tail = { ...bar, x: 0, z: 0, yaw: 0, speed: pace(0) }
   const seen = { jump: 0, turn: 0, roll: 0, effort: 0, skid: 0, slips: 0 }
   let was = false
   return {
@@ -208,4 +210,88 @@ it('reaches out with one arm in a quarter of a second and keeps the other on the
   expect(grip.position.z).toBeLessThan(-.4)
   expect(grip.position.y).toBeGreaterThan(1.1)
   expect(grip.position.x).toBeGreaterThan(0)
+})
+
+it('does not hop while holding on, and takes the rope only once back on the ground', () => {
+  const r = trip({ pace: () => 7, start: { speed: 7 } })
+  r.go(1, grab)
+  r.go(.5, { ...grab, crouch: true })
+  expect(r.driver.feedback!.crouch).toBeUndefined()
+  let highest = 0
+  for (let i = 0; i < 40; i++) { r.go(1 / 60, { ...grab, hop: i === 0 }); highest = Math.max(highest, r.driver.feedback!.air ?? 0) }
+  expect(highest).toBe(0)
+  expect(r.driver.feedback!.towed).toBe(true)
+  // Letting go and hopping right away is a plain hop.
+  r.go(.1, { crouch: true })
+  r.go(1 / 60, { hop: true })
+  r.go(.1)
+  expect(r.driver.feedback!.air).toBeGreaterThan(.05)
+  expect(r.seen).toMatchObject({ slips: 0 })
+  expect(r.seen.jump).toBeLessThan(.02)
+
+  const early = trip({ pace: () => 6, start: { speed: 6 } })
+  early.go(.2, { crouch: true })
+  early.go(1 / 60, { hop: true, grab: true })
+  let flown = 0
+  for (let i = 0; i < 120 && !early.driver.feedback!.towed; i++) {
+    early.go(1 / 60, grab)
+    if (early.driver.feedback!.air === undefined) continue
+    flown++
+    expect(early.driver.feedback!.towed).toBeUndefined()
+  }
+  expect(flown).toBeGreaterThan(20)
+  expect(early.driver.feedback!.towed).toBe(true)
+  expect(early.seen.jump).toBeLessThan(.02)
+})
+
+it('lets go when a gate knocks the bicycle, without a jump', () => {
+  for (const keep of [.7, -.2]) {
+    const r = trip({ pace: () => 7, start: { speed: 7 } })
+    r.go(2, grab)
+    r.driver.knock!(keep)
+    r.go(1 / 60, grab)
+    expect(r.driver.feedback!.towed).toBeFalsy()
+    r.go(.5, grab)
+    expect(r.pose.speed).toBeLessThan(5.5)
+    expect(r.seen.jump).toBeLessThan(.02)
+    expect(r.seen.roll).toBeLessThan(.67)
+  }
+})
+
+// The bar at the back of the bus: rigid, close, and as wide as the hand may slide.
+const bar = { rope: .8, height: 1.14, rail: .95, trail: 1.22 }
+it('holds on to a bar closer than to a rope, with the hand always on it', () => {
+  const r = trip({ tail: bar, pace: t => Math.min(11, 4.5 + .7 * t), start: { back: 1.6 } }), hand = new Vector3(), grip = r.driver.model.getObjectByName('grip')!
+  for (const steer of [0, 1, 0, -1, 0]) {
+    r.go(2.4, { ...grab, steer })
+    r.driver.model.updateMatrixWorld(true)
+    grip.getWorldPosition(hand)
+    const side = (hand.x - r.tail.x) * Math.cos(r.tail.yaw) + (hand.z - r.tail.z) * Math.sin(r.tail.yaw), back = (hand.z - r.tail.z) * Math.cos(r.tail.yaw) - (hand.x - r.tail.x) * Math.sin(r.tail.yaw)
+    expect(Math.abs(side)).toBeLessThan(bar.rail + .12)
+    expect(Math.abs(back - bar.rope)).toBeLessThan(.09)
+    expect(Math.abs(hand.y - bar.height)).toBeLessThan(.25)
+  }
+  expect(r.pose.speed).toBeGreaterThan(10.5)
+  expect(r.back).toBeCloseTo(bar.trail, 0)
+  expect(r.seen.slips).toBe(0)
+})
+
+it.each([30, 60, 120])('does not run into the bus when it stops, and takes the bar again when it leaves, at %d fps', fps => {
+  // Braking as gently as a bus does, six seconds at the stop, and on its way again.
+  const r = trip({ fps, tail: bar, start: { back: 1.6, speed: 9 }, pace: t => t < 3 ? 11 : t < 10.4 ? Math.max(0, 11 - 1.5 * (t - 3)) : t < 16.4 ? 0 : Math.min(9, 1.2 * (t - 16.4)) })
+  let closest = Infinity, last = 0
+  for (let i = 0; i < 18 * fps; i++) {
+    r.go(1 / fps, grab)
+    if (r.driver.feedback!.towed) { closest = Math.min(closest, r.back); last = r.pose.speed }
+    else if (r.t < 16) break
+  }
+  // The front wheel stays off the bumper, and the hand lets go when there is nothing left to pull.
+  expect(r.seen.slips).toBe(1)
+  expect(closest).toBeGreaterThan(.87)
+  expect(last).toBeLessThan(.8)
+  r.go(18 - r.t, grab)
+  expect(r.seen.jump).toBeLessThan(.02)
+  r.go(4, grab)
+  expect(r.driver.feedback!.towed).toBe(true)
+  expect(r.pose.speed).toBeGreaterThan(5)
 })

@@ -22,6 +22,8 @@ it('hands every order over in five seconds at most, wherever the rider stops wit
       scene.expect(order.person, order.destinationId)
       wait(scene, rider, 4)
       expect(scene.person).toBe(order.person)
+      // The bicycle stops well before whoever waits; here it may be put closer than it could get.
+      const start = person(scene)!.position, apart = Math.hypot(start.x - rider.x, start.z - rider.z)
       expect(scene.begin(load, rider, { x: rider.x, z: rider.z + 5 }, 1.7, view)).toBe(true)
       let t = 0, taken = 0, reveals = 0, close = Infinity, jump = 0
       const before = load.position.clone(), now = new Vector3()
@@ -44,7 +46,7 @@ it('hands every order over in five seconds at most, wherever the rider stops wit
       expect(taken, where).toBeLessThan(1.8)
       expect(reveals, where).toBe(view ? 1 : 0)
       // Nobody walks through the bicycle, and the load is carried over rather than thrown.
-      expect(close, where).toBeGreaterThan(.7)
+      expect(close, where).toBeGreaterThan(Math.min(.7, apart - .01))
       expect(jump, where).toBeLessThan(.45)
       // It stays in their arms.
       let up = load.parent

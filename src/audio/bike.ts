@@ -98,7 +98,7 @@ export function createBike(context: BaseAudioContext, buffer: AudioBuffer, voice
         if (speed > .8) voices.strike(idle.hit, { gain: .6 + .9 * rough })
         ahead = idle.every * (.4 + 1.2 * Math.random())
       }
-      const state = [speed.toFixed(1), mix.wheel.toFixed(3), mix.rub.toFixed(3), side.toFixed(1), corner.toFixed(1), !!riding.towed].join()
+      const state = [speed.toFixed(1), mix.wheel.toFixed(3), mix.rub.toFixed(3), side.toFixed(1), corner.toFixed(1), (riding.draft ?? 0).toFixed(1), !!riding.towed].join()
       if (state === before) return
       before = state
       chain.source.playbackRate.setTargetAtTime(mix.rate, now, .08)

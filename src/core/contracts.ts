@@ -2,6 +2,10 @@ import type { Object3D, PerspectiveCamera } from 'three'
 
 export type Point = Readonly<{ x: number; z: number }>
 export type Pose = Point & { readonly yaw: number; readonly speed: number }
+// The back of a vehicle, for whoever rides behind it. What it offers to hold on to is a rope of a certain
+// length or, with `rail`, a bar half as wide as that and `rope` metres off the tail; `trail` is where a
+// rider settles. All of it in metres, and with the usual values when nothing is said.
+export type Tail = Pose & Readonly<{ rope?: number, height?: number, rail?: number, trail?: number }>
 // `grab` stays true while the rider wants to hold on to a rope.
 export type Controls = {
   throttle: number; steer: number; brake: boolean; bell?: boolean; grab?: boolean
@@ -45,6 +49,7 @@ export type DriveFeedback = Readonly<{
   air?: number // metres below the lower wheel, only during a hop
   landed?: number // 0..1, how hard the wheels came down on this frame
   towed?: boolean // true while holding a rope, false when one is within reach
+  draft?: number // 0..1, how sheltered from the wind behind a big vehicle
 }>
 export interface Driver {
   readonly feedback?: DriveFeedback
@@ -61,7 +66,9 @@ export interface Driver {
   // How dark it is, from 0 to 1: the rear light comes on with it.
   light(level: number): void
   // Tail of the closest vehicle with a rope, once per frame before `step`; nothing when there is none.
-  tow(anchor?: { x: number, z: number, yaw: number, speed: number }): void
+  tow(anchor?: Tail): void
+  // Tail of the closest vehicle that parts the wind, once per frame before `step`. Yaw is that of its wake.
+  draft(tail?: Tail): void
 }
 export interface CameraRig {
   camera: PerspectiveCamera

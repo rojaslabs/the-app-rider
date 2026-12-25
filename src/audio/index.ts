@@ -9,7 +9,7 @@ export type { Cue }
 export function createAudio(bus: Bus): AudioPort & {
   update(state: GameState, feedback?: DriveFeedback, wet?: number): void
   cue(kind: Cue, strength?: number, at?: Point): void
-  engine(near: number, speed: number, effort: number): void
+  engine(near: number, speed: number, effort: number, pitch?: number): void
   ambience(shower?: Shower): void
   // What the menu shows and changes. `sample` lets the new volume be heard.
   volumes: { readonly now: Readonly<Volumes>, set(name: keyof Volumes, value: number): void, sample(name: keyof Volumes): void }
@@ -48,7 +48,7 @@ export function createAudio(bus: Bus): AudioPort & {
     volumes: { now, set(name, value) { set(name, value); sound?.volume(now) }, sample(name) { sound?.sample(name) } },
     surround(ear, sources) { sound?.surround(ear, sources) },
     cue(kind, strength = 1, at) { sound?.cue(kind, strength, at) },
-    engine(near, speed, effort) { sound?.engine(near, speed, effort) },
+    engine(near, speed, effort, pitch) { sound?.engine(near, speed, effort, pitch) },
     dispose() {
       disposed = true
       off.forEach(remove => remove())

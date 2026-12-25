@@ -30,7 +30,7 @@ El agua hace todo su recorrido a la vista: brota en lo alto del farallón, cae p
 
 Por la circunvalación y las calles del valle pasan autos. Van por la derecha, ceden el paso en los cruces, frenan detrás de ti y tocan la bocina si esperan mucho.
 
-En el circuito del valle anda una camioneta vieja con una cuerda amarilla atrás. Toca el timbre a menos de 25 m: responde con un bocinazo, te adelanta si viene detrás y baja la velocidad unos segundos. Acércate a la cuerda y mantén **F** (X en el mando, ✊ en pantalla) para que te remolque, también cuesta arriba. A y D te mueven a los lados. Al soltar conservas el impulso.
+En el circuito del valle anda una camioneta vieja con una cuerda amarilla atrás. Toca el timbre a menos de 25 m: responde con un bocinazo, te adelanta si viene detrás y baja la velocidad unos segundos. Acércate a la cuerda y mantén **F** (X en el mando, ✊ en pantalla) para que te remolque, también cuesta arriba. A y D te mueven a los lados. Al soltar conservas el impulso. Por turnos salen también un tractor, un camión de helados que se oye de lejos y un bus con baranda que para en los paraderos. El camión de la fruta no remolca, pero entre 3 y 9 m detrás de su caja no hay viento: pedaleando ahí lo sigues a más de 30 km/h.
 
 El día dura unos 14 minutos, con amanecer, atardecer y noche. El clima cambia solo entre sol, nubes y lluvia. La lluvia moja las calles y levanta agua tras las ruedas, pero no cambia el agarre. En el **menú** (Esc) puedes fijar la hora y el clima o devolverlos a automático.
 

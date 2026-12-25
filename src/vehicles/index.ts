@@ -4,10 +4,12 @@ import type { Controls, DriveFeedback, Driver, Point, Pose, Terrain } from '../c
 import { createBalance } from './balance'
 import { createCargo, type Pull } from './cargo'
 import { contact, halfWheelbase } from './contact'
+import { createDraft, type Still } from './draft'
 import { createGuides } from './guides'
 import { createHop, hopping } from './hop'
 import { createMotion, turnRate as swerve } from './motion'
 import { createModel } from './model'
+import { createStreaks } from './streaks'
 import { createSuspension } from './suspension'
 import { createTow, towing } from './tow'
 
@@ -22,9 +24,9 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
   const motion = createMotion()
   let feedback: DriveFeedback = { effort: 0, braking: false }
   const { model, animate, show, take, light } = createModel()
-  const cargo = createCargo(), guides = createGuides(), tow = createTow()
+  const cargo = createCargo(), guides = createGuides(), tow = createTow(), draft = createDraft(), streaks = createStreaks()
   let pulling: Pull = { yaw: 0, push: 0 }, caught = false
-  model.add(guides.mesh)
+  model.add(guides.mesh, streaks.mesh)
   let { x, z, yaw, speed } = pose
   const balance = createBalance(speed)
   let drift = 0
@@ -103,6 +105,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     speed *= keep
     saving = undefined
     jolt = Math.abs(speed) > .05 ? jolted : 0
+    if (feedback.towed) tow.drop()
     if (keep > 0) return
     motion.cutPower()
     bounced = keep < 0
@@ -148,14 +151,14 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
   }
 
   // Under the rider's own steam.
-  function roll(dt: number, controls: Controls, world: Terrain, grade: number) {
+  function roll(dt: number, controls: Controls, world: Terrain, grade: number, still: Still) {
     // After a bounce the rider lets it roll back a little and puts a foot down.
     bounced &&= speed < 0
     const facing = yaw, { flying } = suspension, hold = flying ? 0 : bounced ? 1.7 : dt > 0 ? brace(dt, controls, world) : 0
     // In the air there is nothing to push against, no slope to pull and hardly anything to steer with.
     const move = motion.advance(dt, speed, flying ? { throttle: 0, steer: controls.steer * hopping.steer, brake: false } : hold || rest > 0 ? { ...controls, throttle: 0 } : controls,
-      flying ? 'street' : world.surface({ x, z }), flying ? 0 : grade, hold, cargo.load)
-    feedback = { effort: move.effort, braking: move.braking, ...(move.flow ? { flow: move.flow } : {}) }
+      flying ? 'street' : world.surface({ x, z }), flying ? 0 : grade, hold, cargo.load, still)
+    feedback = { effort: move.effort, braking: move.braking, ...(move.flow ? { flow: move.flow } : {}), ...(still.strength ? { draft: still.strength } : {}) }
     const accel = dt > 0 ? (move.speed - speed) / dt : 0
     let knock = 0
     // Water holds the wheels back, the deeper the more.
@@ -225,9 +228,11 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     return { move, from, turn, heading, skid, accel, knock }
   }
 
-  // Behind a vehicle, with one hand on its rope: no pedalling, and nothing to brace for.
+  // Behind a vehicle, with one hand on its rope: no pedalling, no hopping, and nothing to brace for.
   function hang(dt: number, controls: Controls, world: Terrain) {
-    const from = { x, z, yaw, speed }, pull = tow.step(dt, from, controls, world, pulling.push + 1.5 * pulling.yaw)
+    // It takes both wheels on the ground to reach for it. Once held, a bump does not matter.
+    const grab = !!controls.grab && (feedback.towed || !suspension.flying)
+    const from = { x, z, yaw, speed }, pull = tow.step(dt, from, { ...controls, grab }, world, pulling.push + 1.5 * pulling.yaw)
     if (!pull) return
     saving = undefined
     rest = 0
@@ -255,7 +260,9 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     const free = !suspension.flying && !feedback.towed && !saving && rest <= 0 && Math.abs(speed) >= hopping.pace
     const leap = hop.step(dt, { down: !!controls.crouch, up: !!controls.hop, free }, cargo.load.hop)
     if (leap && dt) suspension.hop(leap)
-    const { move, from, turn, heading, skid, accel, knock } = hang(dt, controls, world) ?? roll(dt, controls, world, start.grade)
+    const still = draft.step(dt, { x, z, yaw, speed }, !feedback.towed)
+    const { move, from, turn, heading, skid, accel, knock } = hang(dt, controls, world) ?? roll(dt, controls, world, start.grade, still)
+    streaks.update(dt, still.strength, speed)
     const shaken = dt ? jolt : 0
     if (dt) jolt = 0
     const pace = Math.abs(move.speed)
@@ -281,7 +288,7 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     if (dt) pulling = cargo.step(dt, { speed, yawRate: turn / dt, yaw, accel, bump: thump > .05 ? thump : 0, knock, bell: !!controls.bell })
     if (cargo.kind === 'liquid' && cargo.feedback(pace).state === 'wild' && !caught) { caught = true; balance.hit(3.4, -pulling.yaw) }
     if (cargo.feedback(pace).state !== 'wild') caught = false
-    if (tow.ready({ x, z })) feedback = { ...feedback, towed: false }
+    if (!suspension.flying && tow.ready({ x, z })) feedback = { ...feedback, towed: false }
     cargo.fits(guides.update(world, { x, z }, yaw, turn && move.distance ? turn / Math.abs(move.distance) : 0, cargo.load.reach))
     if (cargo.kind !== 'normal') feedback = { ...feedback, cargo: cargo.feedback(pace) }
     show(cargo)
@@ -316,5 +323,6 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     knock: shove,
     light,
     tow: tow.offer,
+    draft: draft.offer,
   }
 }

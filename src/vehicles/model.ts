@@ -20,7 +20,7 @@ const point = (y: number, z: number, x = 0) => new Vector3(x, y, z)
 const radius = .34 // of the wheels, in metres
 const hitch = .8 // height of the rope at the other end
 // How far an arm has reached for a rope (0..1), which one, and where the rope is tied.
-type Arm = { hold: number, hand: 0 | 1, at: Point }
+type Arm = { hold: number, hand: 0 | 1, at: Point & { height?: number } }
 
 export function createModel() {
   const model = new Group()
@@ -248,7 +248,7 @@ export function createModel() {
     const toward = (value: number, goal: boolean, rate: number) => value + (Number(goal) - value) * (1 - Math.exp(-rate * dt))
     const pushing = speed > .5 && feedback.effort > 0
     stand = toward(stand, pushing && ((feedback.grade ?? 0) > .06 || (feedback.flow ?? 0) >= 2), 5)
-    tuck = toward(tuck, speed > 7.3 && !feedback.effort && !feedback.braking, 3)
+    tuck = toward(tuck, speed > 7.3 && (!feedback.effort || (feedback.draft ?? 0) > .5) && !feedback.braking, 3)
     const rock = .075 * stand * Math.sin(phase)
     body.rotation.z = Math.max(-.66, Math.min(.66, corner + wobble + rock)) - support * .145
     perch += (Number(feedback.air !== undefined) - perch) * (1 - Math.exp(-15 * dt))
@@ -300,7 +300,7 @@ export function createModel() {
     if (arm && terrain) {
       // One arm reaches for the rope and the other one keeps the handlebar.
       const { at, hold, hand } = arm, shoulder = stance.chest.clone().add(point(-.02, 0, hand ? .195 : -.195))
-      const far = rider.group.worldToLocal(new Vector3(at.x, terrain.height(at) + hitch, at.z)).sub(shoulder).setLength(.5).add(shoulder)
+      const far = rider.group.worldToLocal(new Vector3(at.x, terrain.height(at) + (at.height ?? hitch), at.z)).sub(shoulder).clampLength(0, .5).add(shoulder)
       stance.hands[hand]!.lerp(far, hold)
       stance.chest.z += .05 * hold
       stance.look = [(stance.look?.[0] ?? 0) * (1 - hold), stance.look?.[1] ?? 0]

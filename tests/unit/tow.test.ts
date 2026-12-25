@@ -3,7 +3,9 @@ import { expect, it, vi } from 'vitest'
 import { Bus } from '../../src/core/bus'
 import { createDriver } from '../../src/vehicles'
 import { towing } from '../../src/vehicles/tow'
-import { fleet } from '../../src/world/fleet'
+import { hear } from '../../src/audio/places'
+import { performers } from '../../src/audio/performers'
+import { fleet, type VehicleType } from '../../src/world/fleet'
 import { generator } from '../../src/world/growth'
 import { highways } from '../../src/world/roads'
 import { terrain } from '../../src/world/terrain'
@@ -15,9 +17,21 @@ it('agrees on how long the rope is', () => {
   expect(towing.rope).toBe(fleet.pickup.tow.rope)
 })
 
+it('knows how to play whatever the vehicles let be heard, some sixty metres around', () => {
+  const voices = Object.values<VehicleType>(fleet).flatMap(o => o.voice ?? [])
+  expect(voices).toContain('icecream')
+  for (const id of voices) {
+    const row = performers[id]!, at = (x: number) => hear({ x: 0, z: 0, yaw: 0 }, { x, z: 0 }, row).gain
+    expect(at(5)).toBe(1)
+    expect(at(60)).toBeGreaterThan(.08)
+    expect(at(60)).toBeLessThan(.3)
+    expect(at(95)).toBe(0)
+  }
+})
+
 // The whole thing on the real road: up to the Alto del Cóndor, a bell, a rope and the way to the top.
 it('comes from behind on the climb, answers the bell, and pulls the rider to the pass', () => {
-  const traffic = createTraffic(6, 6, generator(2), 1), pickup = traffic.cars.find(car => car.special)!
+  const traffic = createTraffic(6, 6, generator(2), ['pickup']), pickup = traffic.cars.find(car => car.special)!
   // On the right-hand lane, `s` metres along the circuit.
   const lane = (s: number) => {
     const i = Math.round(s / step), a = circuit.points[i - 1]!, b = circuit.points[i + 1]!, l = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / l, uz = (b.z - a.z) / l

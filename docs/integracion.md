@@ -44,7 +44,7 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 `movers` de `src/world/terrain.ts` es la lista de cuerpos circulares en movimiento. `createTraffic(fijos, errantes)` agrega ahí sus autos y resolve los trata como obstáculos. Los fijos dan vueltas a la circunvalación; los errantes recorren las calles del valle y reaparecen lejos del repartidor cuando los deja atrás.
 
-`src/world/fleet.ts` es la tabla de tipos de vehículo: medidas, círculos de choque, velocidades, colores, bocina, rutas permitidas, frecuencia y ayuda. El tráfico no conoce ningún tipo por su nombre. Agregar uno es una fila más y su carrocería en `bodywork` de `src/world/cars.ts`; `src/world/fleet.test.ts` revisa que medidas, modelo y choques coincidan. El último parámetro de `createTraffic` dice cuántos son especiales.
+`src/world/fleet.ts` es la tabla de tipos de vehículo: medidas, círculos de choque, velocidades, colores, bocina, rutas permitidas, frecuencia y ayuda. El tráfico no conoce ningún tipo por su nombre. Agregar uno es una fila más y su carrocería en `src/world/bodywork.ts`, hecha con las herramientas de `carKit`; `src/world/fleet.test.ts` revisa que medidas, modelo y choques coincidan. El último parámetro de `createTraffic` dice cuántos especiales hay a la vez: cada vez que uno queda fuera de la vista sale otro tipo, elegido por `share`, y nunca dos iguales. Con una lista de tipos salen siempre esos, para las pruebas. `voice` es el sonido propio de un tipo, que va en `traffic.sounds`, y `engine` el tono de su motor. `pace.chase` y `pace.pass` son las velocidades con que alcanza y adelanta al repartidor; los que nunca lo alcanzan aparecen delante.
 
 `src/world/dust.ts` levanta lo que las ruedas sacan del suelo: nubes de polvo y terrones en tierra, briznas y algún pétalo en el pasto, paja en los cultivos y barro o gotas con lluvia. La tabla `gives` dice cuánto suelta cada suelo por metro; los colores salen de `dustOf`. Lo usa `src/world/wake.ts`.
 
@@ -54,9 +54,17 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 ### Remolque
 
-`src/main.ts` une las dos partes, que no se conocen. Cada cuadro pide `traffic.anchor(foco, remolcado)`, que da la cola del vehículo con cuerda más cercano (posición, rumbo con la convención de Pose y velocidad), y la entrega con `driver.tow(ancla)` antes de `driver.step`. Como el tráfico se mueve después, el ancla llega con un cuadro de atraso y `src/vehicles/tow.ts` la adelanta por su cuenta dentro del paso. Mientras `feedback.towed` sea verdadero, `traffic.update` recibe la posición de la mano (objeto `grip` del modelo): con ella dibuja la cuerda, acelera y no reubica el vehículo. `traffic.hail(foco)` responde al timbre y `traffic.engine` y `traffic.tightened` alimentan el sonido.
+`src/main.ts` une las dos partes, que no se conocen. Cada cuadro pide `traffic.anchor(foco, remolcado)`, que da la cola del vehículo con cuerda más cercano (posición, rumbo con la convención de Pose y velocidad), y la entrega con `driver.tow(ancla)` antes de `driver.step`. Como el tráfico se mueve después, el ancla llega con un cuadro de atraso y `src/vehicles/tow.ts` la adelanta por su cuenta dentro del paso. La cola (`Tail`) dice también cuánto mide la cuerda, a qué altura va amarrada y, si es una baranda, su medio ancho y a qué distancia se acomoda el repartidor; lo que falte toma los valores de `towing`. Mientras `feedback.towed` sea verdadero, `traffic.update` recibe la posición de la mano (objeto `grip` del modelo): con ella dibuja la cuerda, acelera y no reubica el vehículo. `traffic.hail(foco)` responde al timbre y `traffic.engine` y `traffic.tightened` alimentan el sonido.
 
 Los valores para ajustar jugando están al inicio de `src/vehicles/tow.ts` (alcance, distancia, vaivén, resorte y cuándo se suelta), de `src/world/traffic.ts` (oído, aparición, adelantamiento) y en `tow` de cada fila de `fleet`.
+
+Para tomar la cuerda hacen falta las dos ruedas en el suelo: con el botón apretado durante un salto, se agarra al caer. Remolcado no se puede saltar ni juntar impulso, y un golpe contra un portón suelta la mano.
+
+El rebufo sigue el mismo camino, sin botón. Cada cuadro `src/main.ts` pide `traffic.shelter(foco)`, la cola de la caja más cercana con el rumbo de su estela, y la entrega con `driver.draft(cola)`. Todo el efecto vive en `src/vehicles/draft.ts`: entre 3 y 9 m detrás y a menos de 1 m del centro baja la resistencia del aire y la velocidad máxima sube a 12 m/s, con medio segundo para entrar y otro para salir. Quien sigue pedaleando se acomoda a unos 4,4 m de la caja en vez de chocarla. El tráfico solo pone la caja y, con `draft` en la fila del vehículo, la velocidad a la que baja mientras lleva a alguien detrás. En el rebufo se puede saltar.
+
+Un vehículo de más de 6 m mira antes de cruzar un empalme: si en ese rato va a pasar alguien, lo espera.
+
+Los paraderos están en `halts` de `src/world/stops/bus.ts`, uno por sentido en cada lugar. Un vehículo con `stops` en su fila se arrima a la orilla, para allí esos segundos y sigue; los demás esperan detrás sin impacientarse. Cada vehículo pone los dos ejes sobre su pista, así que uno largo corta la curva por el medio en vez de barrer la pista contraria. Aun así el bus solo entra a `circuit`: en los empalmes de las otras calles sus esquinas pasan al otro lado.
 
 ### Atajos con portón
 
@@ -113,7 +121,7 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - Controls suma grab, verdadero mientras se mantiene el botón. DriveFeedback suma towed: verdadero al ir remolcado, falso cuando hay una cuerda al alcance y ausente en otro caso. Driver suma tow(ancla?).
 - DriveFeedback suma cargo y Driver suma carry(tipo). Con la carga normal no se informa nada.
 - Las formas compartidas (`sketch`, `clay`, `hen`) viven en `src/core/shapes` para que src/vehicles no dependa de src/world.
-- El audio suma las señales gravel, bleat, moo, cluck, quack, bark, meow, crack, creak, slosh, coo, toot y rope, y engine(cercanía, velocidad, esfuerzo) para un motor próximo.
+- El audio suma las señales gravel, bleat, moo, cluck, quack, bark, meow, crack, creak, slosh, coo, toot y rope, y engine(cercanía, velocidad, esfuerzo, tono?) para un motor próximo.
 - Desaparecen los días: Day, Order.day, title y size, GameState.day, la acción nextDay y el evento dayEnd.
 - Order pasa a tener id, chain, requires, person, message, cargo, pickupId, destinationId, reactions (perfect y rough), change y after, estos dos opcionales. Outcome es 'perfect' o 'rough'.
 - GameState suma results, con el resultado de cada pedido completado. El evento delivered lleva el pedido y su resultado. SaveV1 pasa a SaveV2.
@@ -135,6 +143,8 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - HUD.cargo.carry es opcional: solo existe en modo desarrollo y es lo que habilita la tecla C.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 
+- Aparece Tail, una Pose con las medidas de la cuerda o la baranda, todas opcionales. Driver.tow la recibe en vez de la posición sola.
+- Driver suma draft(cola?) y DriveFeedback suma draft (0 a 1), presente solo al abrigo del viento detrás de un vehículo grande.
 - Controls suma crouch y hop. DriveFeedback suma crouch (0 a 1), air (metros bajo la rueda más baja, solo durante un salto) y landed (0 a 1, en el cuadro de la caída), todos opcionales.
 
 ## Estado y eventos

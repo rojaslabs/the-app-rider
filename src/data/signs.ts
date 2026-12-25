@@ -29,6 +29,7 @@ export const signTexts = {
 export const boards = { town: 'VILLA JUNCO', station: 'CAFÉ · GASOLINA', camp: 'CAMPING LOS PINOS', winery: 'BODEGA LOS VIÑEDOS', boats: 'LAGUNA DEL SUR', pass: 'ALTO DEL CÓNDOR · 62 m',
   port: 'PUERTO VIEJO', fish: 'MERCADO DE PESCADORES', fair: 'FERIA DEL LLANO', airfield: 'AERÓDROMO JUNCO', cinema: 'AUTOCINE ESTRELLA', balloons: 'CAMPO DE GLOBOS',
   observatory: 'OBSERVATORIO', mine: 'MINA VIEJA', giant: 'EL ABUELO · 1.200 años', dino: 'DON DINO', maze: 'LABERINTO VERDE', descent: 'DESCENSO DEL CÓNDOR',
+  beach: 'PLAYA LARGA', condor: 'ALTO DEL CÓNDOR', pines: 'TORRE DEL PINAR', wreck: 'EL NAUFRAGIO',
 }
 // Signs that point at one place. The arrow is added by the side it lies on.
 export const wayNames = {

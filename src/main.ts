@@ -118,8 +118,8 @@ const gulls = lakeGulls()
 const attractions = createAttractions()
 const waterfalls = createWaterfalls()
 const splash = createSplash()
-// One of them is special: it does something for whoever rings the bell.
-const traffic = createTraffic(software ? 1 : 6, software ? 0 : 6, Math.random, 1)
+// Two of them are special: they do something for the rider.
+const traffic = createTraffic(software ? 1 : 6, software ? 0 : 5, Math.random, software ? 1 : 2)
 const rainfall = createRainfall(software ? 500 : 2600)
 const rides = createRides(), animals = createAnimals(world), soundscape = createSoundscape(traffic, animals)
 // Loose leaves, cones and flowers around the rider; fewer without a graphics card.
@@ -344,6 +344,7 @@ function tick(now: number) {
       canvas.focus({ preventScroll: true })
     }
     driver.tow(traffic.anchor(driver.focus, driver.feedback?.towed))
+    driver.draft(traffic.shelter(driver.focus))
     ram(dt, controls.brake ? 0 : controls.throttle)
     game.updatePose(driver.step(dt, controls, world))
     controlsHost.toggleAttribute('data-rope', driver.feedback?.towed !== undefined)
@@ -467,7 +468,7 @@ function tick(now: number) {
     }
   }
   const { engine } = traffic
-  audio.engine(hud.paused ? 0 : engine.near, engine.speed, engine.effort)
+  audio.engine(hud.paused ? 0 : engine.near, engine.speed, engine.effort, engine.pitch)
   // Heard from the rider, but left and right are the ones of the picture.
   rig.camera.getWorldDirection(gaze)
   audio.surround({ x: driver.focus.x, z: driver.focus.z, yaw: Math.atan2(gaze.x, -gaze.z) }, hud.paused ? [] : [...traffic.sounds, ...changes.sounds, ...soundscape.sounds])

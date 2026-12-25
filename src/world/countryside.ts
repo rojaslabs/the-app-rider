@@ -14,6 +14,7 @@ import { junctionMesh, roadMesh, type Stretch } from './roadmesh'
 import { groundHeight } from './relief'
 import { onBridge } from './roads'
 import { autumn, leaves, needles, sketch, sketchTree, type Sketch } from './sketch'
+import { halts } from './stops/bus'
 import { undergrowth, stretchesIn } from './undergrowth'
 import { allZones, extent, zone, type Body, type Zone } from './zones'
 
@@ -214,7 +215,7 @@ function posts(brush: Brush, route: Stretch['route'], first: number, last: numbe
     const a = route.points[i - 1]!, b = route.points[i]!, l = Math.hypot(b.x - a.x, b.z - a.z)
     for (const side of [-1, 1]) {
       const off = route.width / 2 + .55, p = { x: a.x - (b.z - a.z) / l * side * off, z: a.z + (b.x - a.x) / l * side * off }
-      if (onBridge(p.z) || !clearGround(p, .2)) continue
+      if (onBridge(p.z) || !clearGround(p, .2) || halts.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 5)) continue
       const post = brush(p.x, p.z, Math.atan2(b.x - a.x, b.z - a.z), false)
       post('box', '#eef0ea', 0, .42, 0, .11, 1, .08)
       post('box', '#23282b', 0, .76, 0, .115, .16, .085)
