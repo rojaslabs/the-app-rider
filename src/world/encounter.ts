@@ -2,6 +2,7 @@ import { Group, Vector3, type Object3D } from 'three'
 import type { Point, Terrain } from '../core/contracts'
 import { createPerson, type Person } from './folk'
 import { looks } from './looks'
+import { movers } from './terrain'
 
 // Where each place's people wait. With a door they stay inside until the rider comes near.
 const posts: Readonly<Record<string, { wait: Point, door?: Point }>> = {
@@ -25,9 +26,18 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
   let ready: { id: string, person: Person } | undefined
   let scene: { t: number, meet: Point, load: Object3D, from: Vector3, spin: number, taken: boolean, shot: Shot, view: Shot | undefined } | undefined
   let held: Object3D | undefined, after = 0
+  // The rider brakes for whoever waits; during the scene nobody rides.
+  const body = { x: 0, z: 0, r: .22, alive: true }
+  function stand(there: boolean) {
+    if (host) Object.assign(body, { x: host.x, z: host.z })
+    const i = movers.indexOf(body)
+    if (there && i < 0) movers.push(body)
+    else if (!there && i >= 0) movers.splice(i, 1)
+  }
 
   function leave() {
     if (!host) return
+    stand(false)
     held?.removeFromParent()
     held = undefined
     host.person.root.removeFromParent()
@@ -87,6 +97,7 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
   function begin(load: Object3D, rider: Rider, camera: Point, aspect: number, view?: { from: { x: number, y: number, z: number }, at: { x: number, y: number, z: number } }) {
     if (!host) arrive()
     if (!host) return false
+    stand(false)
     // Beside the rear wheel, on whichever side is closer.
     const right = { x: Math.cos(rider.yaw), z: Math.sin(rider.yaw) }, back = { x: -Math.sin(rider.yaw), z: Math.cos(rider.yaw) }
     const sides = [1, -1].map(side => ({ x: rider.x + right.x * side * .98 + back.x * .5, z: rider.z + right.z * side * .98 + back.z * .5 }))
@@ -170,8 +181,9 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
       const { door, wait } = host.post
       if (door && host.inside && away < 15) host.inside = false
       if (!host.inside) {
-        const left = Math.hypot(wait.x - host.x, wait.z - host.z)
-        pace = walk(dt, wait, left > .15 ? 1.5 : 0, rider, 1.25)
+        // On the way to their place they let a bicycle pass, and once there nobody moves them.
+        const left = Math.hypot(wait.x - host.x, wait.z - host.z), near = Math.hypot(rider.x - host.x, rider.z - host.z) < 1.8
+        pace = left > .15 && !near ? walk(dt, wait, 1.5, rider, 0) : 0
         if (left > .3) face = Math.atan2(wait.x - host.x, wait.z - host.z)
         else if (away > 34) face = host.yaw
         else if (away > 4.5 && away < 26 && Math.sin(seconds * .9) > -.2) gesture = 'wave'
@@ -179,6 +191,7 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
     }
     host.yaw += angle(face - host.yaw) * (1 - Math.exp(-9 * dt))
     person.root.visible = !host.inside
+    stand(!host.inside && !scene)
     person.root.position.set(host.x, terrain.height(host), host.z)
     person.root.rotation.y = host.yaw
     person.update(dt, seconds, gesture, pace)

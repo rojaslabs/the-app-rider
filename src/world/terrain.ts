@@ -15,8 +15,10 @@ import { zonesNear } from './zones'
 import type { Point, Terrain } from '../core/contracts'
 
 export type { Road } from './roads'
-// Round bodies in motion, such as traffic, that stop a rider like any other obstacle.
-export const movers: { x: number, z: number, r: number }[] = []
+// Round bodies in motion, such as traffic, that stop a rider like any other obstacle. The ones that are
+// `alive` are people: they stay where they are and the rider brakes for them.
+export type Mover = { x: number, z: number, r: number, alive?: boolean }
+export const movers: Mover[] = []
 // Gates of shortcuts that nobody has opened yet. They are not walls to brace for: `ahead` knows nothing
 // about them, so the bicycle arrives at full speed.
 export const closed: Gateway[] = []
@@ -121,7 +123,9 @@ const stride = .2, probe = Math.PI / 12
 function lookAhead(from: Point, yaw: number, bend: number, reach: number) {
   const radius = .45
   const near = [...edges, ...zonesNear(from, reach + 2).flatMap(o => o.bodies.filter(b => b.solid || b.long))].filter(o => Math.abs(o.x - from.x) < o.w + reach + 2 && Math.abs(o.z - from.z) < o.d + reach + 2)
-  const open = (p: Point) => ashore(p, radius) === p && !tooSteep(p) && !near.some(o =>
+  const folk = movers.filter(o => o.alive && Math.hypot(o.x - from.x, o.z - from.z) < reach + 2)
+  const met = (p: Point) => folk.some(o => Math.hypot(p.x - o.x, p.z - o.z) < radius + o.r)
+  const open = (p: Point) => ashore(p, radius) === p && !tooSteep(p) && !met(p) && !near.some(o =>
       Math.hypot(Math.max(0, Math.abs(p.x - o.x) - o.w), Math.max(0, Math.abs(p.z - o.z) - o.d)) < radius + o.r)
   if (!open(from)) return
   let p = from, way = yaw
@@ -133,11 +137,12 @@ function lookAhead(from: Point, yaw: number, bend: number, reach: number) {
     for (let part = .5; part > .1; part /= 2)
       if (open({ x: p.x + (next.x - p.x) * (free + part), z: p.z + (next.z - p.z) * (free + part) })) free += part
     distance += free * stride
+    const alive = met(next) && { alive: true }
     // The smallest turn that leaves a clear way along the edge.
     const clear = (turn: number) => [.3, .6, .9, 1.2].every(d => open({ x: p.x + Math.sin(way + turn) * d, z: p.z - Math.cos(way + turn) * d }))
     const first = bend < 0 ? -1 : 1
-    for (let k = 1; k <= 8; k++) for (const side of [first, -first]) if (clear(k * probe * side)) return { distance, turn: k * probe * side }
-    return { distance, turn: first * Math.PI / 2 }
+    for (let k = 1; k <= 8; k++) for (const side of [first, -first]) if (clear(k * probe * side)) return { distance, turn: k * probe * side, ...alive }
+    return { distance, turn: first * Math.PI / 2, ...alive }
   }
 }
 

@@ -40,7 +40,7 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
   root.name = 'neighbours'
   const folk = spots.map((spot, i) => {
     const [[x, z]] = spot.at as [readonly [number, number]]
-    return { spot, x, z, yaw: spot.face ?? 0, leg: 0, rest: 1 + i % 4, wave: 0, calm: 0, aside: 0, home: true, body: { x, z, r: girth }, person: undefined as Person | undefined, asked: false }
+    return { spot, x, z, yaw: spot.face ?? 0, leg: 0, rest: 1 + i % 4, wave: 0, calm: 0, body: { x, z, r: girth, alive: true }, person: undefined as Person | undefined, asked: false }
   })
   type Neighbour = typeof folk[number]
   const awake = ({ spot: { hours } }: Neighbour, hour: number) => !hours || (hour > hours[0] && hour < hours[1])
@@ -72,26 +72,19 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
     o.calm -= dt
     o.wave -= dt
     if ((bell && away < 28 && o.calm < 18) || (away < 13 && o.calm <= 0)) { o.wave = 2.3; o.calm = 22 }
-    // Whoever is about to be run over steps aside, to the side where they already are.
+    // Nobody jumps aside: whoever strolls stops while a bicycle comes their way, and it is the rider who brakes.
     const soon = fast > 1 ? (dx * vx + dz * vz) / fast ** 2 : -1, miss = fast > 1 ? (dx * -vz + dz * vx) / fast : 9
-    if ((soon > 0 && soon < 1.4 && Math.abs(miss) < 1.05) || away < .95) o.aside = .3
+    const wary = away < 1.9 || (soon > 0 && soon < 2.5 && Math.abs(miss) < 2.6)
     let pace = 0, gesture: Gesture = 'idle', face = spot.face ?? o.yaw
-    if (o.aside > 0) {
-      o.aside -= dt
-      o.home = false
-      const side = Math.sign(miss) || 1, [ux, uz] = fast > 1 ? [-vz / fast * side * Math.sign(rider.speed), vx / fast * side * Math.sign(rider.speed)] : [dx / (away || 1), dz / (away || 1)]
-      pace = step(o, ux, uz, 2.6, dt)
-      face = Math.atan2(-dx, -dz)
-    } else if (o.wave > 0 || (away < 5.5 && fast < 1.5)) face = Math.atan2(-dx, -dz)
-    else {
-      const [x, z] = spot.at[o.leg]!, left = Math.hypot(x - o.x, z - o.z), strolls = spot.at.length > 1
-      if (left > .12 && (strolls || !o.home) && (o.rest -= dt) <= 0) {
+    if (o.wave > 0 || wary || (away < 5.5 && fast < 1.5)) face = Math.atan2(-dx, -dz)
+    else if (spot.at.length > 1) {
+      const [x, z] = spot.at[o.leg]!, left = Math.hypot(x - o.x, z - o.z)
+      if (left > .12 && (o.rest -= dt) <= 0) {
         pace = step(o, (x - o.x) / left, (z - o.z) / left, Math.min(spot.pace ?? 1.2, left / dt), dt)
         face = Math.atan2(x - o.x, z - o.z)
       } else if (left <= .12) {
-        o.home = true
         o.rest = 1.5 + 3.5 * Math.abs(Math.sin(seconds * 7 + x))
-        if (strolls) o.leg = (o.leg + 1) % spot.at.length
+        o.leg = (o.leg + 1) % spot.at.length
       }
     }
     if (o.wave > 0) gesture = 'wave'

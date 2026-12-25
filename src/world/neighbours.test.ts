@@ -64,19 +64,29 @@ it('waves to whoever passes by or rings the bell, looking at them', () => {
   town.dispose()
 })
 
-it.each([20, 60, 120])('steps out of the way of a bicycle and goes back, at %i images per second', rate => {
-  const town = createNeighbours(terrain, tailor), i = spots.findIndex(o => o.look === 7), { x, z } = town.folk[i]!, dt = 1 / rate
-  // Along the open grass, straight towards them.
-  const rider = { x: x + .2, z: z + 14, yaw: 0, speed: 7 }
-  let closest = Infinity
-  settle(town, rider)
-  for (let t = 0; t < 4; t += dt) {
-    rider.z -= rider.speed * dt
-    town.update(dt, t, rider, 12)
-    closest = Math.min(closest, Math.hypot(rider.x - town.folk[i]!.x, rider.z - town.folk[i]!.z))
+it('stays put when a bicycle comes straight at them, and is there to brake for', () => {
+  const town = createNeighbours(terrain, tailor)
+  for (const look of [7, 8]) {
+    const i = spots.findIndex(o => o.look === look), start = town.folk[i]!, rider = { x: start.x + .2, z: start.z + 9, yaw: 0, speed: 3 }
+    settle(town, rider)
+    const { x, z } = town.folk[i]!
+    for (let t = 0; t < 2.8; t += .05) {
+      rider.z -= rider.speed * .05
+      town.update(.05, t, rider, 12)
+    }
+    expect(Math.hypot(town.folk[i]!.x - x, town.folk[i]!.z - z), `${look}`).toBeLessThan(.05)
+    expect(Math.cos(town.folk[i]!.yaw - Math.atan2(rider.x - x, rider.z - z))).toBeGreaterThan(.9)
+    // A rider further back sees them on the way.
+    const seen = terrain.ahead!({ x, z: z + 4 }, 0, 0, 6)
+    expect(seen).toMatchObject({ alive: true })
+    expect(seen!.distance).toBeGreaterThan(3)
   }
-  expect(closest).toBeGreaterThan(.55)
-  for (let t = 4; t < 16; t += dt) town.update(dt, t, rider, 12)
-  expect(Math.hypot(town.folk[i]!.x - x, town.folk[i]!.z - z)).toBeLessThan(.2)
+  town.dispose()
+})
+
+it('goes on with the walk once the bicycle has gone', () => {
+  const town = createNeighbours(terrain, tailor), i = spots.findIndex(o => o.look === 8), { x, z } = town.folk[i]!
+  for (let t = 0; t < 30; t += .05) town.update(.05, t, { x: x + 30, z, yaw: Math.PI / 2, speed: 5 }, 12)
+  expect(Math.hypot(town.folk[i]!.x - x, town.folk[i]!.z - z)).toBeGreaterThan(4)
   town.dispose()
 })

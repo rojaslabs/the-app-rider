@@ -82,7 +82,8 @@ export interface Terrain {
   wade?(p: Point): number
   // Lasting edge (wall, railing, shore) on the way ahead: how far it is and the turn, right
   // positive, that would run along it. `bend` is how much the path curves, in radians per metre.
-  ahead?(from: Point, yaw: number, bend: number, reach: number): { distance: number, turn: number } | undefined
+  // `alive` when it is a person: a rider never touches them, however slowly they go.
+  ahead?(from: Point, yaw: number, bend: number, reach: number): { distance: number, turn: number, alive?: boolean } | undefined
 }
 export type POI = { id: string; name: string; position: Point; radius: number }
 export interface World extends Terrain {

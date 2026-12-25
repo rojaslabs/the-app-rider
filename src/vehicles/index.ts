@@ -48,20 +48,25 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
   })
 
   // Riding straight at a wall, a railing or the shore, the rider locks the rear wheel in time.
-  // Steering clear or braking first leaves the decision to the player. Returns the braking, in m/s².
-  function brace(dt: number, { steer, brake }: Controls, world: Terrain) {
+  // Steering clear or braking first leaves the decision to the player. For a person they always stop,
+  // even if it would be just a graze or at walking pace. Returns the braking, in m/s².
+  function brace(dt: number, { throttle, steer, brake }: Controls, world: Terrain) {
     rest = Math.max(0, rest - dt)
-    if (!world.ahead || brake || speed < (saving ? .1 : 3)) {
+    if (!world.ahead || brake || speed < 0 || (saving && speed < .1)) {
       if (!saving || brake) { saving = undefined; return 0 }
       return 6
     }
-    const most = cargo.load.brake, start = Math.min(8.5, most * .8), margin = .7
-    const bend = steer * swerve(speed) * cargo.load.turn / speed
+    if (speed < .1 && throttle <= 0) return 0
+    const most = cargo.load.brake, start = Math.min(8.5, most * .8), margin = .7, pace = Math.max(speed, 1)
+    const bend = steer * swerve(pace) * cargo.load.turn / pace
     const edge = world.ahead({ x, z }, yaw, bend, speed ** 2 / (2 * start) + margin + .4)
-    if (!edge || Math.abs(edge.turn) < .75) { saving = undefined; return 0 }
+    if (!edge || !(edge.alive || (Math.abs(edge.turn) >= .75 && speed >= (saving ? .1 : 3)))) { saving = undefined; return 0 }
     const needed = speed ** 2 / (2 * Math.max(.05, edge.distance - margin))
+    // Nobody pushes their way through people: with one right in front, the bicycle waits.
+    if (edge.alive && !saving && speed < 1.2) return edge.distance < margin ? 6 : 0
     if (!saving && needed < start) return 0
-    saving ??= { swing: Math.max(-1.25, Math.min(1.25, edge.turn)), from: speed }
+    // The faster, the more the tail comes round.
+    saving ??= { swing: Math.sign(edge.turn) * Math.max(.8, Math.min(1.25, Math.abs(edge.turn))) * Math.min(1, (speed / 4) ** 2), from: speed }
     return Math.max(4, Math.min(most, needed))
   }
 
