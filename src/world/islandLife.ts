@@ -141,37 +141,43 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
   keeper.add(rightArm, leftArm)
   balcony.add(keeper)
 
-  // ── 2. Fuente de la Plaza de los Tilos viva: chorros, espuma, salpicaduras e iluminación ──
+  // ── 2. Fuente de la Plaza de los Tilos viva: chorros parabólicos, ondas e iluminación ──
   const fountainGroup = new Group()
   fountainGroup.position.set(fountainSpot.x, island.level, fountainSpot.z)
   root.add(fountainGroup)
 
-  const tiers = [
-    { y: .72, r: 3.84, drop: .58, streams: 16, beads: 3 },
-    { y: 1.82, r: 2.48, drop: 1.1, streams: 12, beads: 4 },
-    { y: 2.92, r: 1.24, drop: 1.1, streams: 8, beads: 4 },
+  const arcs = [
+    // Finial jets -> Tier 3 basin (y = 2.94, flat rim = 1.05)
+    { r0: .08, r1: .72, y0: 4.24, y1: 2.94, lift: .62, streams: 8, beads: 5 },
+    // Tier 3 flat rims (r = 1.24) -> Tier 2 basin (y = 1.84, flat rim = 2.24)
+    { r0: 1.24, r1: 1.72, y0: 2.91, y1: 1.84, lift: .08, streams: 8, beads: 5 },
+    // Tier 2 flat rims (r = 2.42) -> Tier 1 basin (y = 0.74, flat rim = 3.53)
+    { r0: 2.42, r1: 3.05, y0: 1.81, y1: .74, lift: .08, streams: 8, beads: 5 },
   ] as const
-  const streamCount = tiers.reduce((sum, t) => sum + t.streams * t.beads, 0) + 16 // +16 crowning jet droplets
-  const waterMat = new MeshLambertMaterial({ color: '#c4f2fa', flatShading: true, transparent: true, opacity: .86, depthWrite: false })
+  const streamCount = arcs.reduce((sum, a) => sum + a.streams * a.beads, 0)
+  const waterMat = new MeshLambertMaterial({ color: '#c8f4fc', flatShading: true, transparent: true, opacity: .88, depthWrite: false })
   const streamsMesh = new InstancedMesh(new IcosahedronGeometry(1, 0), waterMat, streamCount)
   streamsMesh.frustumCulled = false
+  for (let i = 0; i < streamCount; i++) streamsMesh.setMatrixAt(i, hidden)
   fountainGroup.add(streamsMesh)
 
+  // Small landing splash ripples strictly inside the three octagonal basins (8 per tier = 24).
   const ringCount = 24
   const foamMat = new MeshBasicMaterial({ color: '#ecfbff', transparent: true, opacity: .55, depthWrite: false, side: DoubleSide })
-  const foamMesh = new InstancedMesh(new RingGeometry(.78, 1, 24).rotateX(-quarter), foamMat, ringCount)
+  const foamMesh = new InstancedMesh(new RingGeometry(.72, 1, 14).rotateX(-quarter), foamMat, ringCount)
   foamMesh.frustumCulled = false
+  for (let i = 0; i < ringCount; i++) foamMesh.setMatrixAt(i, hidden)
   fountainGroup.add(foamMesh)
 
-  // Underwater illumination rings (light up at night or in the rain).
+  // Octagonal underwater illumination rings (match the 8-sided bowls, light up at night or in the rain).
   const glowMat = new MeshBasicMaterial({ color: '#7ef3ea', transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending })
   const warmMat = new MeshBasicMaterial({ color: '#ffdf92', transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending })
   const glowRings: Mesh[] = []
-  for (const { y, r } of [{ y: .735, r: 3.62 }, { y: 1.835, r: 2.26 }, { y: 2.935, r: 1.02 }]) {
-    const outer = new Mesh(new RingGeometry(r * .56, r, 24).rotateX(-quarter), glowMat)
+  for (const { y, r } of [{ y: .752, r: 3.65 }, { y: 1.852, r: 2.28 }, { y: 2.952, r: 1.04 }]) {
+    const outer = new Mesh(new RingGeometry(r * .56, r, 8).rotateX(-quarter), glowMat)
     outer.position.y = y
-    const inner = new Mesh(new RingGeometry(r * .25, r * .58, 24).rotateX(-quarter), warmMat)
-    inner.position.y = y + .005
+    const inner = new Mesh(new RingGeometry(r * .22, r * .58, 8).rotateX(-quarter), warmMat)
+    inner.position.y = y + .004
     fountainGroup.add(outer, inner)
     glowRings.push(outer, inner)
   }
@@ -342,7 +348,7 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
       const act = Math.max(0, Math.min(3, showAge - .55))
       const strike = Math.sin(act * Math.PI * 3.2) ** 2 * Math.sin(Math.min(1, act / 3) * Math.PI)
       rightArm.rotation.x = -.6 - strike * 1.35
-      leftArm.rotation.z = 2.4 + .32 * Math.sin(seconds * 9)
+      leftArm.rotation.z = .08
       bellPivot.rotation.x = .26 * Math.sin(act * Math.PI * 3.2) * Math.sin(Math.min(1, act / 3) * Math.PI)
     } else {
       rightArm.rotation.x = 0
@@ -362,45 +368,34 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
       fountainLight.intensity = fountainLight.visible ? 26 * glow * pulse : 0
     }
 
-    if (fDist < 120) {
-      let idx = 0
-      // Top crowning arcs from the finial into the highest bowl.
-      for (let i = 0; i < 16; i++) {
-        const a = (i % 8) * Math.PI / 4 + Math.sin(seconds * .4) * .08
-        const t = (seconds * 1.35 + i * .37) % 1
-        const r = .08 + t * .88
-        const y = 4.22 + 1.15 * t - 2.45 * t * t
-        const s = .055 + .035 * Math.sin(Math.PI * t)
-        pos.set(Math.sin(a) * r, y, Math.cos(a) * r)
-        streamsMesh.setMatrixAt(idx++, matrix.compose(pos, spin.identity(), scale.set(s, s * 2.1, s)))
-      }
-      // Tiered falling curtains over all 3 rims.
-      for (const tier of tiers) {
-        for (let s = 0; s < tier.streams; s++) {
-          const a = (s + .5) * Math.PI * 2 / tier.streams
-          for (let b = 0; b < tier.beads; b++) {
-            const t = (seconds * 1.65 + b / tier.beads + (s % 3) * .19) % 1
-            const out = tier.r + .1 * Math.sin(t * Math.PI * .7)
-            const y = tier.y - tier.drop * (t * t * .75 + t * .25)
-            const size = .058 + .022 * Math.sin(t * Math.PI)
-            pos.set(Math.sin(a) * out, y, Math.cos(a) * out)
-            streamsMesh.setMatrixAt(idx++, matrix.compose(pos, spin.identity(), scale.set(size, size * (2.2 + 1.8 * t), size)))
+    const fountainVisible = fDist < 120
+    streamsMesh.visible = foamMesh.visible = fountainVisible
+    if (fountainVisible) {
+      let idx = 0, ringIdx = 0
+      for (const arc of arcs) {
+        const drop = arc.y0 - arc.y1
+        for (let s = 0; s < arc.streams; s++) {
+          const a = (s + .5) * Math.PI * 2 / arc.streams
+          const sx = Math.sin(a), cz = Math.cos(a)
+          for (let b = 0; b < arc.beads; b++) {
+            const t = (seconds * 1.55 + b / arc.beads + (s % 2) * .17) % 1
+            const r = arc.r0 + (arc.r1 - arc.r0) * t
+            const y = arc.y0 + arc.lift * t - (drop + arc.lift) * t * t
+            const dr = arc.r1 - arc.r0, dy = arc.lift - 2 * (drop + arc.lift) * t
+            dir.set(sx * dr, dy, cz * dr).normalize()
+            spin.setFromUnitVectors(up, dir)
+            const size = .038 + .018 * Math.sin(t * Math.PI)
+            pos.set(sx * r, y, cz * r)
+            streamsMesh.setMatrixAt(idx++, matrix.compose(pos, spin, scale.set(size, size * (2.3 + 1.2 * t), size)))
           }
+          // Expanding splash ripple right where this cascade meets the water below.
+          const rt = (seconds * 1.15 + s * .29 + ringIdx * .13) % 1
+          const rr = .08 + .22 * rt
+          pos.set(sx * arc.r1, arc.y1 + .016, cz * arc.r1)
+          foamMesh.setMatrixAt(ringIdx++, matrix.compose(pos, spin.identity(), scale.set(rr, 1, rr)))
         }
       }
       streamsMesh.instanceMatrix.needsUpdate = true
-
-      // Expanding surface foam rings on each tier + base rim.
-      const ringSpecs = [
-        [2.94, .35, 1.05], [1.84, .95, 2.3], [.74, 2.1, 3.65], [.12, 3.6, 4.15],
-      ] as const
-      for (let i = 0; i < ringCount; i++) {
-        const spec = ringSpecs[i % ringSpecs.length]!
-        const t = (seconds * .75 + i / ringCount * 3.7) % 1
-        const r = spec[1] + (spec[2] - spec[1]) * t
-        pos.set(0, spec[0], 0)
-        foamMesh.setMatrixAt(i, matrix.compose(pos, spin.identity(), scale.set(r, 1, r)))
-      }
       foamMesh.instanceMatrix.needsUpdate = true
     }
 
@@ -415,11 +410,11 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
       const count = Math.max(2, Math.round((hopping ? 14 : 4) * intensity))
       for (let k = 0; k < count; k++) {
         const bead = bursts[nextBurst++ % burstCount]!
-        const spread = angle + (random() - .5) * .65
-        bead.p.set(Math.sin(spread) * 3.85, .75 + random() * .35, Math.cos(spread) * 3.85)
-        const out = (.8 + 2.4 * random()) * (.5 + intensity)
-        bead.v.set(Math.sin(spread) * out, (1.4 + 2.5 * random()) * (.6 + .6 * intensity), Math.cos(spread) * out)
-        bead.size = .035 + .045 * random()
+        const spread = angle + (random() - .5) * .55
+        bead.p.set(Math.sin(spread) * 3.35, .78 + random() * .25, Math.cos(spread) * 3.35)
+        const out = (.8 + 2.2 * random()) * (.5 + intensity)
+        bead.v.set(Math.sin(spread) * out, (1.4 + 2.4 * random()) * (.6 + .6 * intensity), Math.cos(spread) * out)
+        bead.size = .032 + .04 * random()
       }
       if (splashCooldown <= 0) {
         fountainSplash = Math.max(.3, intensity)

@@ -32,7 +32,7 @@ it.each([2, 5, 10])('taps every board once at %i m/s, whatever the frame rate', 
   }
 })
 
-it.each(['paving', 'bridge', 'stone', 'forest', 'crop:sunflower'] as const)('counts the same on %s at 20, 60 and 120 fps', key => {
+it.each(['paving', 'stone', 'forest', 'crop:sunflower'] as const)('counts the same on %s at 20, 60 and 120 fps', key => {
   const [slow, normal, fast] = [20, 60, 120].map(fps => ride(key, 61.3, 6, fps).length)
   expect(slow).toBeGreaterThan(5)
   expect([normal, fast]).toEqual([slow, slow])

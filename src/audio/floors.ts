@@ -101,11 +101,11 @@ export const floorSounds: Readonly<Record<Exclude<Floor, 'crop'> | `crop:${Crop}
     level: 3.3, pace: 6, seams: { every: .5, hit: { tones: [[218, 176, .16, .075], [437, 396, .11, .045], [905, 850, .04, .02]], noise: [1050, 2.2, .18, .02] } }, wet: { hiss: .1, hush: .1 },
     skid: { grain: .2, shape: 'bandpass', hz: 720, q: 1.6, gain: .7 }, brake: { grain: .1, shape: 'bandpass', hz: 640, q: 1.4, gain: .12 },
   },
-  // The deck hangs from its cables: deep, ringing, with steel joints.
+  // Paved bridge deck: quiet and smooth like asphalt, without hollow ringing or steel clangs.
   bridge: {
-    roll: [{ grain: 0, shape: 'lowpass', hz: 84, rise: 4, q: 5, gain: .3 }, { grain: 0, shape: 'bandpass', hz: 205, rise: 5, q: 7, gain: .22 }, { grain: 0, shape: 'bandpass', hz: 700, rise: 30, q: .8, gain: .05 }],
-    level: 3.5, pace: 6, seams: { every: 7.5, hit: { tones: [[96, 74, .22, .22], [613, 609, .085, .42], [1427, 1421, .034, .3]], noise: [520, 1.2, .24, .04], echo: [.05, .55] } }, wet: { hiss: .15, hush: 0 },
-    skid: { grain: .1, shape: 'bandpass', hz: 1500, q: 2, gain: .5 }, brake: { grain: 0, shape: 'bandpass', hz: 900, q: 1.4, gain: .08 },
+    roll: [{ grain: 0, shape: 'lowpass', hz: 132, rise: 12, q: .8, gain: .34 }, { grain: 0, shape: 'bandpass', hz: 905, rise: 60, q: .7, gain: .028 }],
+    level: 7, pace: 7, wet: { hiss: .17, hush: 0 },
+    skid: { grain: .1, shape: 'bandpass', hz: 1900, q: 1.8, gain: .46 }, brake: { grain: 0, shape: 'bandpass', hz: 1300, q: 1.2, gain: .06 },
   },
   // Dry blocks with a short answer from the arch below.
   stone: {

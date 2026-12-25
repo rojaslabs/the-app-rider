@@ -163,8 +163,8 @@ export function createSoundscape(traffic: { cars: readonly Passing[] }, animals:
 
     air.rain = rain
     air.trees = Math.min(1, shade)
-    // The bridge is paved: planks and beams only answer from below.
-    air.wood = floor === 'wood' ? 1 : floor === 'bridge' ? .5 : 0
+    // Only the wooden pier resonates like planks under rain.
+    air.wood = floor === 'wood' ? 1 : 0
     const beachDistance = rider.z < -100 ? inland(rider.x, rider.z) : rider.z - offshore(rider.x, 0)
     air.water = Math.max(smooth(1 - beachDistance / 14), smooth(1 - (lagoonAt(rider.x, rider.z) - 1) * 34 / 14), ...pools.map(p => smooth(1 - (away(p, rider) - p.r) / 8)))
   }
