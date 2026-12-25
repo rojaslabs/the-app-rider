@@ -1,13 +1,14 @@
 import { Group, type Object3D } from 'three'
 import type { Point, Terrain } from '../core/contracts'
-import { createPerson, type Gesture, type Person } from './folk'
+import { createActivity, groundedActivities, type Activity } from './activities'
+import { createPerson, type Act, type Gesture, type Person } from './folk'
 import { neighbours as looks } from './looks'
 import type { Tailor } from './tailor'
 import { movers } from './terrain'
 
 // Who lives where, by their place in `looks`. With more than one point they stroll from one to the
 // other; `face` is where they look otherwise, from the south towards the east.
-type Spot = { look: number, at: readonly (readonly [x: number, z: number])[], face?: number, pace?: number, hours?: readonly [from: number, to: number] }
+type Spot = { look: number, at: readonly (readonly [x: number, z: number])[], face?: number, pace?: number, hours?: readonly [from: number, to: number], activity?: Activity }
 const day = [7.5, 20.5] as const, east = Math.PI / 2
 export const spots: readonly Spot[] = [
   // The villa: two children in the park, a chat at the door, a walk by the houses and another by the shore.
@@ -29,10 +30,10 @@ export const spots: readonly Spot[] = [
   { look: 11, at: [[257, 406]], face: -2, hours: day },
   { look: 12, at: [[380, 470]], face: .6, hours: day },
   { look: 15, at: [[44, 455]], face: 1.9, hours: day },
-  { look: 16, at: [[93.7, -201]], face: east, hours: day },
-  { look: 17, at: [[106.3, -213]], face: -east, hours: day },
+  { look: 16, at: [[93.7, -201]], face: east, hours: day, activity: 'chat' },
+  { look: 17, at: [[106.3, -213]], face: -east, hours: day, activity: 'chat' },
   { look: 18, at: [[102.4, -229], [102.4, -196]], pace: .85, hours: day },
-  { look: 19, at: [[2.5, -208]], face: -east },
+  { look: 19, at: [[2.5, -208]], face: -east, activity: 'sit' },
   { look: 20, at: [[-8, -206], [-1, -206], [1, -203]], pace: 1.7, hours: day },
   { look: 21, at: [[4, -333], [39, -333]], pace: .8 },
   { look: 22, at: [[31, -234], [31, -189]], pace: 1.2 },
@@ -42,17 +43,17 @@ export const spots: readonly Spot[] = [
   // Mercado de los Colores shoppers and vendors.
   { look: 26, at: [[98.2, -226], [98.2, -198]], pace: .9, hours: day },
   { look: 27, at: [[101.2, -214], [101.2, -195]], pace: .85, hours: day },
-  { look: 28, at: [[93.7, -219]], face: east, hours: day },
-  { look: 29, at: [[106.3, -201]], face: -east, hours: day },
+  { look: 28, at: [[93.7, -219]], face: east, hours: day, activity: 'chat' },
+  { look: 29, at: [[106.3, -201]], face: -east, hours: day, activity: 'chat' },
   // Plaza de los Tilos strollers and carts.
   { look: 30, at: [[-10, -218], [-10, -206]], pace: .9, hours: day },
   { look: 31, at: [[2.2, -219], [2.2, -209]], pace: .95 },
   { look: 32, at: [[-7, -221], [1, -221]], pace: 1.6, hours: day },
-  { look: 33, at: [[-13.5, -201]], face: -east, hours: day },
-  { look: 34, at: [[11.5, -187.5]], face: east, hours: day },
+  { look: 33, at: [[-13.5, -201]], face: -east, hours: day, activity: 'chat' },
+  { look: 34, at: [[11.5, -187.5]], face: east, hours: day, activity: 'chat' },
   // Torre del Reloj square, avenues, sidewalks, courtyards and west shore pier.
   { look: 35, at: [[12, -331.5], [32, -331.5]], pace: .9 },
-  { look: 36, at: [[22, -331.5]], face: 0 },
+  { look: 36, at: [[22, -331.5]], face: 0, activity: 'stretch' },
   { look: 37, at: [[31.5, -311], [31.5, -264]], pace: 1.1 },
   { look: 38, at: [[12.5, -311], [12.5, -264]], pace: 1.05, hours: day },
   { look: 39, at: [[-39.5, -234], [-39.5, -191]], pace: 1.0, hours: day },
@@ -65,10 +66,10 @@ export const spots: readonly Spot[] = [
   // Playa Brisa beachgoers along boardwalk, cabanas, chiringuito, volleyball court and golden sand.
   { look: 46, at: [[148, -286], [148, -266]], pace: 1.0, hours: day },
   { look: 47, at: [[148, -234], [148, -212]], pace: 1.05, hours: day },
-  { look: 48, at: [[162, -228]], face: -east, hours: day },
+  { look: 48, at: [[162, -228]], face: -east, hours: day, activity: 'chat' },
   { look: 49, at: [[165, -264], [165, -254]], pace: .9, hours: day },
-  { look: 50, at: [[191, -265]], face: east, hours: day },
-  { look: 51, at: [[201, -264]], face: -east, hours: day },
+  { look: 50, at: [[191, -265]], face: east, hours: day, activity: 'volley' },
+  { look: 51, at: [[201, -264]], face: -east, hours: day, activity: 'volley' },
   { look: 52, at: [[186, -248], [204, -248]], pace: 1.15, hours: day },
   { look: 53, at: [[176, -236], [190, -232]], pace: 1.9, hours: day },
   // Extra mainland town, port, beach and fairground walkers.
@@ -95,14 +96,14 @@ export const spots: readonly Spot[] = [
   { look: 72, at: [[-8, -201], [0, -201]], pace: 1.5, hours: day },
   { look: 73, at: [[99.2, -230], [99.2, -204]], pace: .9, hours: day },
   { look: 74, at: [[100.8, -228], [100.8, -200]], pace: .95, hours: day },
-  { look: 75, at: [[93.7, -207]], face: east, hours: day },
-  { look: 76, at: [[106.3, -225]], face: -east, hours: day },
+  { look: 75, at: [[93.7, -207]], face: east, hours: day, activity: 'chat' },
+  { look: 76, at: [[106.3, -225]], face: -east, hours: day, activity: 'chat' },
   { look: 77, at: [[14, -330], [30, -330]], pace: .85 },
   // New green-zone parks around Isla Brisa (gazebo, playground, southwest/southeast lawns, west park).
   { look: 78, at: [[-50, -334], [-40, -334]], pace: .9, hours: day },
-  { look: 79, at: [[-64, -334]], face: 0, hours: day },
+  { look: 79, at: [[-64, -334]], face: 0, hours: day, activity: 'sit' },
   { look: 80, at: [[70, -334], [84, -334]], pace: 1.6, hours: day },
-  { look: 81, at: [[76, -335]], face: 0, hours: day },
+  { look: 81, at: [[76, -335]], face: 0, hours: day, activity: 'chat' },
   { look: 82, at: [[-60, -157], [-48, -157]], pace: .95, hours: day },
   { look: 83, at: [[72, -157], [84, -157]], pace: 1.0, hours: day },
   { look: 84, at: [[-96, -286], [-96, -268]], pace: 1.1, hours: day },
@@ -110,56 +111,56 @@ export const spots: readonly Spot[] = [
   // More Playa Brisa beachgoers across the golden sand, boardwalk, cabanas, lounge and both courts.
   { look: 86, at: [[148, -262], [148, -242]], pace: 1.0, hours: day },
   { look: 87, at: [[155, -286], [155, -274]], pace: .95, hours: day },
-  { look: 88, at: [[164, -271]], face: east, hours: day },
-  { look: 89, at: [[168, -220]], face: -east, hours: day },
+  { look: 88, at: [[164, -271]], face: east, hours: day, activity: 'chat' },
+  { look: 89, at: [[168, -220]], face: -east, hours: day, activity: 'bench' },
   { look: 90, at: [[175, -249], [192, -249]], pace: 1.1, hours: day },
-  { look: 91, at: [[186, -215]], face: east, hours: day },
-  { look: 92, at: [[198, -214]], face: -east, hours: day },
+  { look: 91, at: [[186, -215]], face: east, hours: day, activity: 'volley' },
+  { look: 92, at: [[198, -214]], face: -east, hours: day, activity: 'volley' },
   { look: 93, at: [[206, -288], [206, -268]], pace: 1.2, hours: day },
   { look: 94, at: [[206, -230], [206, -218]], pace: 1.05, hours: day },
-  { look: 95, at: [[178, -265], [184, -262]], pace: 1.8, hours: day },
-  // Playa Brisa wave 3: 30 more beachgoers (swimsuits, trunks & summer attire) across the whole golden shore.
-  { look: 96, at: [[169, -287]], face: east, hours: day },
-  { look: 97, at: [[182, -290]], face: east, hours: day },
-  { look: 98, at: [[194, -283]], face: -east, hours: day },
-  { look: 99, at: [[172, -268]], face: east, hours: day },
-  { look: 100, at: [[187, -272]], face: east, hours: day },
-  { look: 101, at: [[174, -260]], face: 0, hours: day },
-  { look: 102, at: [[188, -255]], face: east, hours: day },
-  { look: 103, at: [[180, -240]], face: east, hours: day },
-  { look: 104, at: [[194, -238]], face: -east, hours: day },
-  { look: 105, at: [[203, -232]], face: east, hours: day },
-  { look: 106, at: [[188, -222], [193, -222]], pace: 1.7, hours: day },
-  { look: 107, at: [[174, -207], [180, -207]], pace: 1.6, hours: day },
-  { look: 108, at: [[167, -198]], face: east, hours: day },
-  { look: 109, at: [[200, -276]], face: east, hours: day },
+  { look: 95, at: [[178, -265]], face: east, hours: day, activity: 'play' },
+  // Playa Brisa wave 3: 30 more beachgoers sunbathing, sitting, stretching, building sandcastles & playing.
+  { look: 96, at: [[169, -287]], face: east, hours: day, activity: 'sunbathe' },
+  { look: 97, at: [[182, -290]], face: east, hours: day, activity: 'sit' },
+  { look: 98, at: [[194, -283]], face: -east, hours: day, activity: 'sunbathe' },
+  { look: 99, at: [[172, -268]], face: east, hours: day, activity: 'sit' },
+  { look: 100, at: [[187, -272]], face: east, hours: day, activity: 'sunbathe' },
+  { look: 101, at: [[174, -260]], face: 0, hours: day, activity: 'stretch' },
+  { look: 102, at: [[188, -255]], face: east, hours: day, activity: 'sunbathe' },
+  { look: 103, at: [[180, -240]], face: east, hours: day, activity: 'sit' },
+  { look: 104, at: [[194, -238]], face: -east, hours: day, activity: 'sunbathe' },
+  { look: 105, at: [[203, -232]], face: east, hours: day, activity: 'sit' },
+  { look: 106, at: [[188, -222]], face: east, hours: day, activity: 'sandcastle' },
+  { look: 107, at: [[174, -207]], face: east, hours: day, activity: 'play' },
+  { look: 108, at: [[167, -198]], face: east, hours: day, activity: 'sunbathe' },
+  { look: 109, at: [[200, -276]], face: east, hours: day, activity: 'sit' },
   { look: 110, at: [[212, -266], [212, -257]], pace: 1.0, hours: day },
   { look: 111, at: [[212, -247], [212, -236]], pace: 1.1, hours: day },
   { look: 112, at: [[209, -274], [209, -262]], pace: 1.15, hours: day },
   { look: 113, at: [[209, -244], [209, -232]], pace: 1.05, hours: day },
-  { look: 114, at: [[170, -248], [178, -248]], pace: 1.8, hours: day },
-  { look: 115, at: [[184, -234], [192, -234]], pace: 1.7, hours: day },
-  { look: 116, at: [[164, -295]], face: east, hours: day },
-  { look: 117, at: [[176, -298]], face: east, hours: day },
-  { look: 118, at: [[188, -294]], face: 0, hours: day },
-  { look: 119, at: [[200, -292]], face: east, hours: day },
+  { look: 114, at: [[170, -248]], face: east, hours: day, activity: 'sandcastle' },
+  { look: 115, at: [[184, -234]], face: 0, hours: day, activity: 'play' },
+  { look: 116, at: [[164, -295]], face: east, hours: day, activity: 'sunbathe' },
+  { look: 117, at: [[176, -298]], face: east, hours: day, activity: 'sit' },
+  { look: 118, at: [[188, -294]], face: 0, hours: day, activity: 'sunbathe' },
+  { look: 119, at: [[200, -292]], face: east, hours: day, activity: 'sit' },
   { look: 120, at: [[154, -264], [154, -252]], pace: .95, hours: day },
   { look: 121, at: [[154, -236], [154, -222]], pace: .9, hours: day },
-  { look: 122, at: [[165, -238]], face: east, hours: day },
-  { look: 123, at: [[171, -243]], face: -east, hours: day },
-  { look: 124, at: [[188, -210]], face: 0, hours: day },
-  { look: 125, at: [[196, -206]], face: east, hours: day },
-  // Isla Brisa roadworks crew: 10 construction workers stationed beside the 4 active street excavations.
-  { look: 126, at: [[-58.5, -255.2]], face: 0, hours: day },
-  { look: 127, at: [[-53.5, -255.2]], face: 0, hours: day },
-  { look: 128, at: [[-56, -244.8]], face: Math.PI, hours: day },
-  { look: 129, at: [[-6.5, -244.8]], face: Math.PI, hours: day },
-  { look: 130, at: [[-1.5, -244.8]], face: Math.PI, hours: day },
-  { look: 131, at: [[-4, -255.2]], face: 0, hours: day },
-  { look: 132, at: [[45.5, -255.2]], face: 0, hours: day },
-  { look: 133, at: [[50.5, -255.2]], face: 0, hours: day },
-  { look: 134, at: [[97.5, -244.8]], face: Math.PI, hours: day },
-  { look: 135, at: [[102.5, -244.8]], face: Math.PI, hours: day },
+  { look: 122, at: [[165, -238]], face: east, hours: day, activity: 'sit' },
+  { look: 123, at: [[171, -243]], face: -east, hours: day, activity: 'sunbathe' },
+  { look: 124, at: [[188, -210]], face: 0, hours: day, activity: 'stretch' },
+  { look: 125, at: [[196, -206]], face: east, hours: day, activity: 'sunbathe' },
+  // Isla Brisa roadworks crew: 10 construction workers actively working and directing beside the 4 excavations.
+  { look: 126, at: [[-58.5, -255.2]], face: 0, hours: day, activity: 'work' },
+  { look: 127, at: [[-53.5, -255.2]], face: 0, hours: day, activity: 'work' },
+  { look: 128, at: [[-56, -244.8]], face: Math.PI, hours: day, activity: 'chat' },
+  { look: 129, at: [[-6.5, -244.8]], face: Math.PI, hours: day, activity: 'work' },
+  { look: 130, at: [[-1.5, -244.8]], face: Math.PI, hours: day, activity: 'work' },
+  { look: 131, at: [[-4, -255.2]], face: 0, hours: day, activity: 'chat' },
+  { look: 132, at: [[45.5, -255.2]], face: 0, hours: day, activity: 'work' },
+  { look: 133, at: [[50.5, -255.2]], face: 0, hours: day, activity: 'work' },
+  { look: 134, at: [[97.5, -244.8]], face: Math.PI, hours: day, activity: 'work' },
+  { look: 135, at: [[102.5, -244.8]], face: Math.PI, hours: day, activity: 'work' },
   // Isla Brisa city wave 3: 30 more residents across sidewalks, avenues, courtyards, plaza, market & parks.
   { look: 136, at: [[-66, -183.5], [-46, -183.5]], pace: 1.0, hours: day },
   { look: 137, at: [[-14, -183.5], [6, -183.5]], pace: .95 },
@@ -202,7 +203,7 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
   root.name = 'neighbours'
   const folk = spots.map((spot, i) => {
     const [[x, z]] = spot.at as [readonly [number, number]]
-    return { spot, x, z, yaw: spot.face ?? 0, leg: 0, rest: 1 + i % 4, body: { x, z, r: girth, alive: true }, person: undefined as Person | undefined, asked: false }
+    return { spot, x, z, yaw: spot.face ?? 0, leg: 0, rest: 1 + i % 4, body: { x, z, r: girth, alive: true }, person: undefined as Person | undefined, act: undefined as Act | undefined, asked: false }
   })
   type Neighbour = typeof folk[number]
   const awake = ({ spot: { hours } }: Neighbour, hour: number) => !hours || (hour > hours[0] && hour < hours[1])
@@ -219,6 +220,7 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
     o.person.root.removeFromParent()
     o.person.dispose()
     o.person = undefined
+    o.act = undefined
     o.asked = false
   }
   // Takes a step, unless something is in the way. Returns the pace.
@@ -234,8 +236,9 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
     // Nobody jumps aside: whoever strolls stops while a bicycle comes their way, and it is the rider who brakes.
     const soon = fast > 1 ? (dx * vx + dz * vz) / fast ** 2 : -1, miss = fast > 1 ? (dx * -vz + dz * vx) / fast : 9
     const wary = away < 1.9 || (soon > 0 && soon < 2.5 && Math.abs(miss) < 2.6)
+    const grounded = !!spot.activity && groundedActivities.has(spot.activity)
     let pace = 0, face = spot.face ?? o.yaw
-    if (wary || (away < 5.5 && fast < 1.5)) face = Math.atan2(-dx, -dz)
+    if (!grounded && (wary || (away < 5.5 && fast < 1.5))) face = Math.atan2(-dx, -dz)
     else if (spot.at.length > 1) {
       const [x, z] = spot.at[o.leg]!, left = Math.hypot(x - o.x, z - o.z)
       if (left > .12 && (o.rest -= dt) <= 0) {
@@ -246,7 +249,7 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
         o.leg = (o.leg + 1) % spot.at.length
       }
     }
-    const gesture: Gesture = 'idle'
+    const gesture: Gesture | Act = pace < .1 && o.act ? o.act : 'idle'
     o.yaw += angle(face - o.yaw) * (1 - Math.exp(-7 * dt))
     o.body.x = o.x
     o.body.z = o.z
@@ -270,6 +273,7 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
           o.asked = true
           void tailor.order(look).then(figure => {
             o.person = createPerson(look, figure)
+            o.act = o.spot.activity ? createActivity(o.spot.activity, o.person.tall / 1.74) : undefined
             o.person.root.visible = false
             root.add(o.person.root)
             added(o.person.root)
