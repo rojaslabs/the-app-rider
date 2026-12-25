@@ -55,3 +55,24 @@ it('makes the rugby ball jump to a side, unlike the round ones', () => {
   expect(swerve('soccer')).toBeLessThan(.02)
   expect(swerve('rugby')).toBeGreaterThan(.15)
 })
+
+it('gives the rugby ball bounces of every height, even higher than the one before', () => {
+  const tops = (sort: Ball, luck: number) => {
+    const props = createProps(flat, () => luck), item = props.items.find(i => i.sort === sort)!, found: number[] = []
+    props.update(1 / 60, { x: item.home.x, z: item.home.z + .8, yaw: 0, speed: 9 })
+    for (let i = 0, up = item.v.y, top = 0; i < 1200 && item.moving; i++) {
+      props.update(1 / 60, { x: item.home.x, z: item.home.z + 10, yaw: 0, speed: 0 })
+      top = Math.max(top, item.p.y)
+      if (up < 0 && item.v.y > 0) { found.push(top); top = 0 }
+      up = item.v.y
+    }
+    // It never gets carried away.
+    expect(item.p.distanceTo(item.home)).toBeLessThan(45)
+    return found
+  }
+  // How much of its height each ball keeps after the first bounce, in several hits.
+  const kept = (sort: Ball) => [.1, .3, .5, .7, .9].map(luck => tops(sort, luck)).filter(o => o.length > 1).map(([first, second]) => second! / first!)
+  const spread = (list: number[]) => Math.max(...list) - Math.min(...list)
+  expect(spread(kept('soccer'))).toBeLessThan(.12)
+  expect(spread(kept('rugby'))).toBeGreaterThan(.25)
+})

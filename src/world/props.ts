@@ -149,14 +149,18 @@ export function createProps(terrain: Pick<Terrain, 'height' | 'resolve'>, random
       const floor = terrain.height(item.p) + height
       if (item.p.y <= floor) {
         item.p.y = floor
+        let back = ball ? ball.bounce : .32
         if (ball?.long && item.v.y < -.9) {
-          // It touches the ground away from its middle, so it jumps off to a side.
+          // It touches the ground away from its middle, under its lower end, so no two bounces are alike:
+          // it jumps to that side, vaults over an end that lands ahead and skids on one that trails.
           axis.set(1, 0, 0).applyQuaternion(item.q)
-          const kick = (ball.long ** 2 - ball.radius ** 2) * axis.y / height ** 2 * item.v.y * 1.6
-          item.v.x += axis.x * kick
-          item.v.z += axis.z * kick
+          const tip = -(ball.long ** 2 - ball.radius ** 2) * axis.y / height ** 2, vault = (item.v.x * axis.x + item.v.z * axis.z) * tip
+          const kick = -item.v.y * tip * 1.6 - Math.max(0, vault) * tip * .5
+          item.v.x = .88 * item.v.x + axis.x * kick
+          item.v.z = .88 * item.v.z + axis.z * kick
+          back = Math.max(.25, Math.min(1.1, ball.bounce - .16 + .4 * Math.abs(axis.y) + .5 * vault / -item.v.y))
         }
-        item.v.y = item.v.y < -.9 ? item.v.y * (ball ? -ball.bounce : -.32) : 0
+        item.v.y = item.v.y < -.9 ? -back * item.v.y : 0
         if (ball) {
           // Roll with the slope.
           const gx = terrain.height({ x: item.p.x + .3, z: item.p.z }) - terrain.height({ x: item.p.x - .3, z: item.p.z })

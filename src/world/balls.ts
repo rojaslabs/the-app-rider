@@ -66,7 +66,7 @@ export const balls: Readonly<Record<Ball, BallKind>> = {
       }`,
   },
   rugby: {
-    radius: .115, long: .175, bounce: .58, drive: 1.2, roll: 1.8, drag: .1,
+    radius: .115, long: .175, bounce: .58, drive: 1.15, roll: 2.6, drag: .12,
     // Four panels sewn from end to end, green points and a thin ring next to each.
     skin: `
       vec3 skin(vec3 p) {
