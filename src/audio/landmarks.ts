@@ -40,6 +40,25 @@ export const chapel: Performer = {
   },
 }
 
+// Isla Brisa clock tower: a four-note chime phrase followed by two warm bronze hour strokes.
+export const clock: Performer = {
+  full: 18, far: 240,
+  begin({ blip }) {
+    const notes = [
+      [659, .11, 1.5, .75], [523, .11, 1.5, .75], [587, .11, 1.5, .75], [392, .12, 2.0, 1.4],
+      [262, .18, 2.9, 1.8], [262, .18, 3.1, 2.0],
+    ] as const
+    let next = 0, step = 0
+    return { play(now) {
+      next ||= now + .1
+      if (step >= notes.length || now < next - .1) return
+      const [hz, gain, length, gap] = notes[step++]!, delay = Math.max(0, next - now)
+      for (const [ratio, share, fade] of [[1, 1, 1], [2, .35, .62], [2.4, .18, .42]] as const) blip(hz * ratio, gain * share, length * fade, delay)
+      next += gap
+    } }
+  },
+}
+
 // A moored boat: the hull nudges its fender, ropes stretch and a halyard taps the mast.
 export const boat: Performer = {
   full: 5, far: 70,

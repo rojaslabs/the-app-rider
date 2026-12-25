@@ -37,6 +37,8 @@ export const spots: readonly Spot[] = [
   { look: 21, at: [[4, -333], [39, -333]], pace: .8 },
   { look: 22, at: [[31, -234], [31, -189]], pace: 1.2 },
   { look: 23, at: [[-92, -299], [-92, -208]], pace: 2.5, hours: day },
+  { look: 24, at: [[150, -264], [150, -238]], pace: .95, hours: day },
+  { look: 25, at: [[206, -262], [206, -238]], pace: 1.35, hours: day },
 ]
 const ordered = 150, drawn = 78, forgotten = 300 // metres to the rider
 const girth = .22

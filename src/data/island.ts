@@ -1,10 +1,16 @@
 // The shoreline is shared by the relief, the bicycle and both maps.
 export const island = { x: 22, z: -250, level: 2.2, landing: -148 }
 
+// Smooth eastern lobe for Playa Brisa (a = 0 points east).
+export const beachArc = (a: number) => Math.max(0, Math.cos(a)) ** 2.2
+
 function radius(a: number) {
   const u = Math.abs(Math.cos(a)) / 150, v = Math.abs(Math.sin(a)) / 120
-  return (u ** 3 + v ** 3) ** (-1 / 3) + 5 * Math.sin(5 * a) + 3 * Math.sin(9 * a)
+  return (u ** 3 + v ** 3) ** (-1 / 3) + 5 * Math.sin(5 * a) + 3 * Math.sin(9 * a) + 56 * beachArc(a)
 }
+
+// Vertical rise per metre inland from the waterline: steep coves elsewhere, wide gentle sand to the east.
+export const beachSlope = (a: number) => .22 - .183 * beachArc(a)
 
 export function coast(a: number, inset = 0) {
   const r = radius(a) - inset

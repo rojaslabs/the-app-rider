@@ -57,10 +57,53 @@ for (const side of [-1, 1]) {
   lot(22 + side * 6.3, -151, .38, .38)
   for (const dz of [-14, 0, 14]) plant(22 + side * 11, -156 + dz, 6)
 }
+
+// Playa Brisa: wide golden beach along the eastern flank, clear of roads and open to ride across.
+export const beachKiosk = { x: 158, z: -228, yaw: Math.PI / 2 } as const
+export const beachArch = { x: 142, z: -250 } as const
+export const beachFire = { x: 168, z: -241 } as const
+export const beachNet = { x: 196, z: -265 } as const
+export const beachTowers = [
+  { x: 176, z: -278, yaw: Math.PI / 2 },
+  { x: 174, z: -219, yaw: Math.PI / 2 },
+] as const
+export const beachUmbrellas: readonly { x: number, z: number, color: string }[] = [
+  { x: 168, z: -290, color: '#d9574a' }, { x: 180, z: -292, color: '#2f7f8a' },
+  { x: 192, z: -285, color: '#e0a33c' }, { x: 170, z: -270, color: '#2f7f8a' },
+  { x: 185, z: -274, color: '#7a5ca0' }, { x: 174, z: -258, color: '#e0a33c' },
+  { x: 186, z: -257, color: '#d9574a' }, { x: 178, z: -242, color: '#7a5ca0' },
+  { x: 192, z: -240, color: '#2f7f8a' }, { x: 201, z: -234, color: '#e0a33c' },
+  { x: 186, z: -224, color: '#d9574a' }, { x: 196, z: -217, color: '#7a5ca0' },
+  { x: 172, z: -209, color: '#e0a33c' }, { x: 184, z: -205, color: '#2f7f8a' },
+  { x: 165, z: -200, color: '#d9574a' }, { x: 198, z: -278, color: '#e0a33c' },
+]
+export const beachCanoes = [
+  { x: 210, z: -282, yaw: 1.35, color: '#2f7fa8' },
+  { x: 212, z: -277, yaw: 1.52, color: '#e0a33c' },
+  { x: 208, z: -213, yaw: 1.72, color: '#c9493b' },
+] as const
+export const beachLamps = [-290, -268, -232, -210].map(z => ({ x: 145.5, z }))
+export const beachSeats = [-280, -260, -240, -220].map(z => ({ x: 145.5, z, yaw: Math.PI / 2 }))
+
+lot(beachKiosk.x, beachKiosk.z, 2.2, 3.2, .25)
+lot(162, -235, .4, .9, .2) // surfboards rack beside the kiosk
+for (const side of [-1, 1]) lot(beachArch.x, beachArch.z + side * 4.4, .32, .32, .12)
+lot(beachFire.x, beachFire.z, 0, 0, .9)
+for (const side of [-1, 1]) lot(beachNet.x, beachNet.z + side * 4.6, 0, 0, .15)
+for (const t of beachTowers) lot(t.x, t.z, .95, .95, .25)
+for (const u of beachUmbrellas) lot(u.x, u.z, 0, 0, .14)
+for (const c of beachCanoes) lot(c.x, c.z, 1.4, .4, .25)
+for (const l of beachLamps) lot(l.x, l.z, 0, 0, .15)
+for (const s of beachSeats) lot(s.x, s.z, .23, .8, .15)
+for (const [x, z, h] of [[138, -298, 7.6], [140, -284, 6.8], [139, -264, 7.2], [139, -236, 7.0], [140, -218, 6.6], [138, -200, 7.8]] as const) {
+  plant(x, z, h)
+}
+
+const onEastBeach = (angle: number) => angle < .62 || angle > Math.PI * 2 - .62
 export const rocks: { x: number, z: number, yaw: number }[] = []
 for (let i = 0; i < 78; i++) {
-  const { x, z } = coast(i * Math.PI / 39, 2.6 + 2 * Math.cos(i * 3.7)), yaw = i * 1.4
-  if (Math.abs(x - island.x) < 12 || i % 12 < 4) continue
+  const angle = i * Math.PI / 39, { x, z } = coast(angle, 2.6 + 2 * Math.cos(i * 3.7)), yaw = i * 1.4
+  if (Math.abs(x - island.x) < 12 || i % 12 < 4 || onEastBeach(angle)) continue
   rocks.push({ x, z, yaw })
   lot(x, z, 0, 0, 1.55)
   lot(x + 1.7 * Math.cos(yaw) + Math.sin(yaw), z + Math.cos(yaw) - 1.7 * Math.sin(yaw), 0, 0, .72)
@@ -73,6 +116,6 @@ export const paved = (x: number, z: number) => (Math.abs(x - island.x) < 20 && z
 // Broken lines of trees on the shore leave views through to the water.
 for (let i = 0; i < 90; i++) {
   const angle = i * Math.PI / 45, { x, z } = coast(angle, 16 + 3 * Math.sin(7 * angle))
-  if (Math.abs(x - island.x) < 24 || i % 7 === 0 || (Math.abs(x - island.x) < 115 && Math.abs(z - island.z) < 84)) continue
+  if (Math.abs(x - island.x) < 24 || i % 7 === 0 || onEastBeach(angle) || (Math.abs(x - island.x) < 115 && Math.abs(z - island.z) < 84)) continue
   plant(x, z, 5.5 + 3 * Math.cos(i * 3.7) ** 2)
 }

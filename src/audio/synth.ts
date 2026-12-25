@@ -10,7 +10,7 @@ import { createRain, type Shower } from './rain'
 import { createVoices } from './voices'
 import { loudness, usual, type Volumes } from './volumes'
 
-export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow' | 'crack' | 'creak' | 'slosh' | 'coo' | 'toot' | 'rope' | 'smash' | 'groan'
+export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow' | 'crack' | 'creak' | 'slosh' | 'coo' | 'toot' | 'rope' | 'smash' | 'groan' | 'carillon'
 
 const still: { front: Footing, rear: Footing } = { front: { floor: 'asphalt' }, rear: { floor: 'asphalt' } }
 const roughness = { street: .15, trail: .6, offroad: 1 } as const
@@ -228,6 +228,13 @@ export function createSynth(context: BaseAudioContext) {
         for (const [i, at] of [.04, .2, .37].entries()) hiss(820, .2 * strength / (i + 1), .05, at)
       }
       else if (kind === 'found') for (const [i, pitch] of [587, 740, 880, 1175].entries()) blip(pitch, .2, .5, i * .09)
+      // Answering carillon of the Isla Brisa clock tower.
+      else if (kind === 'carillon') {
+        for (const [i, pitch] of [784, 988, 1175, 1047, 784].entries()) {
+          const delay = .28 + i * .34
+          for (const [ratio, share, length] of [[1, .22, 1.3], [2.76, .08, .55]] as const) blip(pitch * ratio, share * strength, length, delay)
+        }
+      }
       else for (let i = 0; i < 9; i++) hiss(900 + i * 70, .34 - i * .032, .06, i * .075)
     },
     play(...notes: number[]) {

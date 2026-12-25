@@ -76,3 +76,18 @@ export const cascade: Performer = {
     }
   },
 }
+
+// A stone plaza fountain: bright tumbling veil and sparkling droplets into three basins.
+export const fountain: Performer = {
+  full: 5, far: 48,
+  begin({ context, out, noise, scatter }) {
+    const veil = createLayer(context, noise(.2), { shape: 'bandpass', hz: 1280, q: .7 }, out)
+    const drops = createLayer(context, scatter({ rate: 34, low: 760, high: 2200, fade: .014, rise: 1.5 }), { shape: 'lowpass', hz: 2800 }, out)
+    veil.level.gain.setTargetAtTime(.14, context.currentTime, .25)
+    drops.level.gain.setTargetAtTime(.18, context.currentTime, .25)
+    return {
+      play() { /* Continuous gentle splash. */ },
+      end() { veil.source.stop(); drops.source.stop() },
+    }
+  },
+}

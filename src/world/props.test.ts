@@ -6,7 +6,7 @@ import { createProps } from './props'
 
 const flat = { height: () => 0, resolve: (_: Point, position: Point) => ({ position, blocked: false }) }
 
-it.each(['cone', 'box', 'ball'] as const)('sends a %s flying, lets it settle and puts it back out of sight', kind => {
+it.each(['cone', 'box', 'crate', 'ball'] as const)('sends a %s flying, lets it settle and puts it back out of sight', kind => {
   const props = createProps(flat, () => .5)
   const item = props.items.find(i => i.kind === kind)!
   const home = item.home.clone()

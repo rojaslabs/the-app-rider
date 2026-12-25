@@ -58,13 +58,24 @@ it('keeps the promenade on level ground and leaves the whole road clear of build
 
 it('lets the rider visit each new landmark and return to the promenade', () => {
   const stops = [
-    ['island', 22, -158], ['fountain', -4, -207], ['bazaar', 100, -213], ['clock', 22, -331],
+    ['island', 22, -158], ['fountain', -4, -207], ['bazaar', 100, -213], ['clock', 22, -331], ['islebeach', 184, -250],
   ] as const
   for (const [id, x, z] of stops) {
-    const place = discoveries.find(p => p.id === id)!, start = { x, z: -176 }, stop = { x, z }
+    const place = discoveries.find(p => p.id === id)!
+    const start = id === 'islebeach' ? { x: 126, z: -250 } : { x, z: -176 }, stop = { x, z }
     expect(Math.hypot(place.x - x, place.z - z)).toBeLessThan(place.radius)
     expect(terrain.resolve(start, stop, .45).blocked, id).toBe(false)
     expect(terrain.resolve(stop, start, .45).blocked, id).toBe(false)
-    if (id !== 'island') expect(terrain.floor!(stop).floor, id).toBe('paving')
+    if (id === 'islebeach') expect(terrain.floor!(stop).floor, id).toBe('sand')
+    else if (id !== 'island') expect(terrain.floor!(stop).floor, id).toBe('paving')
   }
+})
+
+it('gives Playa Brisa a wide sandy slope and gentle shallow water along the eastern shore', () => {
+  const midSand = { x: 192, z: -250 }, shore = coast(0, 0), shallow = coast(0, -6)
+  expect(shore.x).toBeGreaterThan(220)
+  expect(terrain.floor!(midSand).floor).toBe('sand')
+  expect(terrain.resolve({ x: 126, z: -250 }, shallow, .45).blocked).toBe(false)
+  expect(terrain.wade!(shallow)).toBeGreaterThan(.15)
+  expect(terrain.wade!(shallow)).toBeLessThan(.4)
 })

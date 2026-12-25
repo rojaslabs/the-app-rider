@@ -1,6 +1,6 @@
 export const islandSigns = {
   welcome: 'ISLA BRISA', back: 'VILLA JUNCO', east: 'ISLA BRISA  →', west: '←  ISLA BRISA',
-  square: 'PLAZA DE LOS TILOS', market: 'MERCADO DE LOS COLORES', clock: 'TORRE DEL RELOJ',
+  square: 'PLAZA DE LOS TILOS', market: 'MERCADO DE LOS COLORES', clock: 'TORRE DEL RELOJ', beach: 'PLAYA BRISA',
 }
 
 export const signTexts = {

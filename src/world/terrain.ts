@@ -1,7 +1,7 @@
 import { blockLine } from './block'
-import { coast, inland, island } from '../data/island'
+import { beachSlope, coast, inland, island } from '../data/island'
 import { bodiesAt } from './bodies'
-import { bounds, lagoon, lagoonAt } from './country'
+import { bounds } from './country'
 import { cornerAt } from './junctions'
 import { offshore, smooth } from './landform'
 import { curb, height, tooSteep } from './relief'
@@ -61,11 +61,11 @@ function ashore(p: Point, radius: number): Point {
   if (z <= causeway.points[0]!.z && z >= island.landing && Math.abs(x - island.x) <= rail) return p
   if (Math.abs(z + 71) < 6 && Math.abs(x - island.x) < 12 && (cornerAt(p)?.rim ?? 1) < -radius - .1) return p
   if (z < -100) {
-    const margin = radius - 1.8, shore = inland(x, z)
+    const a = Math.atan2(z - island.z, x - island.x), margin = radius - .4 / beachSlope(a), shore = inland(x, z)
     if (shore >= margin) return p
     if (z >= island.landing && Math.abs(x - island.x) - rail < margin - shore)
       return { x: island.x + Math.sign(x - island.x) * rail, z }
-    return coast(Math.atan2(z - island.z, x - island.x), margin + .001)
+    return coast(a, margin + .001)
   }
   if (z < bounds.north + radius) {
     // Past the shoreline only the bridge deck carries a rider, between its railings.
@@ -78,16 +78,6 @@ function ashore(p: Point, radius: number): Point {
         z = hit.z + (z - hit.z) * limit / hit.distance
       } else z = shore
     }
-  }
-  // Only the shallows of the lagoon can be waded.
-  const inner = .79 + radius / lagoon.d
-  if (Math.abs(x - lagoon.x) < 70 && Math.abs(z - lagoon.z) < 50) for (let k = 0; k < 4; k++) {
-    const depth = lagoonAt(x, z)
-    if (depth >= inner - 1e-9) break
-    // The outline is only roughly an ellipse, so home in on it.
-    const push = depth > .05 ? inner / depth : 20
-    x = lagoon.x + (x - lagoon.x || 1e-3) * push * (1 + 1e-9)
-    z = lagoon.z + (z - lagoon.z) * push * (1 + 1e-9)
   }
   return x === p.x && z === p.z ? p : { x, z }
 }

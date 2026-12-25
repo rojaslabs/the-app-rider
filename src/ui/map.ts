@@ -1,7 +1,7 @@
 import type { Point, Pose } from '../core/contracts'
 import { createRelief, type Land } from './relief'
 import { es } from './es'
-import { shoreline } from '../data/island'
+import { coast, shoreline } from '../data/island'
 
 export type Road = { points: readonly Point[]; width: number; surface: 'street' | 'trail' }
 export type Region = Point & { name: string, label?: Point }
@@ -39,6 +39,10 @@ export function chart(roads: readonly Road[], places: readonly Point[], { land, 
     + ponds.map(line => `<polygon points="${line.map(project).join(' ')}" fill="#60b9bd" stroke="#e8d9a8" stroke-width="${Math.min(2, 3 * scale)}"/>`).join('')
   const lake = 100 + (-32 - z.center) * scale
   const relief = land && createRelief(land, { x: x.center, z: z.center }, 200 / scale)
+  const playa = [
+    ...Array.from({ length: 29 }, (_, i) => coast(-.68 + i * 1.36 / 28, 0)),
+    ...Array.from({ length: 29 }, (_, i) => coast(.68 - i * 1.36 / 28, 66 * Math.cos(.68 - i * 1.36 / 28) ** 2.2 + 8)),
+  ]
   return {
     svg: `<svg viewBox="0 0 200 200" aria-hidden="true">
       <rect width="200" height="200" fill="#c9dfaf"/>
@@ -46,6 +50,7 @@ export function chart(roads: readonly Road[], places: readonly Point[], { land, 
       <g transform="translate(0 ${lake})"><path fill="#60b9bd" d="M0 -200H200V0H0Z"/>
       <path stroke="#b3e4d6" fill="none" stroke-width="${Math.min(3, 5 * scale)}" d="M0 0H200M38 -11h16m9 0h6m66 -4h21"/></g>
       <polygon points="${shoreline.map(project).join(' ')}" fill="#bcd996" stroke="#f2db9b" stroke-width="${8 * scale}"/>
+      <polygon points="${playa.map(project).join(' ')}" fill="#f2db9b"/>
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">${water}${lines}</g>
       <text x="100" y="12" text-anchor="middle" fill="#113e3a" font-size="11">${es.north}</text>
       ${regions.map(p => `<text class="region" transform="translate(${project(p.label ?? p)})" text-anchor="middle">${p.name}</text>`).join('')}

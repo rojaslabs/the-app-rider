@@ -35,4 +35,6 @@ export const neighbours: readonly Look[] = [
   { height: 1.8, skin: '#efbe9e', face: { age: .9 }, hair: ['short', '#deded1'], top: ['shirt', '#4781a0'], bottom: ['trousers', '#dabc89'], hat: ['straw', '#f3c266'] },
   { height: 1.7, skin: '#cf885f', hair: ['braid', '#503133'], top: ['sweater', '#438577'], bottom: ['trousers', '#424464'], scarf: '#e2ae3f' },
   { height: 1.77, skin: '#f1b887', hair: ['quiff', '#643b2a'], top: ['vest', '#d95843', '#ecdab0'], bottom: ['shorts', '#2e525c'], shoes: '#f7ebdb' },
+  { height: 1.65, skin: '#d89a6e', hair: ['ponytail', '#3a261d'], top: ['tee', '#4ab3b0', '#fff3dc'], pattern: 'stripes', bottom: ['shorts', '#e5b23c'], shoes: '#f3ead6', hat: ['straw', '#f2d99a'] },
+  { height: 1.81, skin: '#9a6443', hair: ['crop', '#1f1816'], top: ['shirt', '#f5e4bc'], bottom: ['shorts', '#2f6f8a'], shoes: '#f7ebdb' },
 ]

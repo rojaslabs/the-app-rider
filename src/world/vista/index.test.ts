@@ -16,7 +16,8 @@ describe('lake vista', () => {
     // It starts under the sand and gets deeper away from the shore.
     expect(Math.max(...points.map(p => p.z))).toBeGreaterThan(-31)
     expect(points.filter(p => p.z > -30).every(p => p.deep < 0)).toBe(true)
-    expect(points.filter(p => p.z < -36 && inland(p.x, p.z) < -2).every(p => p.deep > .4)).toBe(true)
+    expect(points.filter(p => p.z < -36 && inland(p.x, p.z) < -2).every(p => p.deep > 0)).toBe(true)
+    expect(points.filter(p => p.z < -36 && inland(p.x, p.z) < -12).every(p => p.deep > .4)).toBe(true)
     const island = points.filter(p => inland(p.x, p.z) > 1)
     expect(island.length).toBeGreaterThan(1000)
     expect(island.every(p => p.deep < 0)).toBe(true)

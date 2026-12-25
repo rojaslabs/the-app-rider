@@ -10,6 +10,7 @@ import { beds, brooks, pools } from './pools'
 import { belfry } from './stops/first'
 import { carousel, wheel } from './stops/plain'
 import { boats } from './stops/port'
+import { clockSpot, fountainSpot } from './islandLife'
 import { terrain } from './terrain'
 import { landings, waterAt } from './water'
 import { zonesNear } from './zones'
@@ -46,10 +47,11 @@ const running = beds.flatMap(({ line, from }) => {
   return line.filter(p => p.s >= last && (last = p.s + 10)).map(p => source('brook', p, Math.min(1, .55 + .3 * p.half)))
 })
 const falls = landings.map((p, k) => source('cascade', p, k < 2 ? 1 : .65))
-const chapel = source('chapel', belfry), organ = source('carousel', carousel), motor = source('rides', wheel), sails = source('mill', mill)
+const chapel = source('chapel', belfry), towerClock = source('clock', clockSpot), plazaFountain = source('fountain', fountainSpot)
+const organ = source('carousel', carousel), motor = source('rides', wheel), sails = source('mill', mill)
 const moored = boats.map(o => source('boat', o)), quay = source('harbour', boats[1]!)
 const gulls = [source('gull', haunt), source('gull', boats[2]!)]
-const strokes = [7, 12, 17, 20], ringing = 13.5
+const strokes = [7, 12, 17, 20], ringing = 13.5, clockRinging = 9.5
 
 // Trees by squares of 24 m: how much each one rustles, from where, and its tallest tree.
 type Grove = { list: Tree[], leaves: Source, pines: Source, broad: number, sharp: number, bird: Source | undefined, top: number }
@@ -148,7 +150,7 @@ export function createSoundscape(traffic: { cars: readonly Passing[] }, animals:
       for (const o of near(grass, rider, 4, 34)) { o.level = dry; calm.push(o) }
       for (const o of near(frogs, rider, 2, 70)) { o.level = dark; calm.push(o) }
     }
-    calm.push(...near([sails], rider, 1, 135), ...near(moored, rider, 2, 70), ...near([quay], rider, 1, 260))
+    calm.push(...near([sails], rider, 1, 135), ...near(moored, rider, 2, 70), ...near([quay], rider, 1, 260), ...near([plazaFountain], rider, 1, 48))
     // The fair opens in the morning and closes at midnight.
     if (hour > 9) calm.push(...near([organ], rider, 1, 150), ...near([motor], rider, 1, 80))
     for (const { flock, from } of sheep) {
@@ -157,6 +159,7 @@ export function createSoundscape(traffic: { cars: readonly Passing[] }, animals:
       if (away(from, rider) < 150) calm.push(from)
     }
     if (bell > 0) calm.push(chapel)
+    if (clockBell > 0 && away(towerClock, rider) < 240) calm.push(towerClock)
 
     air.rain = rain
     air.trees = Math.min(1, shade)
@@ -166,15 +169,17 @@ export function createSoundscape(traffic: { cars: readonly Passing[] }, animals:
     air.water = Math.max(smooth(1 - beachDistance / 14), smooth(1 - (lagoonAt(rider.x, rider.z) - 1) * 34 / 14), ...pools.map(p => smooth(1 - (away(p, rider) - p.r) / 8)))
   }
 
-  let left = 0, before: number | undefined, bell = 0
+  let left = 0, before: number | undefined, bell = 0, clockBell = 0
   return {
     sounds: sounds as readonly Sounding[], air: air as Readonly<Air>,
     // Once per frame while the game runs.
     update(dt: number, seconds: number, rider: Rider, sky: Heavens, floor?: Floor) {
       bell = Math.max(0, bell - dt)
+      clockBell = Math.max(0, clockBell - dt)
       // Only when time goes by on its own: choosing an hour in the menu rings nothing.
       const step = before === undefined ? 0 : sky.hour - before
       if (step > 0 && step < .3 && strokes.some(hour => before! < hour && sky.hour >= hour)) bell = ringing
+      if (before !== undefined && ((step > 0 && step < .3 && Math.floor(sky.hour) > Math.floor(before)) || (before > 23.7 && sky.hour < .3))) clockBell = clockRinging
       before = sky.hour
       if ((left -= dt) <= 0) {
         left = Math.max(0, left + .2)

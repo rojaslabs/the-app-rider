@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point, Terrain } from '../core/contracts'
 import { ballMaterial, balls, ballShape, stand, type Ball } from './balls'
 
-type Kind = 'cone' | 'box' | 'ball'
+type Kind = 'cone' | 'box' | 'crate' | 'ball'
 // Light things left around town. They never block the way: they get knocked about.
 const layout: readonly (readonly [Exclude<Kind, 'ball'>, number, number] | readonly ['ball', number, number, Ball])[] = [
   ['cone', 3.3, 31], ['cone', 3.5, 29.4], ['cone', 3.3, 27.8], ['cone', -3.2, -13.6], ['cone', -3.3, -12],
@@ -21,9 +21,14 @@ const layout: readonly (readonly [Exclude<Kind, 'ball'>, number, number] | reado
   ['box', 117.6, 68.6], ['box', 118.1, 69.2], ['box', 256.6, 409], ['box', 257.2, 408.5], ['cone', 403.4, 250], ['cone', 403.4, 255.4], ['ball', 48, 341, 'soccer'], ['ball', 100, 748, 'volley'], ['box', -355, 581.6], ['box', -355.6, 582.2],
   ['ball', 2.6, 11.5, 'soccer'], ['ball', 11.5, 7.2, 'basket'], ['ball', 26, -22.6, 'volley'], ['ball', 46.4, 27, 'soccer'],
   ['ball', 9.4, 9.6, 'rugby'], ['ball', 254.4, 279.4, 'rugby'], ['ball', 212, -23.4, 'rugby'],
+  // Isla Brisa: fruit crates in Mercado de los Colores, balls in Plaza de los Tilos and Playa Brisa.
+  ['crate', 97.4, -228], ['crate', 97.5, -221], ['crate', 97.4, -210], ['crate', 97.5, -198],
+  ['crate', 102.6, -225], ['crate', 102.5, -216], ['crate', 102.6, -204], ['crate', 102.5, -196],
+  ['ball', 1.8, -210, 'soccer'], ['ball', -9.4, -207, 'basket'], ['ball', 100.8, -198, 'volley'],
+  ['ball', 193, -263, 'volley'], ['ball', 199, -267, 'volley'], ['ball', 186, -248, 'soccer'], ['ball', 204, -246, 'volley'],
 ]
-const half = { cone: .27, box: .19 } as const
-const width = { cone: .17, box: .22 } as const
+const half = { cone: .27, box: .19, crate: .2 } as const
+const width = { cone: .17, box: .22, crate: .24 } as const
 const up = new Vector3(0, 1, 0)
 
 function paint(geometry: BufferGeometry, color: string) {
@@ -43,6 +48,15 @@ const shapes: Record<Exclude<Kind, 'ball'>, () => BufferGeometry> = {
     paint(new BoxGeometry(.38, .38, .38), '#cf9450'),
     paint(new BoxGeometry(.385, .385, .07), '#f3d592'),
   ]),
+  crate: () => mergeGeometries([
+    paint(new BoxGeometry(.44, .32, .36).translate(0, -.04, 0), '#b67e46'),
+    paint(new BoxGeometry(.46, .06, .38).translate(0, -.15, 0), '#8f5e34'),
+    paint(new BoxGeometry(.46, .06, .38).translate(0, .06, 0), '#8f5e34'),
+    paint(new BoxGeometry(.13, .13, .13).translate(-.11, .14, -.06), '#e0533c'),
+    paint(new BoxGeometry(.13, .13, .13).translate(.05, .15, -.04), '#f2b838'),
+    paint(new BoxGeometry(.12, .12, .12).translate(.12, .13, .08), '#78b842'),
+    paint(new BoxGeometry(.12, .12, .12).translate(-.06, .14, .08), '#f2b838'),
+  ]),
 }
 
 export function createProps(terrain: Pick<Terrain, 'height' | 'resolve'>, random = Math.random) {
@@ -50,8 +64,8 @@ export function createProps(terrain: Pick<Terrain, 'height' | 'resolve'>, random
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true })
   const batches = new Map<string, InstancedMesh>(), used = new Map<string, number>()
   const model = ([kind, , , ball]: typeof layout[number]) => ball ?? kind
-  for (const name of ['cone', 'box', ...Object.keys(balls) as Ball[]] as const) {
-    const round = name !== 'cone' && name !== 'box'
+  for (const name of ['cone', 'box', 'crate', ...Object.keys(balls) as Ball[]] as const) {
+    const round = name !== 'cone' && name !== 'box' && name !== 'crate'
     const mesh = new InstancedMesh(round ? ballShape(name) : shapes[name](), round ? ballMaterial(name) : material, layout.filter(item => model(item) === name).length)
     mesh.name = name
     mesh.castShadow = mesh.receiveShadow = true

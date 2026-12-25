@@ -66,6 +66,20 @@ it('rings the hermitage when the clock strikes on its own, not when somebody mov
   expect(rung).toBeLessThan(15)
 })
 
+it('hears the Plaza de los Tilos fountain and chimes the Isla Brisa clock tower on the hour', () => {
+  const nearFountain = listen({ x: -4, z: -206 }, day)
+  expect(names(nearFountain)).toContain('fountain')
+  expect(names(listen({ x: 100, z: -213 }, day))).not.toContain('fountain')
+
+  const scape = build()
+  const at = (hour: number) => { scape.update(.05, 0, { x: 22, z: -329, yaw: 0, speed: 0 }, { ...day, hour }); return names(scape).has('clock') }
+  expect(at(10.99)).toBe(false)
+  let rung = 0
+  for (let i = 0; i < 25 * 20; i++) if (at(10.99 + i * .05 * 24 / 840)) rung += .05
+  expect(rung).toBeGreaterThan(7)
+  expect(rung).toBeLessThan(12)
+})
+
 it('makes a car sound higher while it comes and lower once it leaves', () => {
   const position = { x: meadow.x + 3, z: meadow.z - 40 }, car = { model: { position, rotation: { y: 0 } }, speed: 12, special: false, type: fleet.car }
   const scape = build([car, { ...car, special: true }]), pitch = (z: number, speed = 12, rider = 0) => {

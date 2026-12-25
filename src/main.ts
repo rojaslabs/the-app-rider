@@ -42,6 +42,7 @@ import { lakeLayer, pondLayer, puddleLayer, reflected } from './world/vista/mirr
 import { createPuddles } from './world/puddles'
 import { createGravel } from './world/gravel'
 import { createAttractions } from './world/attractions'
+import { clockFront, createIslandLife } from './world/islandLife'
 import { climate } from './world/climate'
 import { closed } from './world/terrain'
 import { createLighting } from './world/lighting'
@@ -116,6 +117,7 @@ const clearSight = sight.clear = riderSightline(world.root)
 const marker = createWaypoint(world)
 const gulls = lakeGulls()
 const attractions = createAttractions()
+const islandLife = createIslandLife(world, software)
 const waterfalls = createWaterfalls()
 const splash = createSplash()
 // Two of them are special: they do something for the rider.
@@ -129,7 +131,7 @@ if (!software) scene.add(lighting.root)
 // What the deliveries have changed, and whoever is waiting for the next one.
 const tailor = createTailor(), changes = createChanges(world, look => tailor.order(look)), encounter = createEncounter({ ...world, resolve: sweepView })
 const almanac = createAlmanac()
-scene.add(changes.root, encounter.root, attractions.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, wake.root, props.root, rides.root, animals.root, fallen.root, critters.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
+scene.add(changes.root, encounter.root, attractions.root, islandLife.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, wake.root, props.root, rides.root, animals.root, fallen.root, critters.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
 // The lake mirrors the north shore, the bridge and whatever moves near them. The lagoon, its own shores.
 const extent = new T.Box3()
 function mirrored(part: T.Object3D) {
@@ -142,6 +144,7 @@ function mirrored(part: T.Object3D) {
 }
 mirrored(world.root)
 for (const { root } of [attractions, traffic, lighting]) for (const layer of [lakeLayer, pondLayer, puddleLayer]) reflected(root, undefined, layer)
+for (const layer of [lakeLayer, puddleLayer]) reflected(islandLife.root, undefined, layer)
 for (const root of [props.root, pigeons.root, rides.root, animals.root, changes.root, encounter.root]) reflected(root, undefined, puddleLayer)
 const gravel = software ? undefined : createGravel(world)
 if (gravel) scene.add(gravel.mesh)
@@ -423,6 +426,7 @@ function tick(now: number) {
   const sky = skyAt(hour, front)
   climate.seconds.value = now / 1000
   world.setSky(sky, driver.focus, wet)
+  islandLife.update(0, 0, { x: pose.x, z: pose.z, yaw: pose.yaw, speed: 0 }, hour, sky.night, sky.rain, false)
   // Whatever is left of the frame goes to the country ahead: less when it is already full.
   const building = performance.now()
   world.explore(driver.focus, software ? 3 : Math.max(1.2, Math.min(4, 13 - busy)))
@@ -460,6 +464,14 @@ function tick(now: number) {
     const opened = gates.update(dt, now / 1000, focus)
     lighting.add(changes.lamps)
     attractions.update(now / 1000, dt, sky.night)
+    const { skid = 0, air, landed = 0 } = feedback ?? {}
+    const live = islandLife.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: pose.speed, aloft: air !== undefined, landed, skid }, hour, sky.night, sky.rain, bell)
+    if (live.carillon) audio.cue('carillon', 1, clockFront)
+    if (live.fountainSplash) {
+      audio.cue('splash', live.fountainSplash)
+      rumble(live.fountainSplash * .35, 80)
+    }
+    if (live.rustle) audio.cue('rustle', live.rustle)
     rides.update(now / 1000, dt, sky.night, driver.focus)
     critters.update(dt, now / 1000, sky.night, sky.rain, { x: driver.focus.x, z: driver.focus.z, speed: pose.speed })
     if (!software) lighting.update(dt, now / 1000, sky.night, pose, driver.model.position.y, { at: taillight.getWorldPosition(rear), braking: !!feedback?.braking })
@@ -517,6 +529,7 @@ hud.render(game.state)
 {
   const { pose } = game.state, { now: { hour, front, wet } } = almanac, sky = skyAt(hour, front)
   world.setSky(sky, driver.focus, wet)
+  islandLife.update(0, 0, { x: pose.x, z: pose.z, yaw: pose.yaw, speed: 0 }, hour, sky.night, sky.rain, false)
   // Enough to stand on, wherever the last ride ended; the rest arrives while riding.
   world.explore(driver.focus, software ? 150 : 350)
   vista.paint(sky)

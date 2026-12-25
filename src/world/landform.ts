@@ -1,6 +1,6 @@
 import { beyond, core, open, smooth } from './country'
 import { ringAt, ringLength } from './ringline'
-import { inland as islandDistance, island } from '../data/island'
+import { beachSlope, inland as islandDistance, island } from '../data/island'
 
 export { smooth } from './country'
 
@@ -25,7 +25,7 @@ const bottom = (x: number) => .18 * (1 + .17 * Math.sin(x * .24) + .08 * Math.si
 // Where the water reaches `depth` metres, off the beach at `x`.
 export const offshore = (x: number, depth: number) => -29 - (.12 + .4 + depth) / bottom(x)
 function country(x: number, z: number) {
-  if (z < -100) return Math.max(-5, Math.min(island.level, -.4 + islandDistance(x, z) * .22))
+  if (z < -100) return Math.max(-5, Math.min(island.level, -.4 + islandDistance(x, z) * beachSlope(Math.atan2(z - island.z, x - island.x))))
   if (z < -29) return .12 + (z + 29) * bottom(x)
   let y = section[0][1] as number
   for (let i = 1; i < section.length; i++) {
