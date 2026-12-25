@@ -30,6 +30,10 @@ const layout: readonly (readonly [Exclude<Kind, 'ball'>, number, number] | reado
   ['cone', 28.5, -319], ['cone', 28.5, -317.4],
   ['ball', 1.8, -210, 'soccer'], ['ball', -9.4, -207, 'basket'], ['ball', 100.8, -198, 'volley'],
   ['ball', 193, -263, 'volley'], ['ball', 199, -267, 'volley'], ['ball', 186, -248, 'soccer'], ['ball', 204, -246, 'volley'],
+  // Extra balls & crates across Playa Brisa and the new green parks of Isla Brisa.
+  ['ball', 189, -212, 'volley'], ['ball', 195, -216, 'volley'], ['ball', 176, -272, 'soccer'], ['ball', 200, -284, 'rugby'],
+  ['ball', 72, -336, 'soccer'], ['ball', -58, -158, 'basket'], ['ball', 78, -158, 'volley'], ['ball', -96, -248, 'soccer'],
+  ['box', 164, -226], ['box', 164.6, -225.4], ['crate', 162.5, -231],
 ]
 const half = { cone: .27, box: .19, crate: .2 } as const
 const width = { cone: .17, box: .22, crate: .24 } as const

@@ -1,11 +1,12 @@
 import { island } from '../data/island'
 import {
-  beachArch, beachCabanas, beachCanoes, beachFire, beachKiosk, beachLamps, beachNet, beachSeats, beachShowers, beachTowers, beachUmbrellas,
-  bikeRacks, bins, blocks, cafes, flats, flowerCart, hydrants, lamps, lemonCart, newsstand, noticeBoards, phoneBooth, planters, plazaPergolas,
-  postboxes, rocks, seats, stalls, trees, westPier,
+  beachArch, beachCabanas, beachCanoes, beachFire, beachKiosk, beachLamps, beachLounge, beachNet, beachNetSouth, beachSeats, beachShowers, beachTents,
+  beachTowers, beachUmbrellas, bikeRacks, bins, blocks, cafes, flats, flowerCart, greenShrubs, greenTables, hydrants, lamps, lemonCart, newsstand,
+  northGazebo, noticeBoards, phoneBooth, planters, plazaPergolas, playground, postboxes, rocks, seats, southEastPark, southWestPark, stalls, trees,
+  westPier,
 } from './islandPlan'
 import { resting, type Brush } from './palette'
-import { barrel, bench, canoe, cream, glass, iron, lamp, plank, quarter, stone, tile, timber, type Draw } from './stops/parts'
+import { barrel, bench, canoe, cream, glass, iron, lamp, plank, quarter, stone, table, tile, timber, type Draw } from './stops/parts'
 
 const copper = '#277472', gold = '#efac39', rose = '#c44842', paving = '#d5bf9b'
 const walls = ['#f4c56b', '#eba486', '#91c0b2', '#f0d7a9', '#7aa2b3', '#c8745d', '#729d93', '#f1ab51', '#b68480']
@@ -244,7 +245,67 @@ function playaBrisa(brush: Brush, detail: Brush, light: (x: number, y: number, z
       }
       draw('pole', '#e0533c', 2.25, .14, 1.1, .12, .22, .12)
     }
+    if (i % 3 === 1) {
+      // Reclining wooden beach deck chair and a bright swim ring on the sand.
+      draw('box', plank, -.92, .16, .35, .66, .06, 1.55, -.1)
+      draw('box', cream, -.92, .45, -.28, .66, .52, .06, -.1, .45)
+      draw('pole', i % 2 ? '#ff6f61' : '#f4c045', 1.55, .11, -.65, .36, .14, .36)
+    }
+    if (i % 5 === 0) {
+      // Surfboard or paddleboard resting flat on the golden sand.
+      draw('box', i % 2 ? '#3ca3b0' : '#f06449', -1.8, .06, -1.1, .52, .06, 2.2, .45)
+      draw('box', cream, -1.8, .09, -1.1, .12, .02, 2.0, .45)
+    }
   })
+
+  // Open shade sun-tents / beach canopies with cushions and bags.
+  for (const [i, { x, z, color }] of beachTents.entries()) {
+    const t = resting(detail, x, z, i * .7)
+    for (const sx of [-1.15, 1.15]) for (const sz of [-1.15, 1.15]) t('pole', timber, sx, .95, sz, .05, 1.9, .05)
+    t('cone', color, 0, 2.15, 0, 1.85, .65, 1.85, Math.PI / 4)
+    t('box', '#f5eedc', 0, .05, 0, 2.1, .05, 2.1)
+    t('box', '#e0533c', -.55, .14, -.45, .48, .16, .48, .2)
+    t('box', '#2e8788', .55, .14, .45, .48, .16, .48, -.3)
+  }
+
+  // Beach bar chill-out pergola beside the Chiringuito with tiki torches and cushions.
+  {
+    const lg = resting(detail, beachLounge.x, beachLounge.z)
+    for (const sx of [-2.2, 2.2]) for (const sz of [-2.2, 2.2]) {
+      lg('pole', timber, sx, 1.45, sz, .1, 2.9, .1)
+      lg('glow', '#ffb95c', sx * 1.12, 1.85, sz * 1.12, .14, .22, .14)
+    }
+    for (let k = -2; k <= 2; k++) lg('box', plank, 0, 2.92, k * .95, 4.7, .08, .12)
+    lg('box', '#e8d9b8', 0, .06, 0, 4.2, .1, 4.2)
+    for (const [dx, dz, tone] of [[-1.1, -1.1, '#d9574a'], [1.1, -1.1, '#2e8788'], [-1.1, 1.1, '#efac39'], [1.1, 1.1, '#7a5ca0']] as const) {
+      lg('box', tone, dx, .2, dz, .85, .24, .85, dx * .3)
+    }
+    lg('box', plank, 0, .35, 0, 1.1, .1, 1.1)
+    lg('pole', '#8fd6c2', .2, .52, -.15, .09, .24, .09)
+    lg('pole', '#f3a0c8', -.22, .52, .18, .09, .24, .09)
+  }
+
+  // Second beach volleyball court on the southern sand + driftwood logs along the upper beach.
+  {
+    const net2 = brush(beachNetSouth.x, beachNetSouth.z, quarter)
+    for (const sx of [-4.6, 4.6]) net2('pole', timber, sx, 1.35, 0, .08, 3, .08)
+    for (const y of [1.55, 1.85, 2.15, 2.45]) net2('box', cream, 0, y, 0, 9.2, y > 2.35 || y < 1.65 ? .08 : .025, .025)
+    for (let i = 0; i < 24; i++) net2('box', cream, -4.4 + i * .383, 2, 0, .02, .9, .02)
+    for (const sx of [-4.6, 4.6]) for (const sz of [-6.5, 6.5]) net2('box', '#e9604a', sx, .04, sz, .28, .06, .28)
+  }
+  for (const [dx, dz, yaw] of [[156, -294, .4], [154, -206, -.35], [202, -296, .8], [198, -196, -.6]] as const) {
+    resting(detail, dx, dz, yaw)('pole', '#a68c6e', 0, .16, 0, .2, 2.4, .2, 0, 0, quarter)
+  }
+  // Small timber beach jetty extending out into the south-central turquoise shallows.
+  {
+    const jet = detail(222, -236, 0, false, -.4)
+    for (let i = 0; i < 16; i++) jet('box', i % 2 ? plank : '#9a7048', -5 + i * .85, .58, 0, .76, .08, 3.2)
+    for (let i = 0; i < 5; i++) for (const sz of [-1.45, 1.45]) jet('pole', '#5f4a38', -4 + i * 3, .1, sz, .14, 1.9, .14)
+    jet('pole', timber, 8, 1.8, -1.4, .08, 2.6, .08)
+    jet('glow', '#ffe3a3', 8, 3.1, -1.4, .24, .3, .24)
+    // Little moored coastal dinghy bobbing beside the jetty.
+    canoe(detail(228, -231, .4, false, -.42), '#e9604a')
+  }
 
   // Colourful striped beach changing cabanas along the upper golden sand.
   for (const { x, z, color } of beachCabanas) {
@@ -562,6 +623,89 @@ function urbanDetails(detail: Brush) {
       if (k < 4) post('box', '#cbb082', side * 2.1, .76, 0, 4.2, .05, .05)
     }
     bench(detail, 22 + side * 16, -169, Math.PI)
+  }
+
+  // ── Green-zone parks, gazebos, playground, picnic blankets, shrubs & flowers across Isla Brisa ──
+  // Octagonal timber gazebo on the scenic northwest grass overlook.
+  {
+    const g = detail(northGazebo.x, northGazebo.z)
+    g('pole', plank, 0, .14, 0, 2.7, .28, 2.7)
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4
+      g('pole', cream, Math.sin(a) * 2.35, 1.55, Math.cos(a) * 2.35, .1, 2.8, .1)
+    }
+    g('cone', copper, 0, 3.65, 0, 3.1, 1.65, 3.1)
+    g('leaf', gold, 0, 4.55, 0, .32, .35, .32)
+    g('glow', '#ffe3a3', 0, 2.75, 0, .3, .34, .3)
+    bench(detail, northGazebo.x, northGazebo.z - 1.1, 0)
+  }
+
+  // Neighbourhood playground on the sunny northeast lawn: swingset, seesaw & colourful playhouse.
+  {
+    const pg = detail(playground.x, playground.z)
+    // Swingset A-frame.
+    for (const sx of [-2.4, 2.4]) for (const sz of [-1.1, 1.1]) {
+      pg('pole', timber, sx, 1.4, sz * .55, .09, 3.0, .09, 0, sz * -.35)
+    }
+    pg('pole', '#d9574a', 0, 2.85, 0, .1, 5.2, .1, 0, 0, quarter)
+    for (const sx of [-.95, .95]) {
+      for (const off of [-.24, .24]) pg('pole', iron, sx + off, 1.7, 0, .02, 2.2, .02)
+      pg('box', '#efac39', sx, .6, 0, .6, .08, .32)
+    }
+    // Bright seesaw beside the swings.
+    pg('pole', iron, -4.4, .28, .2, .12, .56, .12)
+    pg('box', '#2e8788', -4.4, .6, .2, 3.2, .1, .34, 0, 0, .16)
+    pg('box', '#d9574a', -5.7, .82, .2, .36, .08, .36)
+    pg('box', '#efac39', -3.1, .38, .2, .36, .08, .36)
+    // Little wooden playhouse with bright roof.
+    pg('box', '#f6ead0', 4.2, .95, .1, 1.9, 1.85, 1.7)
+    pg('gable', '#e9604a', 4.2, 1.88, .1, 2.2, .9, 2.0)
+    pg('box', '#2e8788', 4.2, .65, .97, .65, 1.2, .06)
+  }
+
+  // Two garden pergolas on the southwest and southeast green lawns.
+  for (const [idx, p] of [southWestPark, southEastPark].entries()) {
+    const draw = detail(p.x, p.z)
+    for (const sx of [-2.2, 2.2]) for (const sz of [-2.2, 2.2]) draw('pole', timber, sx, 1.5, sz, .11, 3.0, .11)
+    for (let k = -2; k <= 2; k++) draw('box', timber, 0, 3.02, k * .95, 4.8, .09, .11)
+    for (let k = 0; k < 12; k++) draw('leaf', k % 3 ? '#5a8e43' : (idx ? '#ecbc47' : '#efb8e8'), -1.8 + (k % 6) * .72, 3.18, k < 6 ? -1.1 : 1.1, .45, .24, .45, k)
+    draw('glow', '#ffe3a3', 0, 2.86, 0, .24, .24, .24)
+    bench(detail, p.x, p.z - 1.2, 0)
+  }
+
+  // Picnic tables across all perimeter green lawns, plus colourful picnic blankets, baskets & birdhouses.
+  for (const t of greenTables) table(detail, t.x, t.z, t.yaw)
+  const blankets = [
+    [-16, -225, '#e9604a'], [8, -200, '#2e8788'], [-14, -198, '#efac39'], [6, -226, '#7a5ca0'],
+    [-34, -338, '#d9574a'], [52, -338, '#2e8788'], [-38, -162, '#efac39'], [60, -158, '#ab77cc'],
+    [-98, -264, '#e9604a'], [-98, -236, '#3ca3b0'],
+  ] as const
+  for (const [i, [bx, bz, tone]] of blankets.entries()) {
+    const b = detail(bx, bz, i * .7, false)
+    b('box', tone, 0, .035, 0, 2.2, .03, 1.8)
+    b('box', cream, 0, .048, 0, 1.7, .02, 1.35)
+    b('box', '#b67e46', .55, .2, -.35, .48, .3, .36, .3)
+    b('pole', '#e9604a', -.4, .1, .3, .14, .12, .14)
+    b('pole', '#ecbc47', -.18, .1, .35, .12, .12, .12)
+  }
+  // Wooden birdhouses on poles inside the green lawns.
+  for (const [bx, bz, color] of [[-12, -230, '#e9604a'], [4, -196, '#2e8788'], [-70, -336, '#efac39'], [94, -336, '#7a5ca0'], [-78, -160, '#e9604a'], [96, -160, '#2e8788']] as const) {
+    const bh = detail(bx, bz, 0, false)
+    bh('pole', timber, 0, 1.05, 0, .05, 2.1, .05)
+    bh('box', cream, 0, 2.15, 0, .38, .36, .38)
+    bh('gable', color, 0, 2.34, 0, .48, .26, .48)
+    bh('pole', '#262b2e', 0, 2.14, .19, .07, .05, .07, 0, quarter)
+  }
+  // Lush flowering shrubs, wildflowers and low garden stones scattered across all green areas.
+  for (const [i, { x, z, color, size }] of greenShrubs.entries()) {
+    const s = detail(x, z, i * 1.1, false)
+    s('leaf', i % 2 ? '#5a8e43' : '#6c9c4a', 0, size * .45, 0, size, size * .75, size, i)
+    s('leaf', '#4d823e', size * .42, size * .32, size * .25, size * .65, size * .52, size * .65, i + 2)
+    for (let k = 0; k < 5; k++) {
+      const a = i + k * 1.25
+      s('bud', color, Math.sin(a) * size * .48, size * (.62 + (k % 2) * .16), Math.cos(a) * size * .48, .13, .13, .13)
+    }
+    if (i % 3 === 0) s('leaf', stone, -size * .75, .14, size * .55, .36, .24, .32, i)
   }
 }
 

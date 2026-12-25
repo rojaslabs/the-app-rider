@@ -80,7 +80,24 @@ export const beachUmbrellas: readonly { x: number, z: number, color: string }[] 
   { x: 210, z: -254, color: '#2f7f8a' }, { x: 165, z: -246, color: '#efac39' },
   { x: 180, z: -232, color: '#d9574a' }, { x: 164, z: -218, color: '#2f7f8a' },
   { x: 198, z: -208, color: '#e0a33c' }, { x: 208, z: -226, color: '#7a5ca0' },
+  // Second wave of umbrellas across north, mid and south Playa Brisa (keeping open sandy riding lanes).
+  { x: 162, z: -298, color: '#2f7f8a' }, { x: 174, z: -300, color: '#e0a33c' },
+  { x: 186, z: -296, color: '#d9574a' }, { x: 198, z: -294, color: '#7a5ca0' },
+  { x: 176, z: -284, color: '#7a5ca0' }, { x: 190, z: -278, color: '#2f7f8a' },
+  { x: 214, z: -270, color: '#e0a33c' }, { x: 214, z: -260, color: '#d9574a' },
+  { x: 168, z: -255, color: '#2f7f8a' }, { x: 178, z: -255, color: '#7a5ca0' },
+  { x: 214, z: -242, color: '#e0a33c' }, { x: 214, z: -232, color: '#2f7f8a' },
+  { x: 172, z: -226, color: '#7a5ca0' }, { x: 180, z: -214, color: '#d9574a' },
+  { x: 160, z: -206, color: '#2f7f8a' }, { x: 176, z: -198, color: '#d9574a' },
 ]
+export const beachTents = [
+  { x: 166, z: -278, color: '#3ca3b0' },
+  { x: 184, z: -244, color: '#f06449' },
+  { x: 186, z: -200, color: '#efac39' },
+  { x: 198, z: -230, color: '#7a5ca0' },
+] as const
+export const beachLounge = { x: 163, z: -220 } as const
+export const beachNetSouth = { x: 192, z: -214 } as const
 export const beachCabanas = [
   { x: 158, z: -272, color: '#2e8788' },
   { x: 158, z: -266, color: '#d9574a' },
@@ -108,6 +125,41 @@ export const westPier = { x: -108, z: -250 } as const
 export const plazaPergolas = [
   { x: -16, z: -237 }, { x: 8, z: -237 }, { x: -16, z: -189 }, { x: 8, z: -189 },
 ] as const
+
+// Green-zone parks & coastal lawns around Isla Brisa.
+export const northGazebo = { x: -56, z: -342 } as const
+export const playground = { x: 76, z: -340 } as const
+export const southWestPark = { x: -62, z: -162 } as const
+export const southEastPark = { x: 78, z: -162 } as const
+export const greenTables = [
+  { x: -46, z: -338, yaw: 0 }, { x: -66, z: -338, yaw: .2 },
+  { x: 64, z: -338, yaw: -.15 }, { x: 88, z: -338, yaw: .1 },
+  { x: -52, z: -160, yaw: .1 }, { x: -72, z: -162, yaw: -.2 },
+  { x: 68, z: -160, yaw: -.1 }, { x: 88, z: -162, yaw: .25 },
+  { x: -101, z: -280, yaw: Math.PI / 2 }, { x: -101, z: -220, yaw: Math.PI / 2 },
+  { x: -16, z: -162, yaw: 0 }, { x: 52, z: -162, yaw: 0 },
+] as const
+export const greenShrubs: readonly { x: number, z: number, color: string, size: number }[] = [
+  // Plaza de los Tilos four lush lawn beds (around (-4 ± 12, -213 ± 18)).
+  ...[-1, 1].flatMap(sx => [-1, 1].flatMap(sz => [
+    { x: -4 + sx * 12, z: -213 + sz * 18, color: sx * sz > 0 ? '#e9604a' : '#ab77cc', size: .85 },
+    { x: -4 + sx * 15.5, z: -213 + sz * 13, color: '#ecbc47', size: .65 },
+    { x: -4 + sx * 8.5, z: -213 + sz * 23, color: '#efb8e8', size: .7 },
+  ])),
+  // Perimeter green parks (north, west, south lawns).
+  ...Array.from({ length: 32 }, (_, i) => {
+    const spots = [
+      [-86, -334], [-74, -344], [-38, -342], [-22, -340], [54, -342], [98, -342], [114, -336],
+      [-99, -304], [-104, -290], [-102, -268], [-103, -234], [-100, -206], [-98, -190],
+      [-82, -166], [-42, -164], [-28, -158], [-8, -164], [44, -162], [60, -164], [98, -164], [114, -166],
+      [-108, -270], [-108, -232], [-48, -348], [68, -348], [86, -348], [-58, -152], [74, -152],
+      [136, -296], [136, -278], [136, -222], [136, -204],
+    ] as const
+    const [x, z] = spots[i]!
+    const tones = ['#e9604a', '#ecbc47', '#efb8e8', '#ab77cc', '#f6f1e4', '#d9574a']
+    return { x, z, color: tones[i % tones.length]!, size: .65 + (i % 3) * .22 }
+  }),
+]
 
 // Urban street details across Isla Brisa: bins, hydrants, postboxes, planters, sidewalk cafés, bike racks & notice boards.
 export const bins: { x: number, z: number }[] = []
@@ -173,6 +225,16 @@ for (const r of bikeRacks) lot(r.x, r.z, r.yaw ? .45 : 1.3, r.yaw ? 1.3 : .45, .
 for (const n of noticeBoards) lot(n.x, n.z, .75, .18, .15)
 for (const c of beachCabanas) lot(c.x, c.z, 1.15, 1.15, .16)
 for (const s of beachShowers) lot(s.x, s.z, 0, 0, .18)
+for (const t of beachTents) lot(t.x, t.z, 1.1, 1.1, .16)
+for (const side of [-1, 1]) lot(beachNetSouth.x, beachNetSouth.z + side * 4.6, 0, 0, .15)
+for (const sx of [-2.2, 2.2]) for (const sz of [-2.2, 2.2]) lot(beachLounge.x + sx, beachLounge.z + sz, 0, 0, .14)
+lot(northGazebo.x, northGazebo.z, 0, 0, 2.6)
+lot(playground.x, playground.z, 4.6, 2.2, .25)
+for (const sx of [-2.2, 2.2]) for (const sz of [-2.2, 2.2]) {
+  lot(southWestPark.x + sx, southWestPark.z + sz, 0, 0, .14)
+  lot(southEastPark.x + sx, southEastPark.z + sz, 0, 0, .14)
+}
+for (const t of greenTables) lot(t.x, t.z, .95, .75, .18)
 lot(phoneBooth.x, phoneBooth.z, .45, .45, .16)
 lot(flowerCart.x, flowerCart.z, 1.1, .6, .18)
 lot(lemonCart.x, lemonCart.z, 1.1, .6, .18)
