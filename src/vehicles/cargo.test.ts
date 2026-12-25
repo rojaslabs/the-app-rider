@@ -54,6 +54,13 @@ it('delicate: arrives in one piece at an easy pace, but not flat out', () => {
   wild.driver.carry('delicate')
   wild.go(.1)
   expect(wild.driver.feedback!.cargo!.gauge).toBeLessThan(.05)
+  // Unless it was already broken, as when the game is loaded halfway.
+  wild.driver.carry('delicate', true)
+  wild.go(4)
+  expect(wild.driver.feedback!.cargo).toMatchObject({ state: 'damaged', gauge: 1 })
+  wild.driver.carry('heavy', true)
+  wild.go(.1)
+  expect(wild.driver.feedback!.cargo!.state).toBe('carried')
 })
 
 it('delicate: stands up again in about three seconds', () => {

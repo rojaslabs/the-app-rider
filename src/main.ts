@@ -162,9 +162,10 @@ const trying = import.meta.env.DEV, cargoKey = 'app-rider-carga'
 const ordered = ({ mission }: GameState) => mission.phase === 'delivery' ? orders.find(({ id }) => id === mission.orderId)!.cargo : undefined
 let strapped = ordered(game.state), carried = strapped
 if (trying && !carried) try { carried = cargoList.find(o => o.id === localStorage.getItem(cargoKey))?.id } catch { /* Sin almacenamiento se parte sin nada. */ }
+const broken = ({ mission }: GameState) => mission.phase === 'delivery' && !!mission.rough
 function carry(kind?: CargoKind) {
   carried = kind
-  driver.carry(kind)
+  driver.carry(kind, broken(game.state))
 }
 function tryOut(kind: CargoKind) {
   carry(kind)
@@ -186,7 +187,7 @@ const controlsHost = document.querySelector<HTMLElement>('#controls')!
 const input = createInput(controlsHost)
 game.updatePose(parkingPose(world, game.state.pose))
 const driver = createDriver(game.state.pose, bus)
-driver.carry(carried)
+driver.carry(carried, broken(game.state))
 // Align the wheels even if the phone pauses the first frame.
 driver.step(0, { throttle: 0, steer: 0, brake: false }, world)
 scene.add(driver.model)
@@ -223,8 +224,8 @@ bus.on('delivered', ({ order, outcome }) => {
   encounter.expect(order.person, order.destinationId)
   if (!encounter.begin(driver.unload(), { ...game.state.pose, x: focus.x, z: focus.z }, rig.camera.position, rig.camera.aspect, near ? changes.view(order.change) : undefined)) close()
   letters = []
-  if (!near && order.after) letter(5, order.person, order.after)
-  for (const next of orders) if (next.requires.includes(order.id) && isOpen(next, game.state.completed)) letter(near ? 4 : 13, next.person, next.message)
+  if (order.after && (!near || changes.later(order.change, almanac.now.hour))) letter(near ? 3 : 5, order.person, order.after)
+  for (const next of orders) if (next.requires.includes(order.id) && isOpen(next, game.state.completed)) letter(letters.length ? 13 : 4, next.person, next.message)
 })
 function take() {
   if (!handover || handover.taken) return
@@ -336,7 +337,7 @@ function tick(now: number) {
     }
     driver.tow(traffic.anchor(driver.focus, driver.feedback?.towed))
     ram(dt, controls.brake ? 0 : controls.throttle)
-    game.updatePose(driver.step(dt, controls, world))
+    game.updatePose(driver.step(dt, controls, world), arrival(driver.feedback?.cargo))
     controlsHost.toggleAttribute('data-rope', driver.feedback?.towed !== undefined)
     bell = !!controls.bell
   } else if (encounter.playing) close()
@@ -420,7 +421,7 @@ function tick(now: number) {
       audio.cue('rope')
       rumble(.3, 90)
     }
-    const { focus } = driver, events = encounter.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: pose.speed })
+    const { focus } = driver, events = encounter.update(dt, now / 1000, { x: focus.x, z: focus.z, yaw: pose.yaw, speed: pose.speed }, almanac.now.hour)
     if (events.taken) take()
     if (events.reveal || events.ended) reveal()
     if (events.ended) take()
@@ -432,7 +433,7 @@ function tick(now: number) {
       hud.message(people[post.person]!.name, post.text)
       audio.cue('found')
     }
-    changes.update(now / 1000, focus)
+    changes.update(now / 1000, focus, almanac.now.hour, encounter.person)
     const opened = gates.update(dt, now / 1000, focus)
     lighting.add(changes.lamps)
     attractions.update(now / 1000, dt, sky.night)

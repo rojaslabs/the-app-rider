@@ -4,6 +4,8 @@ import {
 } from 'three'
 import type { Point, Sounding, Terrain } from '../core/contracts'
 import { orders } from '../data'
+import { music } from './concert'
+import type { Moment } from './gathering'
 import { homes } from './layout'
 
 type Spot = { x: number, y: number, z: number }
@@ -12,10 +14,15 @@ export type View = { from: Spot, at: Spot }
 type Drawing = {
   root: Object3D
   lamps?: readonly Spot[] // real light at night
-  // `age` is how long ago it happened, in seconds; endless for what was there when the game began.
-  update(seconds: number, age: number): void
+  sounds?: readonly Sounding[]
+  update(moment: Moment): void
+  hide?(): void // out of range
 }
-type Change = Point & { range: number, view: View, draw(ground: (p: Point) => number): Drawing }
+export type Change = Point & {
+  range: number, view: View, draw(ground: (p: Point) => number): Drawing
+  always?: boolean // part of it is there before the order, with a negative age
+  later?(hour: number): boolean // the best of it is not to be seen at this hour
+}
 
 const matrix = new Matrix4(), turn = new Quaternion(), upright = new Vector3(0, 1, 0), size = new Vector3(), at = new Vector3()
 const ease = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t) }
@@ -55,6 +62,7 @@ function glow(w: number, h: number) {
 const [shopX, shopZ] = homes[0]
 const changes: Record<string, Change> = {
   // Panadería Miga: the oven is on, the window is lit and there is bread on every shelf.
+  music,
   bakery: {
     x: shopX, z: shopZ, range: 420,
     view: { from: { x: 3.6, y: 3.1, z: 18.6 }, at: { x: -9, y: 7.1, z: 6.4 } },
@@ -84,7 +92,7 @@ const changes: Record<string, Change> = {
       let baked = -1
       return {
         root, lamps: [{ x: shopX + 4.9, y: y + 1.8, z: shopZ }],
-        update(seconds, age) {
+        update({ seconds, age }) {
           light.opacity = .92 * ease(age / 1.4) * (.97 + .03 * Math.sin(seconds * 7))
           chimney.update(seconds, age)
           const done = Math.min(loaves.length, age * 34)
@@ -106,33 +114,45 @@ const changes: Record<string, Change> = {
 export function createChanges(terrain: Pick<Terrain, 'height'>) {
   const root = new Group(), made = new Map<string, { since: number, drawing?: Drawing }>()
   root.name = 'changes'
-  let clock = 0, lamps: Spot[] = []
+  for (const [id, { always }] of Object.entries(changes)) if (always) made.set(id, { since: Infinity })
+  let clock = 0, lamps: Spot[] = [], sounds: Sounding[] = []
   return {
     root,
     // Where the real light of the changes in sight comes from.
     get lamps(): readonly Spot[] { return lamps },
     // What can be heard from them, each from its place.
-    sounds: [] as Sounding[],
+    get sounds(): readonly Sounding[] { return sounds },
     // `fresh` when it has to be seen happening; otherwise it has always been like that.
     show(completed: readonly string[], fresh = false) {
       const wanted = new Set(orders.flatMap(({ id, change }) => change && completed.includes(id) && changes[change] ? [change] : []))
-      for (const id of wanted) if (!made.has(id)) made.set(id, { since: fresh ? clock : -Infinity })
-      for (const [id, { drawing }] of made) if (!wanted.has(id)) {
-        drawing?.root.removeFromParent()
+      for (const id of wanted) {
+        const one = made.get(id)
+        if (!one) made.set(id, { since: fresh ? clock : -Infinity })
+        else if (one.since === Infinity) one.since = fresh ? clock : -Infinity
+      }
+      for (const [id, one] of made) if (!wanted.has(id)) {
+        one.since = Infinity
+        if (changes[id]!.always) continue
+        one.drawing?.hide?.()
+        one.drawing?.root.removeFromParent()
         made.delete(id)
       }
     },
-    update(seconds: number, rider: Point) {
+    // `out` is whoever is taking a delivery, and so cannot be anywhere else.
+    update(seconds: number, rider: Point, hour = 12, out?: string) {
       clock = seconds
       lamps = []
+      sounds = []
       for (const [id, one] of made) {
         const { x, z, range, draw } = changes[id]!, near = Math.hypot(rider.x - x, rider.z - z) < range
         if (near && !one.drawing) root.add((one.drawing = draw(p => terrain.height(p))).root)
         if (!one.drawing) continue
+        if (!near && one.drawing.root.visible) one.drawing.hide?.()
         one.drawing.root.visible = near
         if (!near) continue
-        one.drawing.update(seconds, seconds - one.since)
+        one.drawing.update({ seconds, age: seconds - one.since, hour, rider, out })
         lamps.push(...one.drawing.lamps ?? [])
+        sounds.push(...one.drawing.sounds ?? [])
       }
     },
     // Undefined when the order leaves nothing to look at.
@@ -140,6 +160,8 @@ export function createChanges(terrain: Pick<Terrain, 'height'>) {
       const change = id === undefined ? undefined : changes[id]
       return change && Math.hypot(p.x - change.x, p.z - change.z)
     },
+    // Whether there is more to see at another hour.
+    later: (id: string | undefined, hour: number) => id !== undefined && !!changes[id]?.later?.(hour),
     view(id: string | undefined): View | undefined {
       const change = id === undefined ? undefined : changes[id]
       if (!change) return

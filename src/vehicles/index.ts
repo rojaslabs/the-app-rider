@@ -302,8 +302,8 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
 
   return {
     model, focus, get feedback() { return feedback }, step: ride,
-    carry(kind) {
-      cargo.carry(kind)
+    carry(kind, broken) {
+      cargo.carry(kind, broken)
       pulling = { yaw: 0, push: 0 }
       show(cargo)
     },

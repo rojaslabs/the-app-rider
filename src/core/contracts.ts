@@ -50,8 +50,9 @@ export interface Driver {
   model: Object3D
   readonly focus: Object3D['position'] // where the rider is
   step(dt: number, input: Controls, world: Terrain): Pose
-  // Straps another load to the rack, as good as new. With nothing the rack is left empty.
-  carry(kind?: CargoKind): void
+  // Straps another load to the rack, as good as new unless it was already broken. With nothing the rack
+  // is left empty.
+  carry(kind?: CargoKind, broken?: boolean): void
   // A copy of what is on the rack, where it is now, for whoever takes it.
   unload(): Object3D
   // Something on the way gives in, or pushes back, before the next step: which share of the speed is
@@ -106,7 +107,8 @@ export type Order = Readonly<{
 }>
 export type Mission =
   | { phase: 'idle' }
-  | { phase: 'pickup' | 'delivery'; orderId: string }
+  | { phase: 'pickup'; orderId: string }
+  | { phase: 'delivery'; orderId: string; rough?: true } // `rough` once the load has broken
 
 export type GameState = Readonly<{
   pose: Pose
@@ -125,7 +127,8 @@ export type Action =
 export interface Gameplay {
   state: GameState
   dispatch(action: Action): void
-  updatePose(pose: Pose): void
+  // Every frame, with how the load is doing: once it breaks that is remembered.
+  updatePose(pose: Pose, load?: Outcome): void
 }
 // Something that can be heard from where it stands. Whoever moves or draws it says where it is on every
 // frame; `sound` names a row of src/audio/performers.ts.

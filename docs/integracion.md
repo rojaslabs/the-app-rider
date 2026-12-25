@@ -116,6 +116,8 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 
 - Controls suma crouch y hop. DriveFeedback suma crouch (0 a 1), air (metros bajo la rueda más baja, solo durante un salto) y landed (0 a 1, en el cuadro de la caída), todos opcionales.
+- Mission en fase delivery suma `rough`, opcional: verdadero desde que se rompe lo que se lleva. Gameplay.updatePose recibe además cómo va la carga y lo guarda en el momento, para que una torta rota siga rota al recargar. Driver.carry acepta un segundo dato, que ya venía rota. La versión guardada sigue siendo la 2.
+- createChanges recibe en update la hora y quién está atendiendo una entrega, y ofrece later(cambio, hora): si lo mejor de ese cambio no se ve a esa hora. createEncounter recibe la hora en update.
 
 ## Estado y eventos
 
@@ -129,9 +131,11 @@ C proporciona catálogos por ID estable. PickupId y destinationId referencian PO
 
 ### Cambios del valle y escena de entrega
 
-`src/world/changes.ts` recibe los pedidos completados con show(completados, recién) y calcula qué cambios se ven; nunca se guardan aparte. Cada cambio declara su lugar, desde dónde mirarlo y cómo se dibuja. Se construye la primera vez que el repartidor se acerca y se oculta al alejarse. Con `recién` se ve ocurrir; sin él aparece ya hecho, como al cargar la partida. Para un cambio nuevo basta agregar su dibujo con el mismo id que `change` en el pedido. Un pedido cuyo cambio aún no tiene dibujo se completa igual.
+`src/world/changes.ts` recibe los pedidos completados con show(completados, recién) y calcula qué cambios se ven; nunca se guardan aparte. Cada cambio declara su lugar, desde dónde mirarlo y cómo se dibuja. Se construye la primera vez que el repartidor se acerca y se oculta al alejarse. Con `recién` se ve ocurrir; sin él aparece ya hecho, como al cargar la partida. Para un cambio nuevo basta agregar su dibujo con el mismo id que `change` en el pedido. Un pedido cuyo cambio aún no tiene dibujo se completa igual. Con `always` parte del dibujo existe antes del pedido, con edad negativa, como los instrumentos que esperan en el quiosco.
 
-`src/world/folk.ts` modela personas con un esqueleto de 11 huesos, una sola malla y una lámina pintada propia; `src/world/looks.ts` describe a cada una (rostro, peinado, ropa y forma de pararse). El cuerpo se arma en `src/world/people/` con `loft` (`src/core/shapes/loft.ts`): `head` esculpe y pinta la cara, `hair` el pelo por mechones, `body` tronco y extremidades, `dress` la ropa. Agregar a alguien es agregar un `Look`. `src/world/encounter.ts` decide dónde espera la persona del pedido y dirige la escena: expect(persona, lugar), begin(carga, repartidor, cámara, proporción, vista), update y finish. main.ts pausa la conducción mientras dura y ejecuta de una vez lo que falte si se salta.
+`src/world/folk.ts` modela personas con un esqueleto de 11 huesos, una sola malla y una lámina pintada propia; `src/world/looks.ts` describe a cada una (rostro, peinado, ropa y forma de pararse). El cuerpo se arma en `src/world/people/` con `loft` (`src/core/shapes/loft.ts`): `head` esculpe y pinta la cara, `hair` el pelo por mechones, `body` tronco y extremidades, `dress` la ropa. Agregar a alguien es agregar un `Look`. `src/world/encounter.ts` decide dónde espera la persona del pedido y dirige la escena: expect(persona, lugar), begin(carga, repartidor, cámara, proporción, vista), update y finish. main.ts pausa la conducción mientras dura y ejecuta de una vez lo que falte si se salta. Quien tiene un recado en `errands` va después a su lugar: Nilo deja la torta en la mesa y sube a tocar.
+
+`src/world/gathering.ts` reúne gente en un lugar según la hora. Cada `Guest` trae su aspecto, el camino que recorre, lo que hace al llegar y a qué hora viene y se va, contada desde el mediodía. Dónde está cada uno sale solo de la hora, así que nada se guarda y el reloj puede saltar. Las personas se crean en un único lugar (`make`), de a una y antes de que hagan falta. `src/world/play.ts` tiene los gestos que siguen un compás, con las manos llevadas al instrumento, y `src/world/instruments.ts` los instrumentos. El trío (`src/world/concert.ts`) y su sonido (`src/audio/trio.ts`) leen la misma partitura, `src/data/trio.ts`, con el reloj de la página: `strikeUp` marca el momento en que empiezan.
 
 ## Pruebas aisladas
 

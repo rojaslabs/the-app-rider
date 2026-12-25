@@ -113,6 +113,27 @@ it('calls rough only what arrived broken', () => {
   for (const state of ['carried', 'intact', 'risky', 'wild', 'tight', 'steady'] as const) expect(arrival({ state })).toBe('perfect')
 })
 
+it('remembers what broke on the way, until it is handed over', () => {
+  browser()
+  const { game, go, accept, changed } = start(), pose = { x: 3, z: 9, yaw: 0, speed: 4 }
+  accept('rolls')
+  // Not before picking it up.
+  game.updatePose(pose, 'rough')
+  expect(game.state.mission).toEqual({ phase: 'pickup', orderId: 'rolls' })
+  go(at('bakery'))
+  game.updatePose(pose, 'perfect')
+  expect(game.state.mission).toEqual({ phase: 'delivery', orderId: 'rolls' })
+  changed.mockClear()
+  for (let i = 0; i < 9; i++) game.updatePose(pose, 'rough')
+  expect(changed).toHaveBeenCalledTimes(1)
+  const later = start()
+  expect(later.game.state).toMatchObject({ pose, mission: { phase: 'delivery', orderId: 'rolls', rough: true } })
+  later.go(at('pier'))
+  expect(later.game.state).toMatchObject({ mission: { phase: 'idle' }, results: { rolls: 'rough' } })
+  later.accept('flour')
+  expect(later.game.state.mission).toEqual({ phase: 'pickup', orderId: 'flour' })
+})
+
 it('starts over from any damaged, unknown or impossible save', () => {
   const pose = { x: 4, z: 5, yaw: 1, speed: 0 }, state = { pose, mission: { phase: 'idle' }, completed: ['rolls'], results: { rolls: 'perfect' } }
   const load = (snapshot: unknown) => {
@@ -127,6 +148,7 @@ it('starts over from any damaged, unknown or impossible save', () => {
       { results: { rolls: 'perfect', cake: 'perfect' } },
       { completed: ['flour'], results: { flour: 'perfect' } }, { completed: ['missing'], results: { missing: 'perfect' } },
       { mission: { phase: 'pickup', orderId: 'missing' } }, { mission: { phase: 'pickup', orderId: 'rolls' } }, { mission: { phase: 'delivery', orderId: 'cake' } },
+      { mission: { phase: 'pickup', orderId: 'flour', rough: true } }, { mission: { phase: 'delivery', orderId: 'flour', rough: false } },
       { mission: { phase: 'dayEnd' } }, { mission: { phase: 'idle', orderId: 'flour' } }, { mission: null },
     ].map(patch => ({ version: 2, state: { ...state, ...patch } })),
   ]) {

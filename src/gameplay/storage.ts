@@ -34,6 +34,7 @@ export function validSave(value: unknown): value is SaveV2 {
   if (!completed.every((id, i) => open(id, completed.slice(0, i)) && (results[id] === 'perfect' || results[id] === 'rough'))) return false
   if (Object.keys(results).length !== completed.length) return false
   if (mission.phase === 'idle') return !('orderId' in mission)
+  if ('rough' in mission && (mission.phase !== 'delivery' || mission.rough !== true)) return false
   return (mission.phase === 'pickup' || mission.phase === 'delivery') && open(mission.orderId, completed)
 }
 

@@ -46,11 +46,13 @@ export function createCargo(random = Math.random) {
   let gust = 0, sway = 0, swaying = 0, clear = true
   let cue: CargoFeedback['cue']
 
-  function carry(next?: CargoKind) {
+  function carry(next?: CargoKind, broken = false) {
     kind = next ?? 'normal'
     empty = !next
     tilt = slosh = sloshing = pull = calm = gust = sway = swaying = 0
-    damaged = wild = false
+    wild = false
+    damaged = broken && kind === 'delicate'
+    if (damaged) tilt = 1
     clear = true
     rest = 4 + 2 * random()
   }

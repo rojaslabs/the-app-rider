@@ -34,8 +34,11 @@ export function createGameplay(bus: Bus, places: readonly POI[], storage: Storag
 
   return {
     get state() { return state },
-    updatePose(pose) {
+    updatePose(pose, load) {
       state = { ...state, pose: { ...pose } }
+      // What breaks on the way is still broken after coming back another day.
+      const { mission } = state
+      if (load === 'rough' && mission.phase === 'delivery' && !mission.rough) commit({ mission: { ...mission, rough: true } })
     },
     dispatch(action) {
       const { mission, pose, completed } = state
@@ -51,7 +54,7 @@ export function createGameplay(bus: Bus, places: readonly POI[], storage: Storag
       if (mission.phase === 'pickup') {
         commit({ mission: { phase: 'delivery', orderId: order.id } })
       } else if (Math.abs(pose.speed) < standing) {
-        const result = outcome()
+        const result = mission.rough ? 'rough' : outcome()
         commit({ mission: { phase: 'idle' }, completed: [...completed, order.id], results: { ...state.results, [order.id]: result } })
         bus.emit('delivered', { order, outcome: result })
       }

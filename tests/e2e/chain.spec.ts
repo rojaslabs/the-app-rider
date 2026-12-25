@@ -56,3 +56,21 @@ test('entrega de la harina con el timbre, escena, recarga y reinicio', async ({ 
   expect((await saved(page)).state).toMatchObject({ completed: [], results: {}, mission: { phase: 'idle' } })
   expect(errors).toEqual([])
 })
+
+test('la torta que se rompió sigue rota al recargar y Nilo la recibe igual', async ({ page }, info) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await open(page, { version: 2, state: { pose: { x: 54, z: 335, yaw: -1.57, speed: 0 }, mission: { phase: 'delivery', orderId: 'cake', rough: true }, completed: ['rolls', 'flour'], results: { rolls: 'perfect', flour: 'perfect' } } })
+  await expect(page.locator('.load')).toContainText('Delicada')
+  await expect(page.locator('.load')).toHaveAttribute('data-mood', 'damaged')
+  await page.screenshot({ path: info.outputPath('torta.png') })
+  await page.keyboard.press('q')
+  const bubble = page.locator('.bubble')
+  await expect(bubble).toContainText('Nilo', { timeout: 30_000 })
+  await expect(bubble).toContainText('¡Se desarmó!')
+  expect((await saved(page)).state).toMatchObject({ mission: { phase: 'idle' }, completed: ['rolls', 'flour', 'cake'], results: { cake: 'rough' } })
+  await expect(page.getByRole('status')).toContainText('Entrega completada', { timeout: 30_000 })
+  await page.screenshot({ path: info.outputPath('quiosco.png') })
+  expect(errors).toEqual([])
+})

@@ -23,6 +23,8 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Cargas: torta, sacos de harina, globos, gallina, estanque, tablones y cajas apiladas | `src/vehicles/loads.ts`, `src/data/cargo.ts` |
 | Personas: cuerpos, ropa, peinados, sombreros y animaciones | `src/world/folk.ts`, `src/world/looks.ts`, `src/world/people/`, `src/core/shapes/loft.ts` |
 | Humo, luz y pan de la panadería, y escena de entrega | `src/world/changes.ts`, `src/world/encounter.ts` |
+| Trío del quiosco: contrabajo, acordeón, guitarra, gestos, banderines y mesa | `src/world/instruments.ts`, `src/world/play.ts`, `src/world/concert.ts`, `src/world/gathering.ts` |
+| Vals del quiosco, compuesto para el juego y sintetizado con Web Audio, y aplausos | `src/data/trio.ts`, `src/audio/trio.ts` |
 | Portones de los atajos, sus tablas, astillas y letrero | `src/world/shortcuts.ts`, `src/data/shortcuts.ts` |
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
