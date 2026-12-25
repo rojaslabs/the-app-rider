@@ -2,7 +2,7 @@ import { island } from '../data/island'
 import {
   beachArch, beachCabanas, beachCanoes, beachFire, beachKiosk, beachLamps, beachLounge, beachNet, beachNetSouth, beachSeats, beachShowers, beachTents,
   beachTowers, beachUmbrellas, bikeRacks, bins, blocks, cafes, flats, flowerCart, greenShrubs, greenTables, hydrants, lamps, lemonCart, newsstand,
-  northGazebo, noticeBoards, phoneBooth, planters, plazaPergolas, playground, postboxes, rocks, seats, southEastPark, southWestPark, stalls, trees,
+  northGazebo, noticeBoards, phoneBooth, planters, plazaPergolas, playground, postboxes, potholes, roadworks, rocks, seats, southEastPark, southWestPark, stalls, trees,
   westPier,
 } from './islandPlan'
 import { resting, type Brush } from './palette'
@@ -706,6 +706,87 @@ function urbanDetails(detail: Brush) {
       s('bud', color, Math.sin(a) * size * .48, size * (.62 + (k % 2) * .16), Math.cos(a) * size * .48, .13, .13, .13)
     }
     if (i % 3 === 0) s('leaf', stone, -size * .75, .14, size * .55, .36, .24, .32, i)
+  }
+
+  // ── Streets under construction: excavated holes, exposed pipes, cones, striped barricades & machinery ──
+  const orange = '#f26b21', hazard = '#f4c21f', pitDark = '#171310', earth = '#6e4e34', rubble = '#4b4d4f'
+  for (const [idx, site] of roadworks.entries()) {
+    const draw = detail(site.x, site.z, 0, false)
+    // Excavated road hole: jagged broken-asphalt rim, dark inner pit cavity and exposed utility pipes.
+    draw('box', '#2e3338', 0, .016, 0, 4.55, .025, 2.05)
+    draw('box', '#24201c', 0, .026, 0, 4.15, .02, 1.72)
+    draw('box', pitDark, 0, .034, 0, 3.85, .016, 1.44)
+    // Inner soil ledges and exposed underground pipes spanning the pit.
+    draw('box', '#3d2c1e', -1.86, .038, 0, .24, .03, 1.44)
+    draw('box', '#3d2c1e', 1.86, .038, 0, .24, .03, 1.44)
+    draw('pole', site.kind === 'pipes' ? '#2e88c9' : '#b86442', 0, .06, -.28, .12, 3.7, .12, 0, 0, quarter)
+    draw('pole', site.kind === 'pipes' ? hazard : '#7d8488', 0, .055, .3, .09, 3.7, .09, 0, 0, quarter)
+    // Mound of excavated earth & broken asphalt chunks piled beside the hole.
+    draw('cone', earth, -2.55, .42, -.35, .95, .84, .88)
+    draw('cone', '#856244', -2.1, .28, .15, .62, .56, .58)
+    for (let k = 0; k < 5; k++) draw('leaf', rubble, -1.7 + k * .78, .08, (k % 2 ? 1 : -1) * .92, .16, .1, .14, k + idx)
+
+    // Striped orange-and-white wooden sawhorse barricades enclosing the roadworks zone.
+    for (const [bx, bz, yaw] of [[-3.15, 0, quarter], [3.15, 0, quarter], [-1.35, -site.side * 1.12, 0], [1.35, -site.side * 1.12, 0]] as const) {
+      const b = detail(site.x + bx, site.z + bz, yaw, false)
+      for (const sx of [-.82, .82]) {
+        b('box', timber, sx, .45, -.16, .07, .94, .07, 0, .22)
+        b('box', timber, sx, .45, .16, .07, .94, .07, 0, -.22)
+      }
+      for (let s = -3; s <= 3; s++) {
+        b('box', s % 2 ? cream : orange, s * .28, .78, 0, .28, .22, .05)
+        b('box', s % 2 ? orange : cream, s * .28, .46, 0, .28, .15, .05)
+      }
+    }
+    // Bright orange traffic cones with white reflective collars flanking the lane merge.
+    for (const [cx, cz] of [[-4.1, -site.side * 1.1], [-3.6, 0], [-3.3, site.side * 1.05], [3.3, site.side * 1.05], [3.6, 0], [4.1, -site.side * 1.1], [0, -site.side * 1.2]] as const) {
+      const c = detail(site.x + cx, site.z + cz, 0, false)
+      c('box', '#262a2e', 0, .035, 0, .38, .06, .38)
+      c('cone', orange, 0, .34, 0, .17, .6, .17)
+      c('pole', cream, 0, .38, 0, .1, .13, .1)
+    }
+    // Yellow diamond roadworks warning sign facing approaching cyclists.
+    const sign = detail(site.x - 4.4, site.z - site.side * .6, quarter, false)
+    sign('pole', iron, 0, .75, 0, .04, 1.5, .04)
+    sign('box', hazard, 0, 1.48, 0, .58, .58, .04, 0, 0, Math.PI / 4)
+    sign('box', '#202428', 0, 1.48, .025, .28, .24, .01)
+
+    // Site-specific construction props so every roadworks zone tells its own story.
+    if (site.kind === 'trench') {
+      // Yellow wheelbarrow and leaning shovel next to the earth mound.
+      draw('box', hazard, 2.35, .42, .45, .72, .34, .48, .4)
+      draw('pole', '#262a2e', 2.72, .18, .62, .18, .08, .18, .4, 0, quarter)
+      draw('pole', timber, 1.95, .34, .28, .035, .75, .035, .4, 1.2)
+      draw('pole', timber, -1.9, .58, -.55, .03, 1.15, .03, 0, .3, -.25)
+    } else if (site.kind === 'mixer') {
+      // Portable orange cement mixer drum on wheels + stacked bags of cement.
+      draw('pole', iron, 2.35, .36, -.2, .05, .7, .05)
+      draw('pole', orange, 2.35, .86, -.15, .36, .74, .36, .3, .65)
+      draw('pole', '#262a2e', 2.05, .22, -.2, .22, .08, .22, 0, 0, quarter)
+      draw('box', '#cfc3a8', 1.55, .14, .65, .56, .22, .36, .15)
+      draw('box', '#dfd3b8', 1.58, .35, .64, .54, .2, .35, -.1)
+    } else if (site.kind === 'repave') {
+      // Timber plank gangway across the corner of the pit + compact yellow roller/compactor.
+      draw('box', plank, .95, .08, 0, .9, .07, 1.9, .12)
+      draw('box', hazard, 2.3, .38, .3, .62, .48, .56, -.25)
+      draw('pole', iron, 2.3, .16, .62, .16, .58, .16, -.25, 0, quarter)
+      draw('pole', iron, 2.3, .85, .04, .03, .82, .03, -.25, -.45)
+    } else {
+      // Stacked concrete culvert pipes + pallet of red bricks.
+      for (const [px, py] of [[2.25, .24], [2.25, .68], [2.62, .24]] as const) {
+        draw('pole', '#8c9498', px, py, .25, .22, 1.1, .22, 0, quarter)
+      }
+      draw('box', '#b64838', -2.35, .28, .55, .74, .52, .54, .1)
+      draw('box', timber, -2.35, .05, .55, .82, .08, .62, .1)
+    }
+  }
+  // Smaller ragged potholes & gravel patches along the construction stretches.
+  for (const [i, hole] of potholes.entries()) {
+    const h = detail(hole.x, hole.z, i * 1.4, false)
+    h('pole', '#2d3237', 0, .012, 0, hole.r * 1.15, .016, hole.r * .95)
+    h('pole', pitDark, 0, .02, 0, hole.r * .84, .016, hole.r * .7)
+    h('leaf', earth, hole.r * .3, .022, -hole.r * .2, hole.r * .42, .02, hole.r * .36, i)
+    h('leaf', rubble, -hole.r * .65, .03, hole.r * .35, .11, .06, .1, i + 2)
   }
 }
 

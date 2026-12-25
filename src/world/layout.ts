@@ -1,5 +1,5 @@
 import { gateways, postsOf } from './gateways'
-import { cityBodies } from './islandPlan'
+import { cityBodies, roadworkBodies } from './islandPlan'
 import { generator, patches, thicket } from './growth'
 import { landmarks, woods } from './outland'
 import { rail } from './parapet'
@@ -93,4 +93,4 @@ for (const [x, z] of planters) obstacles.push({ x, z, w: .55, d: 1.45, r: .16 })
 for (const gate of gateways) for (const { x, z, r } of postsOf(gate)) obstacles.push({ x, z, w: 0, d: 0, r })
 obstacles.push(...landmarks, ...woods.map(({ x, z, h }) => ({ x, z, w: 0, d: 0, r: .035 * h })))
 obstacles.push(...rail.map(({ x, z }) => ({ x, z, w: 0, d: 0, r: .16 })))
-obstacles.push(...cityBodies)
+obstacles.push(...cityBodies, ...roadworkBodies)

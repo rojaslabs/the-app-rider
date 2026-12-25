@@ -126,6 +126,22 @@ export const plazaPergolas = [
   { x: -16, z: -237 }, { x: 8, z: -237 }, { x: -16, z: -189 }, { x: 8, z: -189 },
 ] as const
 
+// Active street roadworks on Isla Brisa's cross-streets (curbside half-lane fenced pits keeping the centerline & opposite lane open).
+export const roadworks = [
+  { x: -56, z: -252.3, side: -1, kind: 'trench' },
+  { x: -4, z: -247.7, side: 1, kind: 'mixer' },
+  { x: 48, z: -252.3, side: -1, kind: 'repave' },
+  { x: 100, z: -247.7, side: 1, kind: 'pipes' },
+] as const
+export const potholes: readonly { x: number, z: number, r: number }[] = [
+  { x: -64, z: -249.2, r: .62 }, { x: -47, z: -251.5, r: .54 },
+  { x: -13, z: -248.5, r: .58 }, { x: 5, z: -251.2, r: .5 },
+  { x: 39, z: -248.8, r: .6 }, { x: 58, z: -251.6, r: .55 },
+  { x: 91, z: -248.4, r: .56 }, { x: 109, z: -251.1, r: .52 },
+]
+// Solid enclosures kept separate from cityBodies so the roadworks sit intentionally on curbside lanes.
+export const roadworkBodies: readonly Body[] = roadworks.map(({ x, z }) => ({ x, z, w: 3.4, d: 1.15, r: .15, long: true }))
+
 // Green-zone parks & coastal lawns around Isla Brisa.
 export const northGazebo = { x: -56, z: -342 } as const
 export const playground = { x: 76, z: -340 } as const

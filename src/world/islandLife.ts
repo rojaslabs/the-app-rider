@@ -4,7 +4,7 @@ import {
 } from 'three'
 import type { Point, Terrain } from '../core/contracts'
 import { island } from '../data/island'
-import { beachFire, beachKiosk, beachTowers, stalls } from './islandPlan'
+import { beachFire, beachKiosk, beachTowers, roadworks, stalls } from './islandPlan'
 import { cream, iron, quarter } from './stops/parts'
 
 export const clockSpot = { x: 22, z: -341 } as const
@@ -301,6 +301,19 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
   }
   root.add(fireGroup)
 
+  // Blinking amber warning beacons mounted on the Isla Brisa roadworks barricades.
+  const beaconMat = new MeshBasicMaterial({ color: '#ffae24' })
+  const beaconGeo = new CylinderGeometry(.085, .095, .16, 8)
+  const beacons: { mesh: Mesh, phase: number }[] = []
+  roadworks.forEach((site, idx) => {
+    for (const dx of [-3.15, 3.15]) {
+      const lamp = new Mesh(beaconGeo, beaconMat)
+      lamp.position.set(site.x + dx, island.level + 1.0, site.z)
+      root.add(lamp)
+      beacons.push({ mesh: lamp, phase: idx * .9 + (dx > 0 ? 1.5 : 0) })
+    }
+  })
+
   // State
   let showAge = Infinity, previousHour: number | undefined, rustleCooldown = 0
   const matrix = new Matrix4(), spin = new Quaternion(), pos = new Vector3(), scale = new Vector3(), dir = new Vector3()
@@ -497,6 +510,7 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
         fireLight.intensity = fireLight.visible ? (24 + 4 * Math.sin(seconds * 14)) * ember : 0
       }
     }
+    for (const b of beacons) b.mesh.visible = Math.sin(seconds * 5.2 + b.phase) > -.15
 
     return { carillon, fountainSplash, rustle }
   }
