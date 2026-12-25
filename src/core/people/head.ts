@@ -1,4 +1,4 @@
-import type { Loft, Page, Point } from '../../core/shapes/loft'
+import type { Loft, Page, Point } from '../shapes/loft'
 import { shade } from './cloth'
 
 // What makes one face different from the next. Every number is 1 on average.

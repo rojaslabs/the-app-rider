@@ -1,5 +1,5 @@
-import type { Grip, Loft, Page, Point, Ring, Skin } from '../../core/shapes/loft'
-import type { Look } from '../folk'
+import type { Grip, Loft, Page, Point, Ring, Skin } from '../shapes/loft'
+import type { Look } from './figure'
 import { fabric, shade, tailor, type Pattern, type Tailor } from './cloth'
 
 // Everything below the neck. Clothes are volumes of their own, with thickness at every edge.

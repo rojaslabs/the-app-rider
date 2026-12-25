@@ -1,4 +1,4 @@
-import type { Page } from '../../core/shapes/loft'
+import type { Page } from '../shapes/loft'
 
 type Brush = CanvasRenderingContext2D
 const parts = (color: string) => { const n = parseInt(color.slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] as const }

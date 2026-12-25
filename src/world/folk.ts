@@ -1,82 +1,7 @@
-import { Bone, CanvasTexture, Group, MeshLambertMaterial, SkinnedMesh, Skeleton, Sphere, SRGBColorSpace, Vector3 } from 'three'
-import { loft } from '../core/shapes/loft'
-import type { Pattern } from './people/cloth'
-import { dress, type Hat } from './people/dress'
-import { drawBeard, drawHair, hairline, type Hair } from './people/hair'
-import { createHead, drawHead, type Face } from './people/head'
+import { Group } from 'three'
+import { assemble, joints, model, type Figure, type Look, type Manner } from '../core/people/figure'
 
-// People of the valley, as in an illustrated film: slender bodies, clothes with volume and painted
-// faces, on a small skeleton moved by the same few animations. They face +z. Every figure is a single
-// mesh with its own painted sheet, so one more neighbour costs one more draw call.
-export type Look = {
-  height?: number // metres
-  build?: number // girth, 1 is average
-  shape?: 'broad' | 'curvy'
-  child?: boolean
-  skin: string
-  face?: Face
-  hair?: readonly [Hair, string]
-  top: readonly [kind: 'shirt' | 'tee' | 'sweater' | 'coat' | 'vest' | 'overalls', color: string, second?: string]
-  pattern?: Pattern
-  bottom: readonly [kind: 'trousers' | 'shorts' | 'skirt' | 'dress', color: string]
-  length?: number // how high the skirt or the coat ends, in metres
-  pleats?: number
-  print?: Pattern // of the skirt
-  jeans?: boolean
-  wideLegs?: boolean
-  roll?: string // colour of the turned up trouser legs
-  tucked?: boolean
-  rolled?: boolean // sleeves
-  shoes?: string
-  boots?: boolean
-  socks?: string
-  tights?: string
-  hat?: readonly [Hat, string]
-  band?: string // around the hat
-  apron?: string
-  belt?: string
-  hood?: string // of a coat, by the colour of its lining
-  trim?: string // cuffs and pockets
-  patch?: string // on the sleeve
-  quilted?: boolean
-  logo?: string
-  bag?: string
-  glasses?: string
-  beard?: readonly ['full' | 'moustache' | 'goatee', string]
-  scarf?: string
-  manner?: Manner
-  stoop?: number // how much age bends the back, 0..1
-}
-// How each one stands when there is nothing to do.
-export type Manner = 'easy' | 'hips' | 'behind' | 'thinking'
-
-// Bones by number, with what each one hangs from. Arms and legs: first the one on the person's right.
-const parents = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 0, 9] as const
-const joints: readonly (readonly [number, number, number])[] = [
-  [0, .95, 0], [0, 1.06, -.005], [0, 1.47, -.004],
-  [-.16, 1.375, -.012], [-.21, 1.12, -.014], [.16, 1.375, -.012], [.21, 1.12, -.014],
-  [-.088, .9, 0], [-.096, .49, .004], [.088, .9, 0], [.096, .49, .004],
-]
-
-function model(look: Look) {
-  const body = loft(), { skin, hair } = look, k = look.child ? 1.36 : 1.14
-  const face: Face = look.child ? { size: 1.22, long: .84, cheeks: 1.22, jaw: .94, brows: .8, ...look.face } : { ...look.face }
-  const head = createHead(face, k, [0, look.child ? 1.462 : 1.49, 0]), [style, tint] = hair ?? ['none', '#000000']
-  const covered = !!look.hat, edge = hairline(style)
-  drawHead(body, head, skin, face, style === 'none' ? undefined : tint, edge)
-  dress(body, head, look)
-  drawHair(body, head, style, tint, covered)
-  if (look.beard) drawBeard(body, head, ...look.beard)
-  const geometry = body.geometry()
-  geometry.boundingSphere = new Sphere(new Vector3(0, .95, 0), 1.7)
-  const map = body.canvas && new CanvasTexture(body.canvas)
-  if (map) {
-    map.flipY = false
-    map.colorSpace = SRGBColorSpace
-    map.anisotropy = 4
-  }
-  return { geometry, map }
-}
+export type { Look, Manner }
 
 // How the body is held: three turns per bone, and how far the hips sink.
 type Pose = { turns: Float32Array, sink: number, shift: number, step: number, manner: Manner, stoop: number, side: 1 | -1 } // `step`: how far the legs open
@@ -122,22 +47,10 @@ function animate(pose: Pose, gesture: Gesture, t: number, stride: number, pace: 
   }
 }
 
-export function createPerson(look: Look) {
-  const root = new Group(), tall = look.height ?? (look.child ? 1.2 : 1.7)
-  const bones = joints.map(() => new Bone())
-  bones.forEach((bone, i) => {
-    const [x, y, z] = joints[i]!, parent = parents[i]!, from = joints[parent] ?? [0, 0, 0]
-    bone.position.set(x - from[0], y - from[1], z - from[2])
-    ;(bones[parent] ?? root).add(bone)
-  })
-  root.updateMatrixWorld(true)
-  const { geometry, map } = model(look), material = new MeshLambertMaterial({ vertexColors: true, ...map ? { map } : {} })
-  const mesh = new SkinnedMesh(geometry, material)
-  mesh.name = 'person'
-  mesh.castShadow = mesh.receiveShadow = true
-  root.add(mesh)
-  mesh.bind(new Skeleton(bones))
-  mesh.boundingSphere = mesh.geometry.boundingSphere
+// People of the valley, moved by the same few animations. Each one is a single mesh, so one more
+// neighbour costs one more draw call. With `figure`, one that somebody has already modelled.
+export function createPerson(look: Look, figure: Figure = model(look)) {
+  const root = new Group(), tall = look.height ?? (look.child ? 1.2 : 1.7), { bones, mesh, dispose } = assemble(figure, root)
   root.scale.setScalar(tall / 1.74)
   // Where something held with both hands goes.
   const hands = new Group()
@@ -147,7 +60,7 @@ export function createPerson(look: Look) {
   const goal: Pose = { turns: new Float32Array(joints.length * 3), sink: 0, shift: 0, step: narrow ? .46 : 1, manner: look.manner ?? 'easy', stoop: look.stoop ?? 0, side: tall * 100 % 2 < 1 ? 1 : -1 }, now = goal.turns.slice()
   let sink = 0, shift = 0, started = false, stride = 0
   return {
-    root, hands, tall, triangles: geometry.index!.count / 3,
+    root, hands, tall, triangles: mesh.geometry.index!.count / 3,
     // `speed` in metres per second along the ground.
     update(dt: number, seconds: number, gesture: Gesture, speed = 0) {
       stride += dt * speed * 4.6 / tall * 1.7
@@ -160,7 +73,7 @@ export function createPerson(look: Look) {
       bones.forEach((bone, i) => bone.rotation.set(now[i * 3]!, now[i * 3 + 1]!, now[i * 3 + 2]!))
       bones[0]!.position.set(shift, joints[0]![1] + sink, 0)
     },
-    dispose() { geometry.dispose(); material.dispose(); map?.dispose(); mesh.skeleton.dispose() },
+    dispose,
   }
 }
 export type Person = ReturnType<typeof createPerson>

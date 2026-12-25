@@ -32,7 +32,9 @@ export function outline({ at, w, d, n = 2, axis = [0, 1, 0] }: Ring, sides: numb
 export function loft(across = 512, down = 1024) {
   const positions: number[] = [], normals: number[] = [], colors: number[] = [], uvs: number[] = [], joints: number[] = [], pulls: number[] = [], index: number[] = []
   const tint = new Color()
-  const canvas = typeof document === 'undefined' ? undefined : document.createElement('canvas'), brush = canvas?.getContext('2d', { willReadFrequently: true }) ?? undefined
+  // Away from the page, in a worker, there is another kind of canvas; in the tests, none.
+  const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(across, down) : undefined
+  const brush = (canvas?.getContext('2d', { willReadFrequently: true }) ?? undefined) as Brush | undefined
   if (canvas && brush) {
     canvas.width = across
     canvas.height = down

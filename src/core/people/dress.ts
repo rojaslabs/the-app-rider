@@ -1,5 +1,5 @@
-import type { Loft, Point, Ring, Row } from '../../core/shapes/loft'
-import type { Look } from '../folk'
+import type { Loft, Point, Ring, Row } from '../shapes/loft'
+import type { Look } from './figure'
 import { build, drawArms, drawLegs, drawNeck, drawSkirt, drawTop, slice } from './body'
 import { fabric, shade, tailor, type Tailor } from './cloth'
 import { skull, type Head } from './head'

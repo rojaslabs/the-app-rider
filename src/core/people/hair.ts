@@ -1,4 +1,4 @@
-import { cross, minus, unit, type Loft, type Point } from '../../core/shapes/loft'
+import { cross, minus, unit, type Loft, type Point } from '../shapes/loft'
 import { shade } from './cloth'
 import { skull, type Head } from './head'
 
