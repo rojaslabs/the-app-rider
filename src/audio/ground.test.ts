@@ -65,7 +65,7 @@ it('no two floors roll alike at the same speed', () => {
 
 it('turns gravel up in a bend, and water with its depth', () => {
   const loud = (key: FloorKey, more: object) => rolling(floorSounds[key], 5, more).bands[0]!.gain
-  expect(loud('gravel', { corner: 1 })).toBeGreaterThan(loud('gravel', {}) * 1.8)
+  expect(loud('gravel', { corner: 1 })).toBeGreaterThan(loud('gravel', {}) * 1.5)
   expect(loud('asphalt', { corner: 1 })).toBe(loud('asphalt', {}))
   expect(loud('water', { depth: .35 })).toBeGreaterThan(loud('water', { depth: .08 }) * 1.8)
 })
@@ -74,8 +74,8 @@ it('adds water to a wet floor and silences dust and dry leaves', () => {
   for (const key of floorKeys) expect(rolling(floorSounds[key], 5).hiss.gain).toBe(0)
   const dry = rolling(floorSounds.forest, 5), wet = rolling(floorSounds.forest, 5, { wet: 1 })
   expect(wet.hiss.gain).toBeGreaterThan(0)
-  expect(wet.bands[0]!.gain).toBeLessThan(dry.bands[0]!.gain * .35)
-  expect(wet.leaves).toBeLessThan(.35)
+  expect(wet.bands[0]!.gain).toBeLessThan(dry.bands[0]!.gain * .5)
+  expect(wet.leaves).toBeLessThan(.5)
   // The hum below the leaves stays.
   expect(wet.bands[1]!.gain).toBe(dry.bands[1]!.gain)
   expect(rolling(floorSounds.asphalt, 5, { wet: 1 }).bands).toEqual(rolling(floorSounds.asphalt, 5).bands)

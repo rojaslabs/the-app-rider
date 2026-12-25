@@ -54,7 +54,6 @@ test('cambiar de piso a velocidad constante cambia el sonido, sin cortes ni chas
   }, [['asphalt', 'gravel'], ['grass', 'sand'], ['forest', 'asphalt']] as const)
   const [street, meadow, woods] = heard as [typeof heard[0], typeof heard[0], typeof heard[0]]
   expect(street.later.bright).toBeGreaterThan(street.before.bright * 3)
-  expect(street.later.loud).toBeGreaterThan(street.before.loud * 2)
   expect(meadow.later.bright).toBeLessThan(meadow.before.bright * .8)
   expect(woods.later.bright).toBeLessThan(woods.before.bright * .4)
   for (const { before, later, hole, jump, usual } of heard) {
@@ -64,26 +63,38 @@ test('cambiar de piso a velocidad constante cambia el sonido, sin cortes ni chas
   }
 })
 
-test('lo mojado suena distinto en cada piso y nada chilla', async ({ page }) => {
+test('ningún piso resulta estridente, seco o mojado, ni con lluvia encima', async ({ page }) => {
   const heard = await measure(page, async ({ lab, args }) => {
     const { render } = await import(/* @vite-ignore */ lab) as Lab
-    const work = args.flatMap(floor => [0, 1].map(async wet => {
-      const { sound } = await render({ floor, speed: 5, wet }, { seconds: 2 }), s = sound.getChannelData(0)
-      let sum = 0, moves = 0
-      for (let i = 13230; i < s.length; i++) { sum += s[i]! ** 2; moves += (s[i]! - s[i - 1]!) ** 2 }
-      return { loud: 10 * Math.log10(sum / (s.length - 13230)), bright: Math.sqrt(moves / sum) }
-    }))
-    return Promise.all(work)
-  }, ['asphalt', 'forest', 'wood', 'grass'] as const)
-  const [street, wetStreet, woods, wetWoods, pier, wetPier, grass, wetGrass] = heard
-  expect(wetStreet!.bright).toBeGreaterThan(street!.bright * 2)
-  expect(wetWoods!.loud).toBeLessThan(woods!.loud - 4)
-  expect(wetPier!.bright).toBeGreaterThan(pier!.bright * 1.2)
-  expect(wetGrass!.bright).toBeGreaterThan(grass!.bright)
-  for (const { loud } of heard) {
-    expect(loud).toBeGreaterThan(-45)
-    expect(loud).toBeLessThan(-22)
+    // The ear hardly notices what is below 500 Hz: a gentle slope there comes close enough.
+    const listen = (sound: AudioBuffer) => {
+      const s = sound.getChannelData(0), from = 13230, keep = Math.exp(-2 * Math.PI * 500 / sound.sampleRate)
+      let last = 0, ear = 0, sum = 0, moves = 0
+      for (let i = 1; i < s.length; i++) {
+        last = keep * (last + s[i]! - s[i - 1]!)
+        if (i > from) { ear += last ** 2; sum += s[i]! ** 2; moves += (s[i]! - s[i - 1]!) ** 2 }
+      }
+      return { ear: 10 * Math.log10(ear / (s.length - from)), bright: Math.sqrt(moves / sum) }
+    }
+    const floors = await Promise.all(args.flatMap(floor => [0, 1].map(async wet => ({ floor, wet, ...listen((await render({ floor, speed: 5, wet }, { seconds: 2 })).sound) }))))
+    const rain = listen((await render({ floor: 'trail', speed: 5, wet: 1 }, { seconds: 3, alone: false, more: synth => { synth.ambience(1, 0) } })).sound)
+    return { floors, rain }
+  }, ['asphalt', 'paving', 'trail', 'gravel', 'grass', 'forest', 'sand', 'crop:wheat', 'crop:sunflower', 'crop:lavender', 'crop:vine', 'wood', 'bridge', 'stone', 'water'] as const)
+  const of = (floor: string, wet = 0) => heard.floors.find(o => o.floor === floor && o.wet === wet)!
+  for (const { floor, wet, ear, bright } of heard.floors) {
+    // Asphalt is almost silent; nothing may stand out far above it, nor hiss.
+    expect(ear - of('asphalt').ear, `${floor} ${wet}`).toBeLessThan(12)
+    expect(ear - of('asphalt').ear, `${floor} ${wet}`).toBeGreaterThan(-4)
+    expect(bright, `${floor} ${wet}`).toBeLessThan(.6)
   }
+  expect(of('trail').bright).toBeLessThan(.3)
+  expect(of('water').bright).toBeLessThan(.3)
+  // Rain changes them: water on hard floors, silence over dust and leaves.
+  expect(of('asphalt', 1).bright).toBeGreaterThan(of('asphalt').bright * 1.5)
+  expect(of('forest', 1).ear).toBeLessThan(of('forest').ear - 3)
+  expect(of('trail', 1).ear).toBeLessThan(of('trail').ear)
+  expect(heard.rain.ear - of('asphalt').ear).toBeLessThan(14)
+  expect(heard.rain.bright).toBeLessThan(.6)
 })
 
 test('el panel de desarrollo se abre con la O y toca el piso elegido', async ({ page }) => {

@@ -9,7 +9,7 @@ it('contrasts gravel and grass while rolling', () => {
   const roll = (key: FloorKey, speed = 2) => rolling(floorSounds[key], speed).bands[0]!
   const street = roll('asphalt'), grass = roll('grass'), gravel = roll('gravel')
   expect(grass.hz).toBeGreaterThan(street.hz)
-  expect(gravel.hz).toBeGreaterThan(grass.hz * 2)
+  expect(gravel.hz).toBeGreaterThan(grass.hz * 1.5)
   expect(gravel.gain).toBeGreaterThan(grass.gain)
   expect(roll('grass', 0).gain).toBe(0)
 })

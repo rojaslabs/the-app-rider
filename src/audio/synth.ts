@@ -84,8 +84,10 @@ export function createSynth(context: BaseAudioContext) {
   cough.start()
   // Rain: a soft wash plus the patter of single drops.
   const wash = context.createBiquadFilter()
-  wash.type = 'highpass'
-  wash.frequency.value = 1700
+  // Round drops on leaves and roofs, not the hiss of an empty channel.
+  wash.type = 'bandpass'
+  wash.frequency.value = 1150
+  wash.Q.value = .45
   const shower = context.createGain()
   shower.gain.value = 0
   breeze.connect(wash).connect(shower).connect(ambient)
@@ -148,7 +150,7 @@ export function createSynth(context: BaseAudioContext) {
     // Rain and the crickets of a dry night.
     ambience(rain: number, night: number) {
       const now = context.currentTime
-      shower.gain.setTargetAtTime(rain * .34, now, .6)
+      shower.gain.setTargetAtTime(rain * .2, now, .6)
       if (rain > .15 && now > nextDrop) {
         nature.blip(900 + Math.random() * 1700, .03 * rain, .03)
         nextDrop = now + (.05 + Math.random() * .16) / rain
@@ -171,14 +173,14 @@ export function createSynth(context: BaseAudioContext) {
       }
       else if (kind === 'splash') {
         // The plunge, then the drops coming back down.
-        hiss(620, .75 * strength, .3)
-        hiss(2300, .5 * strength, .42, .03)
+        hiss(480, .42 * strength, .32)
+        hiss(1300, .2 * strength, .42, .03)
         for (let i = 0; i < 5; i++) blip(700 + Math.random() * 1300, .05 * strength, .05, .16 + i * .055)
       }
       else if (kind === 'gravel') {
         // Stones clicking against each other and against the rim.
-        for (let i = 0; i < Math.min(4, 1 + strength); i++) blip(2300 + Math.random() * 2900, .05 + .05 * Math.random(), .018, Math.random() * .07)
-        hiss(3100 + Math.random() * 900, Math.min(.2, .06 + .03 * strength), .06)
+        for (let i = 0; i < Math.min(4, 1 + strength); i++) blip(1400 + Math.random() * 1500, .02 + .025 * Math.random(), .02, Math.random() * .07)
+        hiss(1700 + Math.random() * 600, Math.min(.09, .025 + .014 * strength), .06)
       }
       // A bleat is one note that trembles.
       else if (kind === 'bleat') for (let i = 0; i < 9; i++) blip(395 + 36 * (i % 2) + 40 * strength - i * 5, .1 * (1 - i / 11), .07, i * .052)
@@ -191,7 +193,7 @@ export function createSynth(context: BaseAudioContext) {
       else if (kind === 'coo') for (let i = 0; i < 3; i++) blip(430 - i * 46, .08, .2, i * .17)
       else if (kind === 'meow') for (let i = 0; i < 13; i++) { const t = i / 12; blip((470 + 330 * Math.sin(Math.PI * t ** .7) + 90 * strength) * (1 + .012 * (i % 2)), .075 * Math.sin(Math.PI * (t * .9 + .06)), .07, i * .034) }
       else if (kind === 'bark') for (const delay of strength > .5 ? [0, .24] : [0]) { hiss(900, .2, .07, delay); blip(300 + 90 * strength, .2, .06, delay); blip(210 + 60 * strength, .16, .09, delay + .035) }
-      else if (kind === 'wade') hiss(800 + Math.random() * 900, .1 + .26 * strength, .2)
+      else if (kind === 'wade') hiss(480 + Math.random() * 420, .05 + .12 * strength, .24)
       else if (kind === 'honk') for (const delay of [0, .2]) for (const pitch of [392, 494]) blip(pitch, .13, .16, delay)
       // One short, slightly hoarse note, once the driver has heard the bell.
       else if (kind === 'toot') for (let i = 0; i < 9; i++) for (const [pitch, level] of [[311, .13], [233, .1], [622, .03]] as const) blip(pitch * (i ? 1 : .94), level, .07, .32 + i * .026)
