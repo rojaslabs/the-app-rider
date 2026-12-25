@@ -54,6 +54,23 @@ export function createSynth(context: BaseAudioContext) {
   parts.music.connect(music)
   const player = createPlayer(context, parts.music), director = createDirector(player)
   const voices = createVoices(context, buffer, effects), { blip, hiss, pool } = voices, noise = createNoise(context), scatter = createScatter(context)
+  // Lush stereo valley reverb for the bicycle bell.
+  const bellDry = context.createGain(), bellWet = context.createGain(), bellTone = context.createBiquadFilter(), bellRoom = context.createConvolver()
+  const irLength = Math.floor(context.sampleRate * 2.4), ir = context.createBuffer(2, irLength, context.sampleRate)
+  for (let ch = 0; ch < 2; ch++) {
+    const data = ir.getChannelData(ch)
+    for (let i = 0; i < irLength; i++) {
+      const t = i / irLength
+      data[i] = (Math.random() * 2 - 1) * (1 - t) ** 2.6 * Math.exp(-3.2 * t)
+    }
+  }
+  bellRoom.buffer = ir
+  bellTone.type = 'lowpass'
+  bellTone.frequency.value = 4400
+  bellWet.gain.value = .85
+  bellDry.connect(effects)
+  bellDry.connect(bellRoom).connect(bellTone).connect(bellWet).connect(effects)
+  const bellVoices = createVoices(context, buffer, bellDry, pool)
   const ground = createGround(context, noise, createVoices(context, buffer, parts.ground, pool), parts.ground)
   const bike = createBike(context, buffer, createVoices(context, buffer, parts.bike, pool), parts.bike)
   const places = createPlaces(context, { noise, scatter, hiss: buffer }, parts.places, pool), rain = createRain(context, { noise, scatter }, parts.weather)
@@ -177,9 +194,12 @@ export function createSynth(context: BaseAudioContext) {
     // With a place, it comes from there.
     cue(kind: Cue, strength: number, at?: Point) {
       const { blip, hiss } = at ? places.spot(at, reach) : voices
-      if (kind === 'bell') for (const [delay, level] of [[0, .3], [.13, .22]] as const) {
-        for (const [ratio, share, length] of [[1, 1, 1.1], [2.76, .42, .6], [5.4, .18, .25]] as const)
-          blip(1865 * ratio, level * share, length, delay)
+      if (kind === 'bell') {
+        const ring = at ? blip : bellVoices.blip
+        for (const [delay, level] of [[0, .28], [.13, .21]] as const) {
+          for (const [ratio, share, length] of [[1, 1, 1.55], [2.76, .42, .9], [5.4, .18, .35]] as const)
+            ring(1865 * ratio, level * share * strength, length, delay)
+        }
       }
       else if (kind === 'rustle') hiss(3400 + Math.random() * 1500, Math.min(.42, .07 + strength * .05), .2)
       else if (kind === 'clatter') for (const [i, delay] of [0, .16, .27].entries()) {
