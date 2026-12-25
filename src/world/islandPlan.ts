@@ -85,6 +85,69 @@ export const beachCanoes = [
 export const beachLamps = [-290, -268, -232, -210].map(z => ({ x: 145.5, z }))
 export const beachSeats = [-280, -260, -240, -220].map(z => ({ x: 145.5, z, yaw: Math.PI / 2 }))
 
+// Urban street details across Isla Brisa: bins, hydrants, postboxes, planters, sidewalk cafés, bike racks & notice boards.
+export const bins: { x: number, z: number }[] = []
+export const hydrants: { x: number, z: number }[] = []
+export const postboxes: { x: number, z: number, yaw: number }[] = []
+export const planters: { x: number, z: number, color: string }[] = []
+export const cafes: { x: number, z: number, color: string }[] = []
+export const bikeRacks: { x: number, z: number, yaw: number }[] = []
+export const noticeBoards: { x: number, z: number, yaw: number }[] = []
+const petalTones = ['#e9604a', '#ecbc47', '#efb8e8', '#ab77cc', '#f4c56b', '#d9574a']
+const cafeTones = ['#c44842', '#277472', '#efac39', '#467898']
+
+for (const { x, z } of blocks) {
+  const square = x === -4 && z === -213, market = x === 100 && z === -213
+  for (const side of [-1, 1]) {
+    bins.push({ x: x + side * 18.6, z: z + side * 27.2 })
+    hydrants.push({ x: x + side * 18.6, z: z - side * 27.2 })
+    if (!square && !market) {
+      // Planters flanking the central cut-through on every residential block.
+      planters.push({ x: x + side * 18.4, z: z - 4.4, color: petalTones[(planters.length * 3) % petalTones.length]! })
+      planters.push({ x: x + side * 18.4, z: z + 4.4, color: petalTones[(planters.length * 3 + 1) % petalTones.length]! })
+      // Sidewalk café table tucked against the inner recess of the central alley (clear of curb walkers).
+      cafes.push({ x: x + side * 12.2, z: z + side * 1.4, color: cafeTones[cafes.length % cafeTones.length]! })
+    }
+  }
+  if (!square && !market) {
+    postboxes.push({ x: x - 18.5, z: z - 17, yaw: -Math.PI / 2 })
+    planters.push({ x: x - 7, z: z + 28.5, color: petalTones[planters.length % petalTones.length]! })
+    planters.push({ x: x + 7, z: z - 28.5, color: petalTones[planters.length % petalTones.length]! })
+  }
+}
+// Extra bins, planters, bike racks and notice boards around the landmarks and Playa Brisa.
+bins.push(
+  { x: -15, z: -227 }, { x: 7, z: -199 }, { x: 92, z: -229 }, { x: 108, z: -197 },
+  { x: 14, z: -335.4 }, { x: 30, z: -335.4 },
+  { x: 145.5, z: -274 }, { x: 145.5, z: -255 }, { x: 145.5, z: -245 }, { x: 145.5, z: -226 },
+)
+postboxes.push({ x: 7, z: -335.4, yaw: 0 }, { x: 100 - 15.5, z: -185.5, yaw: 0 })
+planters.push(
+  { x: 16, z: -335.6, color: '#e9604a' }, { x: 28, z: -335.6, color: '#ecbc47' },
+  { x: -13, z: -186, color: '#efb8e8' }, { x: 5, z: -186, color: '#ecbc47' },
+  { x: 93, z: -186, color: '#e9604a' }, { x: 107, z: -186, color: '#ab77cc' },
+)
+bikeRacks.push(
+  { x: 34, z: -335.5, yaw: 0 },
+  { x: -16, z: -186.5, yaw: 0 },
+  { x: 88, z: -186.5, yaw: 0 },
+  { x: 145.5, z: -236, yaw: Math.PI / 2 },
+)
+noticeBoards.push(
+  { x: 48 - 18.4, z: -186.5, yaw: 0 },
+  { x: -4 + 18.4, z: -241.5, yaw: Math.PI },
+  { x: -56 + 18.4, z: -241.5, yaw: Math.PI },
+  { x: 100 - 18.4, z: -241.5, yaw: Math.PI },
+)
+
+for (const b of bins) lot(b.x, b.z, 0, 0, .28)
+for (const h of hydrants) lot(h.x, h.z, 0, 0, .22)
+for (const p of postboxes) lot(p.x, p.z, .22, .22, .16)
+for (const p of planters) lot(p.x, p.z, .45, .45, .15)
+for (const c of cafes) lot(c.x, c.z, .75, .75, .18)
+for (const r of bikeRacks) lot(r.x, r.z, r.yaw ? .45 : 1.3, r.yaw ? 1.3 : .45, .16)
+for (const n of noticeBoards) lot(n.x, n.z, .75, .18, .15)
+
 lot(beachKiosk.x, beachKiosk.z, 2.2, 3.2, .25)
 lot(162, -235, .4, .9, .2) // surfboards rack beside the kiosk
 for (const side of [-1, 1]) lot(beachArch.x, beachArch.z + side * 4.4, .32, .32, .12)

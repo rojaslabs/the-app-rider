@@ -21,9 +21,13 @@ const layout: readonly (readonly [Exclude<Kind, 'ball'>, number, number] | reado
   ['box', 117.6, 68.6], ['box', 118.1, 69.2], ['box', 256.6, 409], ['box', 257.2, 408.5], ['cone', 403.4, 250], ['cone', 403.4, 255.4], ['ball', 48, 341, 'soccer'], ['ball', 100, 748, 'volley'], ['box', -355, 581.6], ['box', -355.6, 582.2],
   ['ball', 2.6, 11.5, 'soccer'], ['ball', 11.5, 7.2, 'basket'], ['ball', 26, -22.6, 'volley'], ['ball', 46.4, 27, 'soccer'],
   ['ball', 9.4, 9.6, 'rugby'], ['ball', 254.4, 279.4, 'rugby'], ['ball', 212, -23.4, 'rugby'],
-  // Isla Brisa: fruit crates in Mercado de los Colores, balls in Plaza de los Tilos and Playa Brisa.
+  // Isla Brisa: fruit crates in Mercado de los Colores, urban boxes & cones on corners, balls in Plaza and Playa Brisa.
   ['crate', 97.4, -228], ['crate', 97.5, -221], ['crate', 97.4, -210], ['crate', 97.5, -198],
   ['crate', 102.6, -225], ['crate', 102.5, -216], ['crate', 102.6, -204], ['crate', 102.5, -196],
+  ['box', 32.5, -201], ['box', 32.9, -200.4], ['box', -39.5, -220], ['box', -39.2, -219.4],
+  ['box', 33, -276], ['box', 84, -280], ['box', -20, -298], ['box', -19.5, -297.4],
+  ['cone', 16.5, -246.5], ['cone', 16.5, -248], ['cone', 78.5, -245], ['cone', -25.5, -245],
+  ['cone', 28.5, -319], ['cone', 28.5, -317.4],
   ['ball', 1.8, -210, 'soccer'], ['ball', -9.4, -207, 'basket'], ['ball', 100.8, -198, 'volley'],
   ['ball', 193, -263, 'volley'], ['ball', 199, -267, 'volley'], ['ball', 186, -248, 'soccer'], ['ball', 204, -246, 'volley'],
 ]

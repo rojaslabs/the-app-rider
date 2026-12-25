@@ -5,8 +5,10 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point, Terrain } from '../core/contracts'
 import { floorAt, lagoonAt } from './country'
+import { inland } from '../data/island'
 import { generator, patches } from './growth'
 import { offAsphalt } from './junctions'
+import { trees as islandTrees } from './islandPlan'
 import { trees } from './layout'
 import { woods } from './outland'
 import { nearWater } from './pools'
@@ -64,8 +66,12 @@ export function createLitter(terrain: Pick<Terrain, 'height'>, share = 1, random
   const matrix = new Matrix4(), scale = new Vector3(), turn = new Quaternion(), axis = new Vector3(), normal = new Vector3()
   const awake = new Map<number, Square>(), asleep = new Map<number, Square>(), moving = new Set<Item>(), seeds: Item[] = []
   const key = (i: number, j: number) => (i + 5000) * 10000 + j + 5000
-  // Trees of the villa by squares, to know where leaves fall.
-  const planted = [...woods, ...trees.map(([x, z, h]) => ({ x, z, h, kind: h < 8 ? 'aspen' as const : 'pine' as const }))]
+  // Trees of the villa and Isla Brisa by squares, to know where leaves fall.
+  const planted = [
+    ...woods,
+    ...trees.map(([x, z, h]) => ({ x, z, h, kind: h < 8 ? 'aspen' as const : 'pine' as const })),
+    ...islandTrees.map(({ x, z, height: h }) => ({ x, z, h, kind: 'aspen' as const })),
+  ]
   const standing = (p: Point) => [...planted.filter(o => Math.abs(o.x - p.x) < 9 && Math.abs(o.z - p.z) < 9), ...zonesNear(p, 6).flatMap(o => o.trees.filter(t => Math.abs(t.x - p.x) < 9 && Math.abs(t.z - p.z) < 9))]
 
   // Only the pieces that changed travel to the graphics card.
@@ -111,11 +117,28 @@ export function createLitter(terrain: Pick<Terrain, 'height'>, share = 1, random
       items.push({ kind, index: -1, tone, size, home: p.clone(), p, q, v: new Vector3(), spin: new Vector3(), air: false, ready: 0, gone: false, age: 0 })
     }
     const spot = () => ({ x: x0 + luck() * cell, z: z0 + luck() * cell })
-    const dryLand = (p: Point) => p.z > -30 && lagoonAt(p.x, p.z) > 1 && !nearWater(p, .3)
+    const onIsland = middle.z < -100 && inland(middle.x, middle.z) > -2
+    const dryLand = (p: Point) => (p.z < -100 ? inland(p.x, p.z) > .5 : p.z > -30 && lagoonAt(p.x, p.z) > 1 && !nearWater(p, .3))
     const verge = (p: Point) => { const road = roadAt(p, 3); return townRoad(p) < 7 ? -1 : Math.min(offAsphalt(p), road ? road.distance - road.route.width / 2 : 3) }
-    if (middle.z < -34 || lagoonAt(middle.x, middle.z) < .9) return { ...middle, items }
+    if ((!onIsland && middle.z < -34) || lagoonAt(middle.x, middle.z) < .9) return { ...middle, items }
     const around = standing(middle), leafy = around.filter(o => o.kind === 'aspen'), pines = around.filter(o => o.kind === 'pine'), tar = !!floorAt(middle.x, middle.z)
     const inVilla = townRoad(middle) < 7 || (Math.abs(middle.x - 22) < 24 && Math.abs(middle.z - 8) < 34)
+    if (onIsland) {
+      // Fallen leaves under Isla Brisa trees, stray petals/papers on the streets and shells on Playa Brisa.
+      for (const o of leafy) for (let n = Math.round(2.4 * o.h); n > 0; n--) {
+        const a = luck() * 6.3, away = o.h * (.12 + .65 * luck() ** .8), p = { x: o.x + away * Math.sin(a), z: o.z + away * Math.cos(a) }
+        if (p.x < x0 || p.x >= x0 + cell || p.z < z0 || p.z >= z0 + cell || !dryLand(p)) continue
+        add('leaf', p.x, p.z, .06 + .045 * luck(), autumn[Math.floor(luck() * autumn.length)]!, .015)
+      }
+      for (let n = Math.floor(luck() * 5); n > 0; n--) {
+        const p = spot()
+        if (!dryLand(p)) continue
+        const sandy = terrain.height(p) < 1.85
+        if (sandy) add('shell', p.x, p.z, .045 + .05 * luck(), shells[Math.floor(luck() * 4)]!, .012)
+        else add('leaf', p.x, p.z, .055 + .04 * luck(), (luck() < .4 ? petals : autumn)[Math.floor(luck() * 6)]!, .015)
+      }
+      return { ...middle, items }
+    }
     // Under every broad crown, thinning out with distance, and a few that the wind took further.
     for (const o of leafy) for (let n = Math.round(3 * o.h); n > 0; n--) {
       const a = luck() * 6.3, away = o.h * (.12 + .62 * luck() ** .8), p = { x: o.x + away * Math.sin(a), z: o.z + away * Math.cos(a) }

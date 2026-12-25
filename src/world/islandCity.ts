@@ -1,6 +1,7 @@
 import { island } from '../data/island'
 import {
-  beachArch, beachCanoes, beachFire, beachKiosk, beachLamps, beachNet, beachSeats, beachTowers, beachUmbrellas, blocks, flats, lamps, rocks, seats, stalls, trees,
+  beachArch, beachCanoes, beachFire, beachKiosk, beachLamps, beachNet, beachSeats, beachTowers, beachUmbrellas,
+  bikeRacks, bins, blocks, cafes, flats, hydrants, lamps, noticeBoards, planters, postboxes, rocks, seats, stalls, trees,
 } from './islandPlan'
 import { resting, type Brush } from './palette'
 import { bench, canoe, cream, glass, iron, lamp, plank, quarter, stone, tile, timber, type Draw } from './stops/parts'
@@ -227,6 +228,147 @@ function playaBrisa(brush: Brush, detail: Brush, light: (x: number, y: number, z
   }
 }
 
+function urbanDetails(detail: Brush) {
+  // Street trash bins with domed lids and tiny scattered scraps on the pavement beside them.
+  const scraps = ['#f5eedc', '#e8a85c', '#9fd0d6', '#e68c7a']
+  bins.forEach(({ x, z }, i) => {
+    const draw = detail(x, z, i * 1.3)
+    draw('pole', '#355c4f', 0, .42, 0, .27, .82, .27)
+    draw('pole', iron, 0, .06, 0, .3, .1, .3)
+    draw('pole', '#27463c', 0, .86, 0, .29, .14, .29)
+    draw('cone', '#355c4f', 0, 1.02, 0, .28, .2, .28)
+    draw('box', '#1d2629', 0, .74, .23, .22, .16, .08)
+    // A crumpled cup or flyer on the ground nearby.
+    if (i % 2 === 0) {
+      draw('box', scraps[i % scraps.length]!, .42, .016, .28, .22, .015, .16, .6 + i)
+      draw('pole', scraps[(i + 1) % scraps.length]!, -.38, .06, .34, .055, .12, .055, i, .4, 1.2)
+    }
+  })
+
+  // Classic red street fire hydrants on avenue corners.
+  for (const { x, z } of hydrants) {
+    const draw = detail(x, z)
+    draw('pole', '#c93c2e', 0, .36, 0, .15, .68, .15)
+    draw('pole', '#a62f23', 0, .06, 0, .2, .12, .2)
+    draw('pole', '#d6dde0', 0, .72, 0, .17, .1, .17)
+    draw('cone', '#c93c2e', 0, .82, 0, .16, .14, .16)
+    draw('pole', '#d6dde0', 0, .48, 0, .06, .42, .06, 0, 0, quarter)
+  }
+
+  // Neighbourhood postboxes with curved tops and mail slots.
+  postboxes.forEach(({ x, z, yaw }, i) => {
+    const draw = detail(x, z, yaw)
+    const body = i % 2 ? '#c43e33' : '#2f658a'
+    draw('box', iron, 0, .14, 0, .44, .28, .44)
+    draw('box', body, 0, .72, 0, .46, .92, .42)
+    draw('pole', body, 0, 1.2, 0, .21, .46, .21, 0, 0, quarter)
+    draw('box', cream, 0, .92, .22, .3, .08, .03)
+    draw('box', '#1f2528', 0, 1.03, .22, .26, .04, .04)
+  })
+
+  // Terracotta and stone planters bursting with colourful flowers and foliage.
+  planters.forEach(({ x, z, color }, i) => {
+    const draw = detail(x, z, (i % 4) * quarter)
+    draw('box', i % 2 ? '#b86848' : '#b8ad9a', 0, .28, 0, .95, .56, .95)
+    draw('box', cream, 0, .57, 0, 1.02, .07, 1.02)
+    draw('box', '#5c4632', 0, .54, 0, .84, .06, .84)
+    for (const [dx, dz] of [[-.22, -.2], [.22, -.16], [-.18, .22], [.2, .2]] as const) {
+      draw('leaf', '#5a8e43', dx, .74, dz, .28, .22, .28, i + dx * 5)
+      draw('bud', color, dx * .9, .92, dz * .9, .1, .1, .1)
+    }
+    // Fallen petals on the paving around the planter.
+    for (let k = 0; k < 3; k++) {
+      const a = i * 2.1 + k * 2.2
+      draw('box', color, Math.sin(a) * .72, .014, Math.cos(a) * .72, .09, .012, .07, a)
+    }
+  })
+
+  // Sidewalk café tables with chairs, cups and striped parasols.
+  cafes.forEach(({ x, z, color }, i) => {
+    const draw = detail(x, z, i * .9)
+    draw('pole', iron, 0, .4, 0, .05, .8, .05)
+    draw('pole', cream, 0, .82, 0, .62, .06, .62)
+    draw('pole', cream, 0, 1.55, 0, .035, 1.5, .035)
+    draw('cone', color, 0, 2.38, 0, 1.25, .46, 1.25)
+    draw('pole', '#fff7e8', .18, .9, .12, .06, .1, .06)
+    draw('pole', '#d9574a', -.2, .89, -.1, .08, .06, .08)
+    for (const side of [-1, 1]) {
+      draw('box', plank, side * .78, .44, 0, .42, .05, .42)
+      draw('box', iron, side * .78, .22, 0, .36, .44, .36)
+      draw('box', plank, side * .96, .72, 0, .05, .52, .4)
+    }
+  })
+
+  // Iron bike racks with parked bicycles.
+  const bikeTones = ['#d9574a', '#3ca3b0', '#e5b23c', '#7a5ca0']
+  bikeRacks.forEach(({ x, z, yaw }, i) => {
+    const draw = detail(x, z, yaw)
+    draw('box', iron, 0, .04, 0, 2.6, .05, .62)
+    for (let k = -2; k <= 2; k++) {
+      draw('pole', iron, k * .56, .35, 0, .03, .64, .03)
+      draw('box', iron, k * .56, .66, 0, .05, .05, .52)
+    }
+    // Two parked bikes standing in the rack.
+    for (const [slot, tone] of [[-.82, bikeTones[i % 4]!], [.56, bikeTones[(i + 2) % 4]!]] as const) {
+      draw('pole', '#2b3033', slot, .33, -.42, .32, .06, .32, 0, 0, quarter)
+      draw('pole', '#2b3033', slot, .33, .42, .32, .06, .32, 0, 0, quarter)
+      draw('box', tone, slot, .56, 0, .05, .06, .92, 0, .18)
+      draw('box', tone, slot, .64, -.16, .05, .52, .05, 0, -.3)
+      draw('box', iron, slot, .88, .3, .48, .04, .05)
+      draw('box', '#5c412d', slot, .92, -.24, .14, .06, .24)
+    }
+  })
+
+  // Community notice boards / newsstands with pinned flyers.
+  noticeBoards.forEach(({ x, z, yaw }, i) => {
+    const draw = detail(x, z, yaw)
+    for (const side of [-.66, .66]) draw('pole', timber, side, 1.05, 0, .07, 2.1, .07)
+    draw('box', timber, 0, 1.48, 0, 1.46, .96, .1)
+    draw('box', '#d8c298', 0, 1.48, .055, 1.3, .8, .02)
+    draw('box', copper, 0, 2.02, 0, 1.62, .12, .32)
+    for (let k = 0; k < 5; k++) {
+      draw('box', scraps[(i + k) % scraps.length]!, -.42 + (k % 3) * .42, 1.64 - Math.floor(k / 3) * .34, .072, .26, .24, .01, 0, 0, .06 * (k - 2))
+    }
+  })
+
+  // Flush street details: iron manhole covers along the avenues & storm drain grates at corners (zero collision).
+  const roadFloor = (x: number, z: number) => detail(x, z, 0, false)
+  for (const x of [-30, 22, 74]) for (const z of [-195, -228, -268, -305]) {
+    roadFloor(x + 1.4, z)('pole', '#475056', 0, .018, 0, .46, .02, .46)
+    roadFloor(x + 1.4, z)('pole', '#5c666d', 0, .024, 0, .34, .016, .34)
+  }
+  for (const z of [-176, -250, -324]) for (const x of [-56, -4, 48, 100]) {
+    roadFloor(x, z + 1.3)('pole', '#475056', 0, .018, 0, .44, .02, .44)
+  }
+  // Storm grates, scattered newspapers, fallen leaves and doorstep delivery bundles across every block.
+  for (const [bIdx, { x, z }] of blocks.entries()) {
+    for (const side of [-1, 1]) {
+      for (const dz of [-24, 24]) {
+        const grate = detail(x + side * 19.4, z + dz, 0, false)
+        grate('box', '#3c444a', 0, .032, 0, .55, .02, .85)
+        for (let s = -2; s <= 2; s++) grate('box', '#20262a', 0, .042, s * .14, .44, .012, .05)
+      }
+      // Newspapers, flyers and colourful ground details scattered on sidewalks.
+      for (let k = 0; k < 5; k++) {
+        const px = x + side * (16.2 + ((bIdx * 3 + k) % 3) * .85)
+        const pz = z - 22 + k * 11 + side * 2.1
+        const item = detail(px, pz, bIdx + k * 1.7, false)
+        item('box', scraps[(bIdx + k) % scraps.length]!, 0, .032, 0, .28, .014, .22, k * 1.1)
+      }
+    }
+    // Small stacked crates / milk boxes tucked against shopfronts (visual detail inside building verge).
+    if (!(x === -4 && z === -213) && !(x === 100 && z === -213)) {
+      for (const side of [-1, 1]) {
+        const doorstep = detail(x + side * 15.5, z + side * 14.5, side * quarter)
+        doorstep('box', '#b67e46', 0, .22, 0, .46, .42, .42)
+        doorstep('box', '#c99352', .12, .56, -.05, .36, .32, .36, .25)
+        doorstep('pole', '#5a8e43', -.5, .28, .1, .2, .42, .2)
+        doorstep('pole', '#b86848', -.5, .14, .1, .24, .28, .24)
+      }
+    }
+  }
+}
+
 export function islandCity(brush: Brush, nearby: Brush, light: (x: number, y: number, z: number) => void) {
   for (const { x, z } of blocks) {
     const base = brush(x, z)
@@ -267,6 +409,7 @@ export function islandCity(brush: Brush, nearby: Brush, light: (x: number, y: nu
     rock('slab', '#b19e88', 1.7, 0, 1, 1.6, 1.02, 1.4)
   }
   playaBrisa(brush, nearby, light)
+  urbanDetails(nearby)
   // A gateway visible from the suspension bridge.
   const gate = brush(22, -151)
   for (const side of [-1, 1]) {
