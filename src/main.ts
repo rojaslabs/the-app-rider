@@ -175,6 +175,7 @@ function tryOut(kind: CargoKind) {
 const lanesOf = new Map(gateways.map(({ id }) => [routes.find(r => r.name === id)! as Road, id]))
 const hud = createHUD(document.querySelector('#hud')!, bus, {
   orders, places: world.places, roads: roads.filter(road => !lanesOf.has(road)), land, ponds, regions, brooks: beds.map(bed => bed.line), almanac, journal,
+  volumes: audio.volumes,
   shortcuts: { all: [...lanesOf].map(([road, id]) => ({ id, road })), open: shortcuts.open },
   cargo: { get kind() { return carried ?? 'normal' }, carry: trying ? tryOut : undefined },
   replay() {
