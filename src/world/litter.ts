@@ -5,7 +5,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point, Terrain } from '../core/contracts'
 import { floorAt, lagoonAt } from './country'
-import { inland } from '../data/island'
+import { beachSand, inland } from '../data/island'
 import { generator, patches } from './growth'
 import { offAsphalt } from './junctions'
 import { trees as islandTrees } from './islandPlan'
@@ -133,7 +133,7 @@ export function createLitter(terrain: Pick<Terrain, 'height'>, share = 1, random
       for (let n = Math.floor(luck() * 5); n > 0; n--) {
         const p = spot()
         if (!dryLand(p)) continue
-        const sandy = terrain.height(p) < 1.85
+        const sandy = terrain.height(p) < 1.85 || beachSand(p.x, p.z) > .5
         if (sandy) add('shell', p.x, p.z, .045 + .05 * luck(), shells[Math.floor(luck() * 4)]!, .012)
         else add('leaf', p.x, p.z, .055 + .04 * luck(), (luck() < .4 ? petals : autumn)[Math.floor(luck() * 6)]!, .015)
       }

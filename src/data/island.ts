@@ -12,6 +12,15 @@ function radius(a: number) {
 // Vertical rise per metre inland from the waterline: steep coves elsewhere, wide gentle sand to the east.
 export const beachSlope = (a: number) => .22 - .183 * beachArc(a)
 
+// 0..1 coverage of Playa Brisa's golden sand, beginning right before the PLAYA BRISA archway (x ≈ 142).
+export function beachSand(x: number, z: number) {
+  const clamp = (t: number) => Math.max(0, Math.min(1, t))
+  const smooth = (t: number) => { const c = clamp(t); return c * c * (3 - 2 * c) }
+  const east = smooth((x - 135) / 6)
+  const span = 1 - smooth((Math.abs(z - island.z) - 56) / 22)
+  return east * span
+}
+
 export function coast(a: number, inset = 0) {
   const r = radius(a) - inset
   return { x: island.x + r * Math.cos(a), z: island.z + r * Math.sin(a) }

@@ -72,8 +72,9 @@ it('lets the rider visit each new landmark and return to the promenade', () => {
 })
 
 it('gives Playa Brisa a wide sandy slope and gentle shallow water along the eastern shore', () => {
-  const midSand = { x: 192, z: -250 }, shore = coast(0, 0), shallow = coast(0, -6)
+  const archSand = { x: 142, z: -250 }, midSand = { x: 192, z: -250 }, shore = coast(0, 0), shallow = coast(0, -6)
   expect(shore.x).toBeGreaterThan(220)
+  expect(terrain.floor!(archSand).floor).toBe('sand')
   expect(terrain.floor!(midSand).floor).toBe('sand')
   expect(terrain.resolve({ x: 126, z: -250 }, shallow, .45).blocked).toBe(false)
   expect(terrain.wade!(shallow)).toBeGreaterThan(.15)

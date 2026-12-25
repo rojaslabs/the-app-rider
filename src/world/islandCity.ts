@@ -1,10 +1,11 @@
 import { island } from '../data/island'
 import {
-  beachArch, beachCanoes, beachFire, beachKiosk, beachLamps, beachNet, beachSeats, beachTowers, beachUmbrellas,
-  bikeRacks, bins, blocks, cafes, flats, hydrants, lamps, noticeBoards, planters, postboxes, rocks, seats, stalls, trees,
+  beachArch, beachCabanas, beachCanoes, beachFire, beachKiosk, beachLamps, beachNet, beachSeats, beachShowers, beachTowers, beachUmbrellas,
+  bikeRacks, bins, blocks, cafes, flats, flowerCart, hydrants, lamps, lemonCart, newsstand, noticeBoards, phoneBooth, planters, plazaPergolas,
+  postboxes, rocks, seats, stalls, trees, westPier,
 } from './islandPlan'
 import { resting, type Brush } from './palette'
-import { bench, canoe, cream, glass, iron, lamp, plank, quarter, stone, tile, timber, type Draw } from './stops/parts'
+import { barrel, bench, canoe, cream, glass, iron, lamp, plank, quarter, stone, tile, timber, type Draw } from './stops/parts'
 
 const copper = '#277472', gold = '#efac39', rose = '#c44842', paving = '#d5bf9b'
 const walls = ['#f4c56b', '#eba486', '#91c0b2', '#f0d7a9', '#7aa2b3', '#c8745d', '#729d93', '#f1ab51', '#b68480']
@@ -20,10 +21,22 @@ function apartment(draw: Draw, detail: Draw, floors: number, style: number) {
   if (style % 3 === 0) {
     draw('gable', style % 2 ? copper : tile, 0, top + .18, 0, 10.6, 2.6, 10.6)
     draw('brick', color, 3, top + 2, 1, .9, 3, .9)
+    detail('pole', iron, -2.5, top + 2.6, -.6, .04, 2.4, .04)
+    detail('box', iron, -2.5, top + 3.5, -.6, 1.4, .04, .04)
   } else {
     draw('box', '#555e60', 0, top + .25, 0, 9.9, .12, 9.9)
     draw('box', color, -2, top + 1, -2, 4, 1.7, 3)
     draw('box', cream, -2, top + 1.9, -2, 4.4, .2, 3.4)
+    // Rooftop water tank, AC box and a sunny roof terrace pergola.
+    detail('pole', '#7d8a8e', 3, top + 1.15, -2.4, .85, 1.5, .85)
+    detail('cone', '#606d70', 3, top + 2.1, -2.4, .92, .45, .92)
+    detail('box', '#d6d8d2', -3.6, top + .65, 2.4, 1.1, .75, .75)
+    if (style % 2 === 0) {
+      for (const sx of [1.2, 3.6]) for (const sz of [1.2, 3.4]) detail('pole', timber, sx, top + 1.35, sz, .08, 2.2, .08)
+      for (let r = 0; r < 5; r++) detail('box', timber, 2.4, top + 2.45, 1.2 + r * .55, 2.7, .07, .08)
+      detail('leaf', '#5a8e43', 1.6, top + .7, 2.8, .5, .45, .5)
+      detail('bud', rose, 1.6, top + .95, 2.8, .18, .16, .18)
+    }
   }
   // Shopfronts with a recessed door, glazed bays and canvas valances.
   draw('box', timber, 0, 1.42, 5.13, 1.65, 2.86, .24)
@@ -99,6 +112,16 @@ function clockHouse(brush: Brush) {
       face('box', iron, Math.sin(a) * 2.45, 18 + Math.cos(a) * 2.45, 5.45, .18, .37, .1, 0, 0, -a)
     }
     for (const x of [-3, 0, 3]) face('pane', glass, x, 11, 5.08, 1.4, 4, .22)
+  }
+  // Festive hanging banners between the wing columns and trimmed topiaries beside the steps.
+  for (const side of [-1, 1]) {
+    for (const x of [8.5, 14.5]) {
+      draw('box', x > 10 ? rose : copper, side * x, 6.2, 4.45, .9, 2.4, .06)
+      draw('cone', gold, side * x, 4.75, 4.45, .48, .55, .06, 0, Math.PI)
+    }
+    draw('box', cream, side * 3.8, .42, 6.2, 1.1, .82, 1.1)
+    draw('leaf', '#4d8746', side * 3.8, 1.25, 6.2, .56, .62, .56)
+    draw('leaf', '#5c9a4c', side * 3.8, 1.9, 6.2, .38, .42, .38)
   }
   draw('pole', '#f0c783', 0, 24, 0, 4.5, 4, 4.5)
   draw('cone', copper, 0, 29.9, 0, 6.25, 8, 6.25)
@@ -197,7 +220,7 @@ function playaBrisa(brush: Brush, detail: Brush, light: (x: number, y: number, z
     tower('pole', '#f0743a', 1.02, 2.1, .2, .45, .14, .45, 0, 0, quarter)
   }
 
-  // Beach umbrellas, towels and pillows spread over the golden sand.
+  // Beach umbrellas, towels, reclining loungers, coolers and sandcastles over the golden sand.
   beachUmbrellas.forEach(({ x, z, color }, i) => {
     const draw = resting(detail, x, z, i * 1.1)
     draw('pole', cream, 0, 1.2, 0, .04, 2.55, .04, 0, .09)
@@ -207,7 +230,62 @@ function playaBrisa(brush: Brush, detail: Brush, light: (x: number, y: number, z
       draw('box', side > 0 ? color : '#8fd6c2', side * .92, .05, .35, .78, .05, 1.9, side * .1)
       draw('box', cream, side * .92, .09, -.42, .62, .1, .3, side * .1)
     }
+    if (i % 3 === 0) {
+      // Picnic cooler beside the umbrella.
+      draw('box', '#3c8fa8', -1.55, .22, .1, .52, .38, .38, .3)
+      draw('box', cream, -1.55, .43, .1, .55, .07, .4, .3)
+    }
+    if (i % 4 === 1) {
+      // A little sandcastle with a bright red bucket.
+      draw('box', '#d9b574', 1.65, .16, .95, .62, .32, .62)
+      for (const cx of [-.24, .24]) for (const cz of [-.24, .24]) {
+        draw('pole', '#e0be80', 1.65 + cx, .34, .95 + cz, .12, .28, .12)
+        draw('cone', '#d9b574', 1.65 + cx, .52, .95 + cz, .14, .14, .14)
+      }
+      draw('pole', '#e0533c', 2.25, .14, 1.1, .12, .22, .12)
+    }
   })
+
+  // Colourful striped beach changing cabanas along the upper golden sand.
+  for (const { x, z, color } of beachCabanas) {
+    const cab = brush(x, z, quarter)
+    cab('box', plank, 0, .06, 0, 2.3, .12, 2.3)
+    for (let k = -2; k <= 2; k++) {
+      cab('box', k % 2 ? cream : color, k * .42, 1.15, -1.06, .42, 2.15, .08)
+      cab('box', k % 2 ? color : cream, -1.06, 1.15, k * .42, .08, 2.15, .42)
+      cab('box', k % 2 ? color : cream, 1.06, 1.15, k * .42, .08, 2.15, .42)
+    }
+    cab('box', cream, 0, 2.28, 0, 2.35, .1, 2.35)
+    cab('gable', color, 0, 2.33, 0, 2.45, .85, 2.45)
+    cab('box', '#f5eedc', -.55, 1.1, 1.05, .9, 2, .05, 0, 0, .06)
+  }
+
+  // Wooden beach showers beside the boardwalk.
+  for (const { x, z } of beachShowers) {
+    const sh = detail(x, z, quarter)
+    sh('box', plank, 0, .04, 0, 1.1, .08, 1.1)
+    sh('pole', timber, 0, 1.25, -.35, .07, 2.5, .07)
+    sh('box', iron, 0, 2.42, -.05, .06, .06, .6)
+    sh('cone', iron, 0, 2.3, .22, .16, .16, .16)
+  }
+
+  // Warm string lights along the boardwalk and colourful buoys floating past the shallows.
+  for (let z = -288; z <= -212; z += 4.2) {
+    const sag = .25 * Math.sin(((z + 290) % 22) / 22 * Math.PI)
+    detail(145.5, z, 0, false)('glow', ['#ffc75a', '#ff8a5a', '#8fd6c2'][Math.abs(Math.round(z)) % 3]!, .4, 3.8 - sag, 0, .12, .14, .12)
+  }
+  for (let i = 0; i < 9; i++) {
+    const bz = -290 + i * 10, bx = 235 - Math.abs(bz + 250) * .22
+    const buoy = detail(bx, bz, 0, false, -.4)
+    buoy('leaf', i % 2 ? '#e9604a' : '#f7f1df', 0, .14, 0, .38, .32, .38)
+    buoy('pole', i % 2 ? '#f7f1df' : '#e9604a', 0, .42, 0, .04, .45, .04)
+  }
+  // Dune grass tufts scattered along the upper sandy transition.
+  for (let z = -296; z <= -204; z += 4.5) {
+    if (Math.abs(z + 250) < 7 || Math.abs(z + 213) < 5) continue
+    const d = detail(140.5 + Math.sin(z * 1.7) * 2.5, z, z, false)
+    for (const j of [-1, 0, 1]) d('tuft', j ? '#9fb555' : '#7b9944', j * .14, .28, 0, .09, .58, .09, j, 0, j * -.25)
+  }
 
   // Beach volleyball court: net and corner markers (kickable volleyballs live in props.ts).
   const net = brush(beachNet.x, beachNet.z, quarter)
@@ -356,7 +434,7 @@ function urbanDetails(detail: Brush) {
         item('box', scraps[(bIdx + k) % scraps.length]!, 0, .032, 0, .28, .014, .22, k * 1.1)
       }
     }
-    // Small stacked crates / milk boxes tucked against shopfronts (visual detail inside building verge).
+    // Small stacked crates / milk boxes, menu chalkboards and courtyard pocket plazas inside every residential block.
     if (!(x === -4 && z === -213) && !(x === 100 && z === -213)) {
       for (const side of [-1, 1]) {
         const doorstep = detail(x + side * 15.5, z + side * 14.5, side * quarter)
@@ -364,8 +442,126 @@ function urbanDetails(detail: Brush) {
         doorstep('box', '#c99352', .12, .56, -.05, .36, .32, .36, .25)
         doorstep('pole', '#5a8e43', -.5, .28, .1, .2, .42, .2)
         doorstep('pole', '#b86848', -.5, .14, .1, .24, .28, .24)
+        // A-frame menu chalkboard outside corner shops.
+        const menu = detail(x + side * 15.8, z - side * 16.5, side * quarter)
+        menu('box', '#2e383d', 0, .44, -.12, .54, .82, .05, 0, .18)
+        menu('box', '#2e383d', 0, .44, .12, .54, .82, .05, 0, -.18)
+        menu('box', timber, 0, .84, 0, .58, .06, .08)
+        // Gold-capped corner bollards protecting sidewalk corners.
+        for (const dz of [-29.4, 29.4]) {
+          for (const k of [0, 1, 2]) {
+            const b = detail(x + side * (17.2 + k * 1.1), z + dz, 0, false)
+            b('pole', iron, 0, .38, 0, .08, .76, .08)
+            b('leaf', gold, 0, .78, 0, .09, .08, .09)
+          }
+        }
+      }
+      // Pocket courtyard pergola right in the middle of each residential block (4.8 m open ride-through).
+      const yard = detail(x, z)
+      for (const sx of [-2.5, 2.5]) for (const sz of [-2.5, 2.5]) yard('pole', timber, sx, 1.6, sz, .12, 3.2, .12)
+      for (let r = -2; r <= 2; r++) {
+        yard('box', timber, 0, 3.22, r * 1.15, 5.4, .1, .12)
+        yard('box', timber, r * 1.15, 3.3, 0, .1, .08, 5.4)
+      }
+      for (let v = 0; v < 14; v++) {
+        const vx = -2.2 + ((v * 1.7) % 4.4), vz = -2.2 + ((v * 2.3) % 4.4)
+        yard('leaf', v % 3 ? '#5f9446' : '#e88b9c', vx, 3.4 + (v % 2) * .12, vz, .42, .22, .42, v)
+      }
+      yard('glow', '#ffe3a3', 0, 3.05, 0, .22, .24, .22)
+      // Overhead Mediterranean laundry lines and warm evening lights strung between opposite flats.
+      for (const lz of [-15, 15]) {
+        const line = detail(x, z + lz)
+        line('box', iron, 0, 6.2, 0, 10, .03, .03)
+        const wash = ['#f6f1e4', '#e07a68', '#75b5c4', '#f2cf72', '#a884c4', '#8cc29e']
+        for (let k = -4; k <= 4; k++) {
+          const sag = .38 * (1 - (k / 4.5) ** 2)
+          line('box', wash[(k + 4 + bIdx) % wash.length]!, k * .95, 5.8 - sag, 0, .54, .68, .04, 0, .08 * Math.sin(k + bIdx))
+        }
+        line('glow', '#ffd98c', -2.6, 5.95, .25, .14, .16, .14)
+        line('glow', '#ffd98c', 2.6, 5.95, .25, .14, .16, .14)
       }
     }
+  }
+
+  // Plaza de los Tilos: 4 flower pergolas, garden path lanterns and an ice-cream / lemonade cart.
+  for (const [i, p] of plazaPergolas.entries()) {
+    const draw = detail(p.x, p.z)
+    for (const sx of [-1.8, 1.8]) for (const sz of [-1.8, 1.8]) draw('pole', timber, sx, 1.5, sz, .1, 3, .1)
+    for (let k = -2; k <= 2; k++) draw('box', timber, 0, 3.02, k * .85, 3.9, .09, .1)
+    for (let k = 0; k < 10; k++) draw('leaf', k % 3 ? '#5f9446' : (i % 2 ? '#efb8e8' : '#f2c85b'), -1.5 + (k % 5) * .75, 3.16, k < 5 ? -.9 : .9, .45, .22, .45, k)
+    draw('glow', '#ffe3a3', 0, 2.86, 0, .2, .22, .2)
+  }
+  for (const sx of [-18, -6, 6, 18]) for (const sz of [-28, -8, 8, 28]) {
+    const post = detail(-4 + sx, -213 + sz, 0, false)
+    post('pole', iron, 0, .32, 0, .06, .64, .06)
+    post('glow', '#ffe2a6', 0, .66, 0, .12, .16, .12)
+  }
+
+  // Vintage red phone booth, flower cart, plaza lemonade cart and avenue newsstand.
+  {
+    const pb = detail(phoneBooth.x, phoneBooth.z)
+    pb('box', '#c8342b', 0, 1.25, 0, .96, 2.5, .96)
+    pb('pane', glass, 0, 1.35, .49, .68, 1.65, .04)
+    pb('pane', glass, .49, 1.35, 0, .04, 1.65, .68)
+    pb('pane', glass, -.49, 1.35, 0, .04, 1.65, .68)
+    pb('box', '#a82720', 0, 2.56, 0, 1.04, .18, 1.04)
+    pb('glow', '#fff2c4', 0, 2.32, 0, .35, .14, .35)
+  }
+  for (const [spot, roof, goods] of [
+    [flowerCart, '#d9574a', ['#e9604a', '#ecbc47', '#efb8e8', '#ab77cc', '#f6f1e4']],
+    [lemonCart, '#2e8788', ['#f5d04c', '#8fd6c2', '#f3a0c8', '#fff3dc', '#efac39']],
+  ] as const) {
+    const cart = detail(spot.x, spot.z)
+    cart('box', '#f6ead0', 0, .82, 0, 2.0, .85, 1.1)
+    cart('box', roof, 0, .82, .56, 1.9, .6, .04)
+    for (const sx of [-.95, .95]) cart('pole', timber, sx, 1.65, 0, .05, 1.7, .05)
+    for (let k = -2; k <= 2; k++) cart('box', k % 2 ? cream : roof, k * .44, 2.48, 0, .44, .07, 1.55, 0, .14)
+    for (const side of [-1, 1]) cart('pole', iron, .55, .36, side * .62, .36, .06, .36, 0, quarter)
+    for (let k = 0; k < 8; k++) {
+      cart('pole', '#5a8e43', -.75 + (k % 4) * .48, 1.38, k < 4 ? -.22 : .24, .12, .22, .12)
+      cart('bud', goods[k % goods.length]!, -.75 + (k % 4) * .48, 1.54, k < 4 ? -.22 : .24, .16, .15, .16)
+    }
+  }
+  {
+    const ns = detail(newsstand.x, newsstand.z)
+    ns('box', '#275a66', 0, 1.15, 0, 2.4, 2.3, 1.6)
+    ns('box', cream, 0, 1.05, .82, 2.2, .12, .45)
+    for (let k = -3; k <= 3; k++) ns('box', k % 2 ? cream : '#c44842', k * .36, 2.36, .32, .36, .08, 2.1, 0, .24)
+    for (let k = 0; k < 6; k++) ns('box', scraps[k % scraps.length]!, -.85 + k * .34, 1.16, .88, .24, .06, .32, .1 * k)
+    ns('glow', '#ffe3a3', 0, 2.02, .75, .5, .14, .12)
+  }
+
+  // Mercado de los Colores: extra produce barrels, stacked crates and glowing evening bulbs.
+  for (const z of [-231, -219, -207, -195]) {
+    for (const side of [-1, 1]) barrel(detail(100 + side * 6.4, z + 2.5), 0, .47, 0)
+    for (let i = -5; i <= 5; i++) {
+      const sag = .24 * (1 - (i / 5.5) ** 2)
+      detail(100 + i * .85, z, 0, false)('glow', ['#ffc75a', '#ff8a5a', '#8fd6c2'][Math.abs(i) % 3]!, 0, 4.55 - sag, .08, .11, .13, .11)
+    }
+  }
+
+  // West shore scenic timber overlook deck with benches, lantern and moored canoes.
+  {
+    const pier = detail(westPier.x, westPier.z, -quarter)
+    for (let i = 0; i < 12; i++) pier('box', i % 2 ? plank : '#9a7048', 0, .05, -2.5 + i * .68, 4.4, .08, .6)
+    for (const sx of [-2.1, 2.1]) {
+      for (const sz of [-2, 1.2, 4.6]) pier('pole', timber, sx, .55, sz, .1, 1.1, .1)
+      pier('box', timber, sx, 1.02, 1.3, .08, .08, 6.8)
+    }
+    lamp(detail(westPier.x - 4.2, westPier.z + 2.1, -quarter), 3.6)
+    bench(detail, westPier.x - 1, westPier.z - 2.4, quarter)
+    canoe(resting(detail, westPier.x - 8, westPier.z - 8, -.4), '#d9574a')
+    canoe(resting(detail, westPier.x - 9, westPier.z + 7, .3), '#2f7fa8')
+  }
+  // Rope-and-post coastal railings framing the south welcome entrance overlooking the bridge.
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 5; k++) {
+      const rx = 22 + side * (10 + k * 4.2), rz = -167
+      const post = detail(rx, rz, 0, false)
+      post('pole', timber, 0, .45, 0, .09, .95, .09)
+      if (k < 4) post('box', '#cbb082', side * 2.1, .76, 0, 4.2, .05, .05)
+    }
+    bench(detail, 22 + side * 16, -169, Math.PI)
   }
 }
 

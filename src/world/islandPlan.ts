@@ -76,14 +76,38 @@ export const beachUmbrellas: readonly { x: number, z: number, color: string }[] 
   { x: 186, z: -224, color: '#d9574a' }, { x: 196, z: -217, color: '#7a5ca0' },
   { x: 172, z: -209, color: '#e0a33c' }, { x: 184, z: -205, color: '#2f7f8a' },
   { x: 165, z: -200, color: '#d9574a' }, { x: 198, z: -278, color: '#e0a33c' },
+  { x: 164, z: -280, color: '#7a5ca0' }, { x: 204, z: -288, color: '#d9574a' },
+  { x: 210, z: -254, color: '#2f7f8a' }, { x: 165, z: -246, color: '#efac39' },
+  { x: 180, z: -232, color: '#d9574a' }, { x: 164, z: -218, color: '#2f7f8a' },
+  { x: 198, z: -208, color: '#e0a33c' }, { x: 208, z: -226, color: '#7a5ca0' },
 ]
+export const beachCabanas = [
+  { x: 158, z: -272, color: '#2e8788' },
+  { x: 158, z: -266, color: '#d9574a' },
+  { x: 158, z: -260, color: '#efac39' },
+  { x: 158, z: -255, color: '#7a5ca0' },
+] as const
+export const beachShowers = [
+  { x: 152.5, z: -280 }, { x: 152.5, z: -242 }, { x: 152.5, z: -216 },
+] as const
 export const beachCanoes = [
   { x: 210, z: -282, yaw: 1.35, color: '#2f7fa8' },
   { x: 212, z: -277, yaw: 1.52, color: '#e0a33c' },
   { x: 208, z: -213, yaw: 1.72, color: '#c9493b' },
+  { x: 214, z: -220, yaw: 1.48, color: '#2e8788' },
 ] as const
 export const beachLamps = [-290, -268, -232, -210].map(z => ({ x: 145.5, z }))
 export const beachSeats = [-280, -260, -240, -220].map(z => ({ x: 145.5, z, yaw: Math.PI / 2 }))
+
+// Feature corners & micro-landmarks on Isla Brisa.
+export const phoneBooth = { x: 29.5, z: -242.5 } as const
+export const flowerCart = { x: 13.5, z: -186.5 } as const
+export const lemonCart = { x: -15.5, z: -201 } as const
+export const newsstand = { x: 30.8, z: -314.5 } as const
+export const westPier = { x: -108, z: -250 } as const
+export const plazaPergolas = [
+  { x: -16, z: -237 }, { x: 8, z: -237 }, { x: -16, z: -189 }, { x: 8, z: -189 },
+] as const
 
 // Urban street details across Isla Brisa: bins, hydrants, postboxes, planters, sidewalk cafés, bike racks & notice boards.
 export const bins: { x: number, z: number }[] = []
@@ -147,6 +171,18 @@ for (const p of planters) lot(p.x, p.z, .45, .45, .15)
 for (const c of cafes) lot(c.x, c.z, .75, .75, .18)
 for (const r of bikeRacks) lot(r.x, r.z, r.yaw ? .45 : 1.3, r.yaw ? 1.3 : .45, .16)
 for (const n of noticeBoards) lot(n.x, n.z, .75, .18, .15)
+for (const c of beachCabanas) lot(c.x, c.z, 1.15, 1.15, .16)
+for (const s of beachShowers) lot(s.x, s.z, 0, 0, .18)
+lot(phoneBooth.x, phoneBooth.z, .45, .45, .16)
+lot(flowerCart.x, flowerCart.z, 1.1, .6, .18)
+lot(lemonCart.x, lemonCart.z, 1.1, .6, .18)
+lot(newsstand.x, newsstand.z, 1.2, .85, .18)
+// Courtyard pergola corner posts (wide 4.8 m ride-through centre kept open).
+for (const { x, z } of blocks) {
+  if ((x === -4 && z === -213) || (x === 100 && z === -213)) continue
+  for (const sx of [-2.5, 2.5]) for (const sz of [-2.5, 2.5]) lot(x + sx, z + sz, 0, 0, .14)
+}
+for (const p of plazaPergolas) for (const sx of [-1.8, 1.8]) for (const sz of [-1.8, 1.8]) lot(p.x + sx, p.z + sz, 0, 0, .12)
 
 lot(beachKiosk.x, beachKiosk.z, 2.2, 3.2, .25)
 lot(162, -235, .4, .9, .2) // surfboards rack beside the kiosk

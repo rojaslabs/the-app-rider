@@ -41,7 +41,7 @@ export function chart(roads: readonly Road[], places: readonly Point[], { land, 
   const relief = land && createRelief(land, { x: x.center, z: z.center }, 200 / scale)
   const playa = [
     ...Array.from({ length: 29 }, (_, i) => coast(-.68 + i * 1.36 / 28, 0)),
-    ...Array.from({ length: 29 }, (_, i) => coast(.68 - i * 1.36 / 28, 66 * Math.cos(.68 - i * 1.36 / 28) ** 2.2 + 8)),
+    ...Array.from({ length: 29 }, (_, i) => coast(.68 - i * 1.36 / 28, 82 * Math.cos(.68 - i * 1.36 / 28) ** 1.8 + 8)),
   ]
   return {
     svg: `<svg viewBox="0 0 200 200" aria-hidden="true">

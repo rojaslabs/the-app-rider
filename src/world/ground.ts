@@ -2,7 +2,7 @@ import {
   BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, SRGBColorSpace,
 } from 'three'
 import { block } from './block'
-import { coast, island, shoreline } from '../data/island'
+import { beachSand, coast, island, shoreline } from '../data/island'
 import { StreetMaterial } from './materials'
 import { obstacles } from './layout'
 import { pavementGeometry } from './pavement'
@@ -122,7 +122,7 @@ export function biome(x: number, z: number, slope = steepness(x, z), y = natural
   const wave = Math.sin(x * .11) * 3 + Math.sin(z * .17) * 2
   if (z < -100) {
     mix(.48, .56, .16, .42 + .09 * wave)
-    const sand = Math.max(0, Math.min(1, (2.15 - y) * 2))
+    const sand = Math.max(Math.min(1, (2.15 - y) * 2), beachSand(x, z))
     mix(.82, .63, .32, sand)
     mix(.56, .42, .21, sand * Math.max(0, Math.min(1, (.22 - y) * 1.4)))
     return color
@@ -211,7 +211,7 @@ export function finish<T>(job: Generator<void, T>): T {
 function islandMesh() {
   const geometry = new BufferGeometry(), n = shoreline.length
   const points: number[] = [island.x, island.level, island.z], colors = [...biome(island.x, island.z, 0)], faces: number[] = []
-  for (const inset of [82, 70, 58, 46, 34, 24, 16, 11.8, 8, 4, 0, -5, -12, -18]) for (let i = 0; i < n; i++) {
+  for (const inset of [96, 88, 80, 70, 58, 46, 34, 24, 16, 11.8, 8, 4, 0, -5, -12, -18]) for (let i = 0; i < n; i++) {
     const { x, z } = coast(i * Math.PI * 2 / n, inset), y = natural(x, z)
     const a = points.length / 3, b = i === n - 1 ? a + 1 - n : a + 1
     points.push(x, y, z)
