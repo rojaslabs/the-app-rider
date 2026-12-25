@@ -1,4 +1,5 @@
 import type { Site } from '../sites'
+import { busLights, busPlates, busStops } from './bus'
 import { nameplates as first, stops as older } from './first'
 import type { Nameplate } from './parts'
 import { plainLights, plainPlates, plainStops } from './plain'
@@ -8,7 +9,7 @@ import { wildLights, wildPlates, wildStops } from './wild'
 
 // Everything worth a stop in the open country. Each place draws itself twice: in full for whoever is
 // there, and in a few blocks for everybody else.
-export const stops: readonly Site[] = [...older, ...portStops, ...plainStops, ...wildStops, ...southStops]
-export const nameplates: readonly Nameplate[] = [...first, ...portPlates, ...plainPlates, ...wildPlates, ...southPlates]
+export const stops: readonly Site[] = [...older, ...portStops, ...plainStops, ...wildStops, ...southStops, ...busStops]
+export const nameplates: readonly Nameplate[] = [...first, ...portPlates, ...plainPlates, ...wildPlates, ...southPlates, ...busPlates]
 // Lamps that shine for real at night: `up` metres over the ground, or over `level` where there is a deck.
-export const stopLights: readonly { x: number, z: number, up: number, level?: number }[] = [...portLights, ...plainLights, ...wildLights, ...southLights]
+export const stopLights: readonly { x: number, z: number, up: number, level?: number }[] = [...portLights, ...plainLights, ...wildLights, ...southLights, ...busLights]
