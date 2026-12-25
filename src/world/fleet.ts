@@ -31,6 +31,9 @@ export type VehicleType = {
     // settles, measured from the tail, when it is not the usual distance.
     rail?: number, trail?: number
   }
+  // The air stands still behind a tall box. It waits for nobody, but slows down to `speed` with a rider
+  // less than `within` metres behind its tail.
+  draft?: { speed: number, within: number }
 }
 
 export const fleet = {
@@ -74,6 +77,15 @@ export const fleet = {
     colours: ['#2f6d8c'],
     horn: 'honk', engine: .78, routes: ['circuit'], share: 2, stops: 6, help: 'rope',
     tow: { waiting: 4.5, wait: 8, towing: 11, accel: .7, after: 4, rope: .8, height: 1.14, rail: .95, trail: 1.22 },
+  },
+  // The fruit lorry. Nothing to hold on to, but a wall that parts the wind.
+  truck: {
+    id: 'truck', length: 9, width: 2.5, axle: 2.8,
+    circles: [{ at: -3.2, r: 1.3 }, { at: -1.1, r: 1.3 }, { at: 1.1, r: 1.3 }, { at: 3.2, r: 1.3 }],
+    pace: { open: 12, ring: 8.5, tempers: [1], pass: 10 }, accel: 1.1, ease: 2,
+    colours: ['#7a3548'],
+    horn: 'honk', engine: .58, routes: ['circuit'], share: 2, stops: 0, help: 'draft',
+    draft: { speed: 9, within: 25 },
   },
 } as const satisfies Record<string, VehicleType>
 export type VehicleId = keyof typeof fleet

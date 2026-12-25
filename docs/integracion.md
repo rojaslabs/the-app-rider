@@ -60,6 +60,10 @@ Los valores para ajustar jugando están al inicio de `src/vehicles/tow.ts` (alca
 
 Para tomar la cuerda hacen falta las dos ruedas en el suelo: con el botón apretado durante un salto, se agarra al caer. Remolcado no se puede saltar ni juntar impulso, y un golpe contra un portón suelta la mano.
 
+El rebufo sigue el mismo camino, sin botón. Cada cuadro `src/main.ts` pide `traffic.shelter(foco)`, la cola de la caja más cercana con el rumbo de su estela, y la entrega con `driver.draft(cola)`. Todo el efecto vive en `src/vehicles/draft.ts`: entre 3 y 9 m detrás y a menos de 1 m del centro baja la resistencia del aire y la velocidad máxima sube a 12 m/s, con medio segundo para entrar y otro para salir. Quien sigue pedaleando se acomoda a unos 4,4 m de la caja en vez de chocarla. El tráfico solo pone la caja y, con `draft` en la fila del vehículo, la velocidad a la que baja mientras lleva a alguien detrás. En el rebufo se puede saltar.
+
+Un vehículo de más de 6 m mira antes de cruzar un empalme: si en ese rato va a pasar alguien, lo espera.
+
 Los paraderos están en `halts` de `src/world/stops/bus.ts`, uno por sentido en cada lugar. Un vehículo con `stops` en su fila se arrima a la orilla, para allí esos segundos y sigue; los demás esperan detrás sin impacientarse. Cada vehículo pone los dos ejes sobre su pista, así que uno largo corta la curva por el medio en vez de barrer la pista contraria. Aun así el bus solo entra a `circuit`: en los empalmes de las otras calles sus esquinas pasan al otro lado.
 
 ### Atajos con portón
@@ -120,6 +124,7 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 
 - Aparece Tail, una Pose con las medidas de la cuerda o la baranda, todas opcionales. Driver.tow la recibe en vez de la posición sola.
+- Driver suma draft(cola?) y DriveFeedback suma draft (0 a 1), presente solo al abrigo del viento detrás de un vehículo grande.
 - Controls suma crouch y hop. DriveFeedback suma crouch (0 a 1), air (metros bajo la rueda más baja, solo durante un salto) y landed (0 a 1, en el cuadro de la caída), todos opcionales.
 
 ## Estado y eventos

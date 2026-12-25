@@ -1,4 +1,4 @@
-import { CylinderGeometry, Shape, SphereGeometry, TorusGeometry, Vector3 } from 'three'
+import { CylinderGeometry, ExtrudeGeometry, Shape, SphereGeometry, TorusGeometry, Vector3 } from 'three'
 import type { Workshop } from './cars'
 import { fuse } from './fuse'
 
@@ -266,5 +266,106 @@ export function bus(shop: Workshop, colour: string) {
   const roll = add(new CylinderGeometry(.17, .17, 1.2, 10), material('#c96f5a', .9), .18, 3.12, -1.06)
   roll.rotation.z = Math.PI / 2
   for (const x of [-.18, .54]) add(new TorusGeometry(.172, .02, 5, 12), dark, x, 3.12, -1.06).rotation.y = Math.PI / 2
+  return fuse(loose)
+}
+
+// The fruit lorry: a round nose in front of a box as tall as a house door and a half, with plums on it.
+export function truck(shop: Workshop, colour: string) {
+  const { loose, material, lamps, glass, chrome, trim, add, box, oval, bar, hull, wheel } = shop
+  const paint = material(colour, .4, .15), pale = material('#e8e1cf', .6, .05), seam = material('#cfc6b1', .65, .05)
+  const plum = material('#5a3f78', .4, .05), leaf = material('#5d8f52', .7), sky = material('#a9cbc6', .6)
+  box(trim, 1, .26, 8.76, 0, .82, 0, .04)
+  const nose = new Shape()
+  nose.moveTo(3.1, .8)
+  nose.lineTo(4.3, .8)
+  nose.quadraticCurveTo(4.5, 1.12, 4.42, 1.46)
+  nose.quadraticCurveTo(4.28, 1.76, 3.8, 1.82)
+  nose.lineTo(3.1, 1.9)
+  hull(nose, paint, 1.56, .22)
+  const cab = new Shape()
+  cab.moveTo(2, .7)
+  cab.lineTo(3.36, .7)
+  cab.lineTo(3.4, 1.86)
+  cab.lineTo(1.98, 1.86)
+  hull(cab, paint, 2.2, .1)
+  const panes = new Shape()
+  panes.moveTo(3.36, 1.8)
+  panes.quadraticCurveTo(3.24, 2.36, 3.04, 2.52)
+  panes.lineTo(2.1, 2.52)
+  panes.quadraticCurveTo(1.98, 2.3, 2, 1.8)
+  hull(panes, glass, 2.04, .09)
+  const roof = new Shape()
+  roof.moveTo(3.16, 2.46)
+  roof.quadraticCurveTo(3, 2.72, 2.5, 2.76)
+  roof.quadraticCurveTo(2, 2.74, 1.96, 2.46)
+  hull(roof, paint, 2.2, .12)
+  // A shield over the cab that leads the wind up to the top of the box.
+  const shield = new Shape()
+  shield.moveTo(2.9, 2.7)
+  shield.quadraticCurveTo(2.5, 3.3, 1.94, 3.5)
+  shield.lineTo(1.94, 2.7)
+  hull(shield, pale, 1.7, .16)
+  // The box, with ribs along it and a painted skirt.
+  box(pale, 2.42, 2.52, 6.14, 0, 2.36, -1.34, .05)
+  box(paint, 2.47, .3, 6.16, 0, 1.2, -1.34, .03)
+  box(paint, 2.47, .09, 6.18, 0, 3.6, -1.34, .03)
+  for (const side of sides) {
+    for (let k = 0; k < 9; k++) if (k < 3 || k > 5) box(seam, .025, 2.2, .06, side * 1.215, 2.44, 1.4 - k * .69, .008)
+    // Two plums and a leaf on a round field.
+    add(new CylinderGeometry(.86, .86, .03, 22), sky, side * 1.215, 2.42, -1.36).rotation.z = Math.PI / 2
+    for (const [z, y, r] of [[-.3, -.14, .4], [.32, -.22, .34]] as const) oval(plum, .05, r, r * .94, side * 1.225, 2.42 + y, -1.36 + z)
+    oval(leaf, .05, .13, .32, side * 1.235, 2.96, -1.2)
+    bar(trim, at(side * 1.26, 2.62, -1.66), at(side * 1.26, 2.96, -1.44), .022)
+    const guard = new Shape()
+    guard.moveTo(2.3, .6)
+    guard.quadraticCurveTo(2.34, 1.24, 3.05, 1.26)
+    guard.quadraticCurveTo(3.76, 1.24, 3.8, .6)
+    guard.lineTo(3.58, .6)
+    guard.absarc(3.05, .6, .55, 0, Math.PI, false)
+    hull(guard, paint, .42, .1, side * .96)
+    wheel(side, .98, 3.05, .5, .14)
+    for (const z of [-2.3, -3.36]) {
+      wheel(side, 1.02, z, .5, .14)
+      wheel(side, .72, z, .5, .14)
+    }
+    box(trim, .04, .5, .5, side * .9, .62, -4.02, .01)
+    // Tank, steps, mirrors and door.
+    const tank = add(new CylinderGeometry(.27, .27, 1.1, 12), chrome, side * .8, .74, .6)
+    tank.rotation.x = Math.PI / 2
+    box(trim, .3, .06, .8, side * .98, .58, 2.0, .02)
+    box(trim, .012, 1.02, .016, side * 1.104, 1.32, 2.14, .003)
+    box(chrome, .03, .035, .18, side * 1.11, 1.6, 2.32, .01)
+    bar(paint, at(side * 1.02, 1.84, 2.12), at(side * 1.02, 2.5, 2.16), .06)
+    bar(chrome, at(side * 1.04, 2.3, 3.14), at(side * 1.26, 2.3, 3.24), .016)
+    box(trim, .07, .42, .2, side * 1.29, 2.1, 3.24, .03)
+    oval(lamps.front, .15, .15, .06, side * .9, 1.1, 3.86)
+    add(new TorusGeometry(.155, .025, 6, 18), chrome, side * .9, 1.1, 3.88)
+    box(lamps.rear, .34, .14, .05, side * .92, .98, -4.44, .02)
+    box(lamps.rear, .14, .07, .04, side * .98, 3.5, -4.42, .01)
+    // Doors at the back: hinges, two rods each and their handles.
+    for (const x of [.3, .74]) {
+      bar(chrome, at(side * x, 1.36, -4.45), at(side * x, 3.5, -4.45), .024)
+      box(chrome, .05, .05, .26, side * x, 1.86, -4.46, .012).rotation.y = Math.PI / 2
+    }
+    for (const y of [1.6, 2.4, 3.2]) box(chrome, .2, .08, .04, side * 1.08, y, -4.43, .01)
+  }
+  box(trim, .025, 2.26, .03, 0, 2.44, -4.415, .004)
+  // The plums again, for whoever rides behind.
+  const field = add(new CylinderGeometry(.62, .62, .03, 22), sky, 0, 2.5, -4.42)
+  field.rotation.x = Math.PI / 2
+  for (const [x, y, r] of [[-.2, -.1, .29], [.23, -.16, .25]] as const) oval(plum, r * .94, r, .05, x, 2.5 + y, -4.43)
+  const blade = new Shape()
+  blade.moveTo(0, 0)
+  blade.quadraticCurveTo(.14, .2, .44, .16)
+  blade.quadraticCurveTo(.3, -.04, 0, 0)
+  add(new ExtrudeGeometry(blade, { depth: .02, bevelEnabled: false, curveSegments: 4 }), leaf, -.02, 2.72, -4.47)
+  bar(trim, at(-.18, 2.64, -4.46), at(.02, 2.9, -4.46), .018)
+  for (let k = -2; k <= 2; k++) box(chrome, .09, .56 - Math.abs(k) * .04, .05, k * .17, 1.24, 4.45 - Math.abs(k) * .02, .015)
+  box(chrome, 2.3, .2, .14, 0, .72, 4.4, .06)
+  box(trim, 2.36, .16, .12, 0, .72, -4.4, .03)
+  box(material('#eef0ea', .5), .44, .13, .012, .3, .72, -4.47, .004)
+  // The exhaust goes up behind the cab.
+  bar(chrome, at(-1.02, 1, 1.86), at(-1.02, 3.3, 1.86), .06)
+  bar(chrome, at(-1.02, 3.26, 1.86), at(-1.02, 3.42, 1.76), .062)
   return fuse(loose)
 }

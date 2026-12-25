@@ -10,7 +10,7 @@ import { people } from '../data/people'
 import { skyTexts } from '../data/sky'
 import { findTexts } from '../data/discoveries'
 import { ridingHelp } from '../data/riding'
-import { towHelp, towTexts } from '../data/towing'
+import { draftHint, towHelp, towTexts } from '../data/towing'
 import { createSpeedometer, terrainLabel } from './drive'
 import './style.css'
 
@@ -129,9 +129,10 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
   }
   // The rope of a passing vehicle: how to take it, and for a moment how to let go.
   const rope = find('.rope')
-  let lastRope = '', since = 0, advice = '', adviceEnds = 0
+  let lastRope = '', since = 0, advice = '', adviceEnds = 0, sheltered = false
   function tether(feedback?: DriveFeedback) {
-    const { towed } = feedback ?? {}
+    const { towed, draft = 0 } = feedback ?? {}
+    if (!sheltered && draft > .9) { sheltered = true; advice = draftHint; adviceEnds = performance.now() + 4500 }
     if (towed) since ||= performance.now()
     else since = 0
     const text = towed === false ? towTexts.grab : since && performance.now() - since < 5000 ? towTexts.hold : performance.now() < adviceEnds ? advice : ''

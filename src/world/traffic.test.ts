@@ -202,7 +202,8 @@ it('sends out another kind each time, never two alike nor more than told', () =>
   for (const [id, time] of seen) expect(time, id).toBeGreaterThan(20)
 }, 60000)
 
-it.each(ropes)('%s: goes around for twenty minutes on its own roads without getting stuck', id => {
+const special = (Object.keys(fleet) as VehicleId[]).filter(id => fleet[id].share > 0)
+it.each(special)('%s: goes around for twenty minutes on its own roads without getting stuck', id => {
   traffic = createTraffic(2, 4, generator(11), [id])
   const car = traffic.cars.find(o => o.special)!, { pace, routes } = car.type
   let idle = 0, longest = 0, ground = 0, own = 0, met = 0, near = false
@@ -323,3 +324,26 @@ it('halts for six seconds at every stop on its side, by the edge, and goes on', 
     expect([1, line.length - 1, 0]).toContain(step)
   })
 }, 60000)
+
+it('the lorry waits for nobody, but slows down for whoever rides in its shelter', () => {
+  traffic = createTraffic(0, 0, generator(3), ['truck'])
+  for (let t = 0; t < 3; t += .1) traffic.update(.1, { x: -396, z: 270 }, 0)
+  const [truck] = traffic.cars as [Car], { pace, draft, length } = fleet.truck
+  const behind = (d: number) => { const yaw = truck.model.rotation.y, { x, z } = truck.model.position; return { x: x - Math.sin(yaw) * (length / 2 + d), z: z - Math.cos(yaw) * (length / 2 + d) } }
+  const go = (seconds: number, d: number) => { for (let t = 0; t < seconds; t += .05) traffic.update(.05, behind(d), 0) }
+  go(9, 30)
+  expect(truck.speed).toBeCloseTo(pace.open, 1)
+  expect(traffic.shelter(behind(30))).toBeUndefined()
+  // Nothing to hold on to, and no answer to the bell.
+  expect(traffic.hail(behind(5))).toBeUndefined()
+  expect(traffic.anchor(behind(1))).toBeUndefined()
+  go(3, 22)
+  expect(truck.speed).toBeCloseTo(draft.speed, 1)
+  const tail = traffic.shelter(behind(6))!, p = behind(0)
+  expect(Math.hypot(tail.x - p.x, tail.z - p.z)).toBeLessThan(.05)
+  expect(tail.speed).toBe(truck.speed)
+  // It faces the way it goes, as poses do: north is 0 and east is a quarter turn.
+  expect(Math.cos(tail.yaw - (Math.PI - truck.model.rotation.y))).toBeGreaterThan(.98)
+  go(4, 30)
+  expect(truck.speed).toBeCloseTo(pace.open, 1)
+})

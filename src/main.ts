@@ -335,6 +335,7 @@ function tick(now: number) {
       canvas.focus({ preventScroll: true })
     }
     driver.tow(traffic.anchor(driver.focus, driver.feedback?.towed))
+    driver.draft(traffic.shelter(driver.focus))
     ram(dt, controls.brake ? 0 : controls.throttle)
     game.updatePose(driver.step(dt, controls, world))
     controlsHost.toggleAttribute('data-rope', driver.feedback?.towed !== undefined)

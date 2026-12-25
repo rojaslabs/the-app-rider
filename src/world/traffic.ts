@@ -74,6 +74,8 @@ const close = 45, peace = 50, quick = 8
 const aside = 1.5, leftmost = -2.6, rightmost = .95, empty = 55, oncoming = 12
 // Coming to a bus stop: how gently it brakes, and from how far away it keeps to the edge of the road.
 const gentle = 1.5, kerb = 24
+// From this length on, everybody looks twice before crossing its way.
+const long = 6
 // How far apart two of them must be to stop minding each other.
 const sight = (a: VehicleType, b: VehicleType) => 34 + (a.length + b.length) / 2 - fleet.car.length
 
@@ -237,13 +239,13 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
         if (away < least) { least = away; side = dz * p.ux - dx * p.uz }
       }
     }
-    const going = Math.hypot(pace.x, pace.z), long = (type.length + 6) / Math.max(1, cruise - going) * (cruise + oncoming)
+    const going = Math.hypot(pace.x, pace.z), clear = (type.length + 6) / Math.max(1, cruise - going) * (cruise + oncoming)
     if (Math.abs(side) >= room || going > .92 * cruise) return 0
     const left = side - room, right = side + room, passed = Math.abs(beside) < half && Math.abs(shift) > .5
     const free = left >= leftmost && !cars.some(o => {
       if (o === car || !o.path) return false
       const dx = o.model.position.x - x, dz = o.model.position.z - z, ahead = dx * at.ux + dz * at.uz
-      return ahead > -6 && Math.hypot(dx, dz) < Math.max(empty, Math.min(130, long)) && o.path[0]!.ux * at.ux + o.path[0]!.uz * at.uz < .3
+      return ahead > -6 && Math.hypot(dx, dz) < Math.max(empty, Math.min(130, clear)) && o.path[0]!.ux * at.ux + o.path[0]!.uz * at.uz < .3
     })
     if (right <= rightmost && (!free || right < -left)) return right
     // Halfway through there is no going back.
@@ -289,6 +291,35 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
     settle(car.model, x, z, yaw, car.type.axle)
     car.type.circles.forEach(({ at }, i) => Object.assign(car.body[i]!, { x: x + Math.sin(yaw) * at, z: z + Math.cos(yaw) * at }))
   }
+
+  // It takes a long one a while to get across, and nobody should be there meanwhile: the others let it
+  // go first if they can still stop, and it waits for those that cannot. Metres left before the spot
+  // where this one would meet somebody who comes from another side, if it is the one to wait.
+  function crossing(car: Car, others: readonly Car[]) {
+    const { type, path } = car, half = type.length / 2, own = Math.max(3, car.speed), index = cars.indexOf(car)
+    for (const o of others) {
+      const first = o.type.length > long && (type.length <= long || cars.indexOf(o) < index)
+      if (!o.path || o.stuck > 1 || o.halt || (!first && type.length <= long)) continue
+      const reach = (type.width + o.type.width) / 2 + .3, body = o.type.length / 2, speed = Math.max(2, o.speed)
+      let far = -car.gone
+      for (let i = 1; i < path.length && far < 32; i++) {
+        const p = path[i]!, q = path[i - 1]!
+        far += Math.hypot(p.x - q.x, p.z - q.z)
+        const left = far - half - reach
+        if (left < 0 || (first && left < stopping(car))) continue
+        let along = -o.gone
+        for (let j = 1; j < o.path.length && along < 40; j++) {
+          const a = o.path[j]!, b = o.path[j - 1]!
+          along += Math.hypot(a.x - b.x, a.z - b.z)
+          if (a.ux * p.ux + a.uz * p.uz > .97 || Math.hypot(a.x - p.x, a.z - p.z) > reach) continue
+          if (!first && along - body - reach > stopping(o)) continue
+          if ((along - body) / speed < (far + half) / own + .4 && (along + body) / speed > (far - half) / own - .4) return left
+        }
+      }
+    }
+    return Infinity
+  }
+  const stopping = (car: Car) => car.speed ** 2 / 10
 
   // Whether whoever is in the way is only waiting for its passengers, or for somebody who does.
   function boarding(car: Car | undefined) {
@@ -345,18 +376,19 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
         // Of two that block each other, the first one goes. Nobody waits for ever, except behind a bus.
         && !(o.blocker === car && cars.indexOf(car) < cars.indexOf(o)) && !(car.stuck > 6 && o === car.blocker && !boarding(o)))
       const watch = Math.hypot(rider.x - x, rider.z - z) < 40
-      const { tow } = type, { ring: slow, open, tempers, chase = open, pass = open } = type.pace
+      const { tow, draft } = type, { ring: slow, open, tempers, chase = open, pass = open } = type.pace
       let cruise = (car.route === ring ? slow : open) * tempers[cars.indexOf(car) % tempers.length]!, { accel } = type
-      if (tow) {
+      if (type.help !== 'none') {
         const { ux, uz } = car.path[0]!, ahead = (rider.x - x) * ux + (rider.z - z) * uz
         const going = pace.x * ux + pace.z * uz, front = ahead < -half - 4
         // Called from behind, it goes past first: the rope is at the back.
-        const late = !!car.heed && !front && ahead < close && going > tow.waiting - 1 && car.route !== ring
+        const late = !!tow && !!car.heed && !front && ahead < close && going > tow.waiting - 1 && car.route !== ring
         for (const timer of ['heed', 'after', 'calm'] as const) if (timer !== 'heed' || (!late && !car.halt)) car[timer] = Math.max(0, car[timer] - dt)
         car.idle = pulling || away < close ? 0 : car.idle + dt
-        if (pulling) Object.assign(car, { heed: 0, after: tow.after, calm: peace })
-        if (car.after) { cruise = tow.towing; accel = tow.accel }
-        else if (car.heed) cruise = late ? chase : tow.waiting
+        if (tow && pulling) Object.assign(car, { heed: 0, after: tow.after, calm: peace })
+        if (tow && car.after) { cruise = tow.towing; accel = tow.accel }
+        else if (tow && car.heed) cruise = late ? chase : tow.waiting
+        else if (draft && going > 1 && ahead < -half && ahead > -half - draft.within) cruise = Math.min(cruise, draft.speed)
         else if (car.route !== ring) {
           if (ahead > 0 && away > close) cruise = chase
           else if (!car.calm && away < close && !front && going > 1) cruise = pass
@@ -364,7 +396,7 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
         }
       }
       const edge = car.halting || car.halt ? Math.min(rightmost, car.route.width / 2 - Math.min(2.2, car.route.width / 4) - type.width / 2 - .5) : 0
-      const wanted = tow && !pulling && watch && !car.halt && dodge(car, rider, cruise) || edge
+      const wanted = type.help !== 'none' && !pulling && watch && !car.halt && dodge(car, rider, cruise) || edge
       let gap = Infinity, bend = 0, blocked = false, stop = Infinity
       car.blocker = undefined
       let far = -car.gone
@@ -390,6 +422,7 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
         }
         if (gap < Infinity) break
       }
+      if (car.stuck < 6) gap = Math.min(gap, crossing(car, others))
       car.halting = stop < kerb
       if (stop < .3 && car.speed < 1) {
         car.halt = type.stops
@@ -453,8 +486,23 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
     const { x, z } = tied(offered), { rope, height, rail, trail } = offered.type.tow!
     return { x, z, yaw: Math.PI - offered.model.rotation.y, speed: offered.speed, rope, height, ...(rail ? { rail } : {}), ...(trail ? { trail } : {}) }
   }
+  // The tail of the closest box that parts the wind, facing the way its wake runs.
+  const lee: { -readonly [K in keyof Tail]: Tail[K] } = { x: 0, z: 0, yaw: 0, speed: 0 }
+  function shelter(rider: Point): Tail | undefined {
+    let least = 20, best: Car | undefined
+    for (const car of cars) if (car.type.draft) {
+      const { position: { x, z }, rotation: { y } } = car.model, half = car.type.length / 2
+      const tx = x - Math.sin(y) * half, tz = z - Math.cos(y) * half, away = Math.hypot(tx - rider.x, tz - rider.z)
+      if (away < least) { least = away; best = car; lee.x = tx; lee.z = tz }
+    }
+    if (!best) return
+    bearing(best, -best.type.length / 2, rear)
+    lee.yaw = Math.atan2(rear.x, -rear.z)
+    lee.speed = best.speed
+    return lee
+  }
   return {
-    root, cars, update, hail, anchor, dispose,
+    root, cars, update, hail, anchor, shelter, dispose,
     // The engine of the closest special one: how near it sounds, its speed, how hard it works and its pitch.
     engine,
     // What its vehicles let be heard, each from where it is.
