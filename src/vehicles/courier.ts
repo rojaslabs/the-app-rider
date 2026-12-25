@@ -1,14 +1,13 @@
 import { fabric, shade, tailor, type Tailor } from '../core/people/cloth'
 import type { Figure } from '../core/people/figure'
-import { carveFace, carveHair, drawFacets, type Cut } from '../core/people/facets'
+import { drawHead } from '../core/people/facets'
 import { loft, minus, type Grip, type Loft, type Page, type Point, type Ring, type Row, type Skin } from '../core/shapes/loft'
 
 // The courier of App Rider: a young man with short hair, jacket, jeans, gloves and a delivery pack.
 // He is always on screen and seldom stands, so he is modelled apart from the neighbours, on the same
 // skeleton: denser, with the creases that clothes have on somebody who rides. He faces +z.
-const skin = '#eeb48d', hair = '#744637', jacket = '#e8663a', rib = '#22405a', stripe = '#fbe6bf', amber = '#ffb23f'
+const skin = '#ffbf88', hair = '#74513a', jacket = '#e8663a', rib = '#22405a', stripe = '#fbe6bf', amber = '#ffb23f'
 const denim = '#3a5d8c', sock = '#f0ead9', shoe = '#f3eddf', gum = '#b9824f', glove = '#2c3442', cloth = '#17505f', flap = '#2b8a88', pale = '#ffe9bf'
-const cut: Cut = { skin, hair, eyes: '#2f8f92', jaw: 1.05, chin: 1.08, brows: 1, smile: .5, blush: 1.15, shaved: .3 }
 const chest = 1
 // How high above the floor the hands hold the handlebar while the arms hang.
 export const grasp = .822
@@ -323,13 +322,6 @@ function drawClothes(body: Loft) {
   }
 }
 
-// The neck, soft as the face: a throat and two tendons.
-function drawNeck(body: Loft) {
-  const at = (y: number, z: number, w: number, d: number): Ring => ({ at: [0, y, z], w, d, grip: [chest, 2, Math.min(1, Math.max(0, (y - 1.41) / .09))] })
-  const fold = (p: Point, out: Point) => (.003 * bell((Math.abs(p[0]) - .026 - (p[1] - 1.42) * .18) / .01) + .0035 * bell(p[0] / .009) * bell((p[1] - 1.478) / .014)) * Math.max(0, out[2])
-  body.rings([at(1.38, -.012, .084, .062), at(1.41, -.013, .066, .059), at(1.44, -.01, .0555, .055), at(1.48, -.004, .0525, .054), at(1.53, .002, .052, .054), at(1.59, .004, .05, .056)], { color: skin, tone: p => 1 - .3 * Math.min(1, Math.max(0, (p[1] - 1.45) / .06)), sides: 20, fold, dense: true, flat: .3 })
-}
-
 // A rounded box on the back: a body with side pockets, a flap over it and an enamel badge.
 function drawPack(body: Loft) {
   const m = 34, z = shell(1.2).at[2] - shell(1.2).d[1] - .072, webbing = shade(cloth, .72), dark = shade(cloth, .5), edge = shade(flap, .5)
@@ -428,8 +420,7 @@ let made: Figure | undefined
 export const courier = () => made ??= sew()
 function sew(): Figure {
   const body = loft(512, 1024, 2)
-  drawFacets(body, [...carveFace(cut), ...carveHair(hair)], [0, 1.488, 0], 1.12, 2)
-  drawNeck(body)
+  drawHead(body, { skin, hair }, [0, 1.488, 0], 1.1, [chest, 2])
   drawJacket(body)
   drawClothes(body)
   drawPack(body)

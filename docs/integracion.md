@@ -139,7 +139,7 @@ C proporciona catálogos por ID estable. PickupId y destinationId referencian PO
 
 ### Repartidor
 
-`src/vehicles/courier.ts` lo modela con las mismas piezas de `src/core/people/` y su propia ropa; se arma una vez y se reutiliza. La cabeza es de `facets.ts`: `carveFace` parte de media cara de puntos con nombre, la suaviza y la refleja, y `carveHair` arma el pelo con planos grandes. `loft` acepta `flat` (cuánto se aplanan las normales, de 0 a 1), `dense` (anillos extra donde la ropa se pliega), `fold` (pliegues) y `facing` (láminas abiertas). `src/vehicles/rider.ts` lo sienta en la bici: resuelve brazos y piernas hasta el manubrio y los pedales, y `tread` de la postura dice cuánto trabaja cada tobillo: 1 al pedalear, 0 con el pie en el suelo. Los huesos 11 y 12 son los pies, derecho e izquierdo.
+`src/vehicles/courier.ts` lo modela con las mismas piezas de `src/core/people/` y su propia ropa; se arma una vez y se reutiliza. La cabeza es de `facets.ts`: `at` guarda las esquinas de media cabeza en centímetros, con nombre; `planes` dice qué esquinas forman cada plano de piel, orejas, cuello, cejas y pelo, y `dim` dónde llega menos luz. `carveHead` las orienta y las refleja, y `drawHead` pone la cabeza sobre un cuerpo. Cada plano tiene una sola normal, así que se ve plano aunque sus esquinas no lo estén del todo. `loft` acepta `flat` (cuánto se aplanan las normales, de 0 a 1), `dense` (anillos extra donde la ropa se pliega), `fold` (pliegues) y `facing` (láminas abiertas). `src/vehicles/rider.ts` lo sienta en la bici: resuelve brazos y piernas hasta el manubrio y los pedales, y `tread` de la postura dice cuánto trabaja cada tobillo: 1 al pedalear, 0 con el pie en el suelo. Los huesos 11 y 12 son los pies, derecho e izquierdo.
 
 ### Vecinos
 
