@@ -76,6 +76,8 @@ Quien pruebe la conducción sin `createGates` tiene todos los atajos abiertos.
 
 `src/audio/ground.ts` lleva una pista por rueda y cruza de un piso a otro en 100 ms. Las juntas y los golpes sueltos avanzan con `DriveFeedback.travelled`, en metros, así que suenan igual a cualquier cantidad de cuadros. `src/audio/pool.ts` admite 24 sonidos cortos a la vez y descarta los más débiles. `src/audio/synth.ts` reúne todo sobre cualquier `BaseAudioContext`, con un grupo de efectos y otro de ambiente, ambos estéreo, y un limitador final.
 
+Lo que suena desde un lugar no se toca con `cue`. Quien lo dibuja entrega cada cuadro una lista de `Sounding` (id, sonido, posición y nivel): `traffic.sounds`, `changes.sounds`. main.ts las junta en `audio.surround(oído, fuentes)` y `src/audio/places.ts` pone cada una a su lado, la atenúa y la opaca con la distancia. Lo que falta en la lista se apaga solo. Cada `sound` es una fila de `src/audio/performers.ts`, con los metros hasta donde suena entero y hasta donde se oye. Las melodías son datos (`Tune`, en `src/audio/tune.ts`) y siguen el reloj del audio.
+
 Con `npm run dev`, la tecla O abre un panel para oír cada piso a 2, 5 y 10 m/s, seco y mojado, y guardarlo como WAV. `render` de `src/audio/lab.ts` hace lo mismo con un `OfflineAudioContext` y lo usan las pruebas de `tests/e2e/sound.spec.ts`. El panel no llega al juego compilado.
 
 El arranque muestra primero el HUD y compila los sombreadores en paralelo (`compileAsync`); el bucle parte cuando terminan. Sin tarjeta gráfica (`software` en `src/main.ts`) se quitan suavizado de bordes, pasto, reflejos del lago, luces móviles y parte del tráfico y la lluvia. Las pruebas e2e corren en ese modo.
@@ -109,6 +111,7 @@ Para sostener 60 cuadros, `createSteady` (`src/core/steady.ts`) mide los cuadros
 - El HUD acepta shortcuts (vías que el mapa dibuja solo cuando están abiertas) y ofrece hint(texto), un consejo breve. announce recibe un tercer dato opcional, el título chico.
 - El audio suma las señales smash y groan, para la madera que se rompe y la que resiste.
 - Aparecen Floor, Crop y Footing. Terrain suma floor, opcional. DriveFeedback suma floor (rueda delantera y trasera), travelled (metros recorridos, también hacia atrás) y corner (0 a 1), presentes solo si el terreno informa el piso. `audio.update` recibe la humedad como tercer parámetro, opcional.
+- Aparecen Sounding y Ear. El audio suma surround(oído, fuentes), y createTraffic y createChanges ofrecen sounds.
 - HUD.cargo.carry es opcional: solo existe en modo desarrollo y es lo que habilita la tecla C.
 - HUD acepta almanac y journal en sus datos y ofrece announce(nombre, nota) para los lugares descubiertos, que se guardan aparte bajo app-rider-lugares.
 

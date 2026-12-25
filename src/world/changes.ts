@@ -2,7 +2,7 @@ import {
   Color, DodecahedronGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
   PlaneGeometry, Quaternion, Vector3, type Object3D,
 } from 'three'
-import type { Point, Terrain } from '../core/contracts'
+import type { Point, Sounding, Terrain } from '../core/contracts'
 import { orders } from '../data'
 import { homes } from './layout'
 
@@ -111,6 +111,8 @@ export function createChanges(terrain: Pick<Terrain, 'height'>) {
     root,
     // Where the real light of the changes in sight comes from.
     get lamps(): readonly Spot[] { return lamps },
+    // What can be heard from them, each from its place.
+    sounds: [] as Sounding[],
     // `fresh` when it has to be seen happening; otherwise it has always been like that.
     show(completed: readonly string[], fresh = false) {
       const wanted = new Set(orders.flatMap(({ id, change }) => change && completed.includes(id) && changes[change] ? [change] : []))

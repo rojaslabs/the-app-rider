@@ -1,7 +1,8 @@
-import type { DriveFeedback, Footing, GameState } from '../core/contracts'
+import type { DriveFeedback, Ear, Footing, GameState, Sounding } from '../core/contracts'
 import { createGround } from './ground'
 import { driveMix } from './mix'
 import { createNoise } from './noise'
+import { createPlaces } from './places'
 import { createVoices } from './voices'
 
 export type Cue = 'bell' | 'rustle' | 'flutter' | 'clatter' | 'honk' | 'found' | 'splash' | 'wade' | 'gravel' | 'bleat' | 'moo' | 'cluck' | 'quack' | 'bark' | 'meow' | 'crack' | 'creak' | 'slosh' | 'coo' | 'toot' | 'rope' | 'smash' | 'groan'
@@ -38,6 +39,7 @@ export function createSynth(context: BaseAudioContext) {
   // Drops and crickets are not in the way of anything else.
   const nature = createVoices(context, buffer, ambient, pool)
   const ground = createGround(context, createNoise(context), { blip, hiss, strike, pool }, effects)
+  const places = createPlaces(context, buffer, ambient, pool)
   const breeze = context.createBufferSource()
   breeze.buffer = buffer
   breeze.loop = true
@@ -151,6 +153,8 @@ export function createSynth(context: BaseAudioContext) {
       cough.frequency.setTargetAtTime(turns / 4, now, .2)
       growl.frequency.setTargetAtTime(190 + 22 * speed + 220 * effort, now, .2)
     },
+    // Everything with a place of its own, once per frame.
+    surround(ear: Ear, sources: readonly Sounding[]) { places.update(ear, sources) },
     // Rain and the crickets of a dry night.
     ambience(rain: number, night: number) {
       const now = context.currentTime

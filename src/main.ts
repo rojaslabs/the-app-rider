@@ -275,7 +275,7 @@ function soften() {
 window.addEventListener('resize', resize)
 resize()
 
-const velocity = new T.Vector3(), lips = new T.Vector3()
+const velocity = new T.Vector3(), lips = new T.Vector3(), gaze = new T.Vector3()
 let nextWade = 0, nextStone = 0, nextVoice = 0
 // Where the rider holds a rope, for the traffic to draw it.
 const grip = driver.model.getObjectByName('grip')!, hand = new T.Vector3()
@@ -452,6 +452,9 @@ function tick(now: number) {
   }
   const { engine } = traffic
   audio.engine(hud.paused ? 0 : engine.near, engine.speed, engine.effort)
+  // Heard from the rider, but left and right are the ones of the picture.
+  rig.camera.getWorldDirection(gaze)
+  audio.surround({ x: driver.focus.x, z: driver.focus.z, yaw: Math.atan2(gaze.x, -gaze.z) }, hud.paused ? [] : [...traffic.sounds, ...changes.sounds])
   rig.stage(encounter.shot)
   rig.follow(dt, pose, view)
   const speaking = !hud.paused && handover?.taken && handover.linger > 0

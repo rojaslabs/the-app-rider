@@ -1,5 +1,5 @@
 import { Group, Vector3 } from 'three'
-import type { Point, Pose } from '../core/contracts'
+import type { Point, Pose, Sounding } from '../core/contracts'
 import { carKit, settle } from './cars'
 import { fleet, type Horn, type VehicleType } from './fleet'
 import { height } from './relief'
@@ -365,6 +365,8 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
     root, cars, update, hail, anchor, dispose,
     // The engine of the closest special one: how near it sounds, its speed and how hard it works.
     engine,
+    // What its vehicles let be heard, each from where it is.
+    sounds: [] as Sounding[],
     // True on the frame the rope tightens in the rider's hand.
     get tightened() { return tightened },
   }

@@ -1,5 +1,5 @@
 import type { Bus } from '../core/bus'
-import type { AudioPort, DriveFeedback, GameState } from '../core/contracts'
+import type { AudioPort, DriveFeedback, Ear, GameState, Sounding } from '../core/contracts'
 import { createSynth, type Cue } from './synth'
 
 export type { Cue }
@@ -9,6 +9,7 @@ export function createAudio(bus: Bus): AudioPort & {
   cue(kind: Cue, strength?: number): void
   engine(near: number, speed: number, effort: number): void
   ambience(rain: number, night: number): void
+  surround(ear: Ear, sources: readonly Sounding[]): void
 } {
   let context: AudioContext | undefined
   let sound: ReturnType<typeof createSynth> | undefined
@@ -35,6 +36,7 @@ export function createAudio(bus: Bus): AudioPort & {
     },
     update(state, feedback, wet) { sound?.update(state, feedback, wet) },
     ambience(rain, night) { sound?.ambience(rain, night) },
+    surround(ear, sources) { sound?.surround(ear, sources) },
     cue(kind, strength = 1) { sound?.cue(kind, strength) },
     engine(near, speed, effort) { sound?.engine(near, speed, effort) },
     dispose() {
