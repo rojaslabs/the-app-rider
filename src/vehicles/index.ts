@@ -262,8 +262,9 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     const ride = suspension.step(dt, ground.front, ground.rear, {
       accel, knock: Math.max(knock, shaken * .5), rough: [rough * grain(travelled + halfWheelbase), rough * grain(travelled - halfWheelbase)], air: cargo.load.air,
     })
-    // Knocking into a step costs some speed, but never stops or reverses the bicycle.
-    if (ride.bump > .015) speed -= Math.sign(speed) * Math.min(Math.abs(speed) * .25, ride.bump * 3)
+    // Knocking into a step costs some speed, but never stops or reverses the bicycle. Legs and arms
+    // take most of the end of a hop.
+    if (ride.bump > .015) speed -= Math.sign(speed) * Math.min(Math.abs(speed) * .25, ride.bump * (ride.landed ? 1.2 : 3))
     const thump = Math.min(1, Math.max(ride.bump - .015, 0) * 14 * Math.min(1, pace / 4) + Math.max(knock, shaken)), landed = Math.min(1, ride.landed / hopping.hard)
     const wheel = (off: number) => world.floor!({ x: x + Math.sin(yaw) * off, z: z - Math.cos(yaw) * off })
     if (world.floor) feedback = {
