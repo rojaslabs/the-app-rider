@@ -14,7 +14,9 @@ export const farmland = [
   { x: 188, z: 350, w: 22, d: 34, soil: [.62, .43, .12], crop: 'wheat' },
   { x: 288, z: 360, w: 34, d: 27, soil: [.33, .26, .13], crop: 'vine' },
   { x: 366, z: 362, w: 32, d: 27, soil: [.6, .42, .12], crop: 'wheat' },
-  { x: 290, z: 430, w: 36, d: 30, soil: [.33, .26, .13], crop: 'vine' },
+  // Behind the winery and to its south: its yard and its door stay clear.
+  { x: 300, z: 430, w: 26, d: 30, soil: [.33, .26, .13], crop: 'vine' },
+  { x: 263, z: 441, w: 10, d: 19, soil: [.33, .26, .13], crop: 'vine' },
   { x: 366, z: 428, w: 24, d: 28, soil: [.24, .19, .1], crop: 'lavender' },
   { x: 140, z: 420, w: 34, d: 34, soil: [.33, .26, .13], crop: 'vine' },
   { x: 150, z: 540, w: 32, d: 38, soil: [.62, .43, .12], crop: 'wheat' },
