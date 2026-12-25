@@ -5,7 +5,7 @@ import { patches } from './growth'
 import { natural } from './landform'
 
 // The country as a map maker sees it.
-const meadow = [171, 207, 143], forest = [112, 162, 116], deepForest = [68, 124, 96], rock = [196, 184, 156], beach = [232, 214, 164]
+const meadow = [171, 207, 143], forest = [112, 162, 116], deepForest = [68, 124, 96], rock = [196, 184, 156], snow = [238, 244, 250], beach = [232, 214, 164]
 const crops = { wheat: [228, 194, 104], lavender: [174, 148, 200], vine: [142, 166, 84], sunflower: [238, 202, 76] }
 
 export const land = {
@@ -15,11 +15,11 @@ export const land = {
     if (field) return crops[field.crop] as [number, number, number]
     const far = beyond(x, z), wild = woodland(x, z), mystic = mysticWood(x, z)
     const trees = Math.max(far * smooth((patches(x, z, 27, 1) - .5 + .3 * wild) / .2) * Math.min(1, .35 + wild) + (1 - far) * smooth((-40 - x) / 9), mystic)
-    const bare = smooth((natural(x, z) - 52) / 30) * (1 - mystic), sand = smooth((-24 - z) / 3)
+    const alt = natural(x, z), bare = smooth((alt - 52) / 30) * (1 - mystic), cap = smooth((alt - 104) / 22), sand = smooth((-24 - z) / 3)
     return [0, 1, 2].map(k => {
       const green = meadow[k]! + (forest[k]! - meadow[k]!) * trees, shade = green + (deepForest[k]! - green) * mystic
-      const high = shade + (rock[k]! - shade) * bare * .8
-      return high + (beach[k]! - high) * sand
+      const high = shade + (rock[k]! - shade) * bare * .8, peak = high + (snow[k]! - high) * cap
+      return peak + (beach[k]! - peak) * sand
     }) as [number, number, number]
   },
 }

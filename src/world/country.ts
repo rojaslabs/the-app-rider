@@ -102,6 +102,9 @@ export const mysticLagoonAt = (x: number, z: number) => {
 export const mysticWood = (x: number, z: number) =>
   smooth((135 - Math.hypot(x - mysticLagoon.x, z - mysticLagoon.z)) / 45)
 
+// The highest mountain in the game: a steep snow-capped alpine massif in the far southwest.
+export const eaglePeak = { x: -335, z: 785, top: 145 }
+
 export function open(x: number, z: number) {
   let y = plain(x, z)
   const high = smooth((y - 24) / 30)
@@ -118,6 +121,14 @@ export function open(x: number, z: number) {
   if (Math.abs(x - mysticLagoon.x) < 96 && Math.abs(z - mysticLagoon.z) < 82) {
     const out = mysticLagoonAt(x, z), shore = mysticLagoon.level - .36 + .36 * smooth(out) ** 2 + 1.2 * smooth((out - .92) / .42)
     y = out < 1.35 ? shore : Math.max(mysticLagoon.level + .5, shore + (y - shore) * smooth((out - 1.35) / 1.0))
+  }
+  const peakDist = Math.hypot((x - eaglePeak.x) * 1.04, (z - eaglePeak.z) * .96)
+  if (peakDist < 185) {
+    const ridge = 1 + .11 * Math.sin(Math.atan2(z - eaglePeak.z, x - eaglePeak.x) * 3 + .8)
+    const lift = smooth(1 - peakDist / (172 * ridge))
+    const risen = y + Math.pow(lift, 1.32) * (eaglePeak.top - y)
+    const crown = smooth((15 - peakDist) / 7)
+    y = risen + (eaglePeak.top - risen) * crown
   }
   // Down to the beach, and out of sight behind the first range of mountains.
   y = .12 + (y - .12) * smooth((z + 29) / 46)

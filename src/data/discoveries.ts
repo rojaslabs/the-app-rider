@@ -18,6 +18,7 @@ export const discoveries = [
   { id: 'waterfall', name: 'Cascada del Farallón', note: 'Baja en dos saltos hasta el borde del camino.', x: -5, z: 111, radius: 8 },
   { id: 'lagoon', name: 'Laguna del Sur', note: 'Tan quieta que las montañas se miran en ella.', x: 12, z: 880, radius: 11 },
   { id: 'pass', name: 'Alto del Cóndor', note: 'El punto más alto de la carretera. Ahora toca bajar.', x: -308, z: 606, radius: 12 },
+  { id: 'eagle', name: 'Pico del Águila', note: 'La cumbre más alta del juego (145 m), coronada de nieve tras un ascenso exigente.', x: -335, z: 785, radius: 12 },
   { id: 'winery', name: 'Bodega Los Viñedos', note: 'Barricas al sol y uva recién pisada.', x: 256, z: 402, radius: 12 },
   { id: 'tower', name: 'Torre del Pinar', note: 'Desde arriba se vigila todo el bosque.', x: -308, z: 116, radius: 10 },
   { id: 'cove', name: 'Caleta de las Canoas', note: 'El agua siempre está más fría de lo que parece.', x: -300, z: -19, radius: 12 },

@@ -1,6 +1,7 @@
 import type { Point } from '../core/contracts'
 import { shortcuts } from '../data/shortcuts'
 import { island } from '../data/island'
+import { eaglePeak } from './country'
 import { natural, smooth, summit } from './landform'
 import { curve, ringPoints, step } from './ringline'
 
@@ -202,9 +203,14 @@ const mysticGateN = at(mysticTrail, -222, 236), mysticGateS = at(mysticTrail, -1
 const mysticWest = route('mysticwest', 'trail', 3.2, [
   [mysticGateN.x, mysticGateN.z], [-228, 272], [-222, 304], [mysticGateS.x, mysticGateS.z],
 ], { reach: 10, grade: .17, ends: [mysticGateN.y, mysticGateS.y] })
+const eagleGate = middle(-268, 664)
+const eagleTrail = route('eagle', 'trail', 2.8, [
+  [eagleGate.x, eagleGate.z], [-288, 696], [-346, 704], [-398, 734], [-362, 756], [-292, 750],
+  [-312, 790], [-362, 816], [-345, 796], [eaglePeak.x, eaglePeak.z],
+], { reach: 6, ends: [eagleGate.y, undefined], climb: eaglePeak.top, deadEnd: true })
 const summitGate = middle(-230, 672), finish = at(shoreline, -66, 846)
 const lanes = [
-  mysticTrail, mysticWest,
+  mysticTrail, mysticWest, eagleTrail,
   route('descent', 'trail', 3.6, [[summitGate.x, summitGate.z], [-238, 706], [-214, 738], [-232, 776], [-204, 812], [-164, 800], [-140, 830], [-108, 858], [finish.x, finish.z]],
     { reach: 10, grade: .125, ends: [summitGate.y, finish.y], bumps: true }),
   lane('fair', at(plainRoad, 254, 308), [[254, 300], [254, 291]], 4.4),

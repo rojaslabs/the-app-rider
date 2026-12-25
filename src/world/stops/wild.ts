@@ -16,6 +16,7 @@ export const wildPlates: readonly Nameplate[] = [
 export const wildLights = [
   { x: -256, up: 3, z: 550 }, { x: -352, up: 3, z: 588 }, { x: -264, up: 5.6, z: 125 },
   { x: -180, up: 3.6, z: 250 }, { x: -180, up: 2.3, z: 262 },
+  { x: -328, up: 3.4, z: 778 }, { x: -339, up: 4.5, z: 778 },
 ]
 
 // The castle: towers with what is left of their height, and walls between them, broken here and there.
@@ -357,6 +358,60 @@ export const wildStops: readonly Site[] = [
       draw.box(-180, y + 3.5, 250, 6.6, .8, 1.2, 0, '#6c746e')
       draw.box(-191, y + 1.7, 255, 1, 3.4, .8, .4, '#6c746e')
       draw.box(-169, y + 1.9, 256, 1, 3.8, .8, -.5, '#6c746e')
+    },
+  },
+  // Pico del Águila (145 m): alpine summit refuge, snowy gable roof, stone cairn, prayer flags & panorama telescope.
+  {
+    x: -335, z: 778, room: 12,
+    bodies: [
+      { x: -328.5, z: 778, w: 2.8, d: 2.3, r: .3, solid: true }, // summit refuge cabin
+      { x: -339.5, z: 778, w: 0, d: 0, r: 1.05, solid: true }, // summit cairn & mast
+      { x: -334.5, z: 773.5, w: 2.6, d: .25, r: .2 }, // cliffside railing
+      { x: -334.5, z: 774.5, w: 0, d: 0, r: .45 }, // brass summit telescope
+    ],
+    near(brush) {
+      const snowCap = '#f1f6fa', pineWood = '#7d5436', copperRoof = '#2f5f68'
+      // Refugio del Águila: timber-and-stone mountain shelter with steep snow-dusted gable roof & chimney.
+      const cabin = brush(-328.5, 778, -.25)
+      cabin('box', stone, 0, .45, 0, 5.4, .95, 4.4)
+      gabled(cabin, 5.2, 2.7, 4.2, pineWood, copperRoof, cream, 1.8)
+      cabin('gable', snowCap, 0, 3.65, 0, 5.5, 1.35, 4.5)
+      cabin('box', '#4b3324', 0, 1.25, 2.16, 1.15, 2.2, .12)
+      cabin('glow', '#ffd98c', 0, 2.55, 2.25, .26, .3, .24)
+      for (const sx of [-1.55, 1.55]) {
+        pane(cabin, sx, 1.75, 2.14, 1.1, .95, false)
+        cabin('glow', '#ffdf9a', sx, 1.75, 2.08, .92, .76, .08)
+      }
+      cabin('box', stone, -1.6, 4.3, -.8, .75, 2.6, .75)
+      cabin('box', '#8c623d', 2.85, .5, .4, .65, .85, 1.8) // stacked firewood under eaves
+      // Summit stone cairn, tall mast & fluttering colourful alpine prayer flags attached to the mast.
+      const cairn = brush(-339.5, 778)
+      cairn('pole', stone, 0, .45, 0, 1.15, .9, 1.15)
+      cairn('pole', '#9c968c', 0, 1.1, 0, .78, .65, .78)
+      cairn('pole', snowCap, 0, 1.48, 0, .55, .18, .55)
+      cairn('pole', timber, 0, 3.3, 0, .09, 5.6, .09)
+      cairn('glow', '#ffe3a3', 0, 6.2, 0, .26, .32, .26)
+      const flags = ['#2e78b8', '#f6f2e8', '#d9483b', '#4d9a54', '#f4c21f']
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4
+        cairn('box', flags[i % flags.length]!, Math.sin(a) * .58, 5.15 - (i % 2) * .25, Math.cos(a) * .58, .32, .44, .04, a, -.3)
+      }
+      // Cliffside viewing deck facing north across the entire valley, with brass telescope & bench.
+      const deck = brush(-334.5, 775.2)
+      deck('box', plank, 0, .08, 0, 5.8, .14, 3.6)
+      for (const sx of [-2.6, 0, 2.6]) deck('pole', timber, sx, .62, -1.7, .09, 1.15, .09)
+      deck('box', timber, 0, 1.12, -1.7, 5.4, .08, .1)
+      deck('box', timber, 0, .62, -1.7, 5.4, .06, .08)
+      const scope = brush(-334.5, 774.5, Math.PI)
+      for (const a of [0, 2.1, 4.2]) scope('pole', timber, Math.sin(a) * .28, .65, Math.cos(a) * .28, .04, 1.4, .04, a, .38)
+      scope('pole', '#c79a45', 0, 1.55, 0, .12, 1.55, .12, 0, .75)
+      scope('pole', '#e0b85c', 0, 2.0, .55, .17, .28, .17, 0, .75)
+      bench(brush, -333, 776.6, Math.PI)
+    },
+    far(draw, ground) {
+      const y = ground({ x: -335, z: 778 })
+      sketchHouse(draw, -328.5, y, 778, 5.2, 2.7, 4.2, -.25, '#7d5436', '#f1f6fa', 1.8)
+      draw.box(-339.5, y + 3.2, 778, .25, 6.2, .25, 0, '#ffe3a3')
     },
   },
 ]

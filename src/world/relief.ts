@@ -23,7 +23,7 @@ function cut(x: number, z: number) {
     if (hit.past && !(hit.route.deadEnd && hit.s)) continue
     const out = hit.distance - hit.route.width / 2
     // Banks get narrower towards the water, so the beach runs on without a step.
-    const reach = Math.min(1.5 + .9 * (z + 29), hit.route.name === 'ring' ? 20 - 17.4 * cliffs(hit.s) : hit.route.name === 'lookout' ? 7 : hit.route.surface === 'street' ? 20 : 15)
+    const reach = Math.min(1.5 + .9 * (z + 29), hit.route.name === 'ring' ? 20 - 17.4 * cliffs(hit.s) : hit.route.name === 'lookout' || hit.route.name === 'eagle' ? 7 : hit.route.surface === 'street' ? 20 : 15)
     const pull = 1 - smooth((out - (reach < 5 ? 1 : 2)) / reach)
     if (!pull) continue
     const share = pull / (1.0001 - pull)

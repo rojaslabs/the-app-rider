@@ -12,5 +12,6 @@ export const regions = [
   { name: 'Sierra Poniente', x: -190, z: 480, size: 170 },
   { name: 'Pinar del Lago', x: -300, z: 90, size: 140 },
   { name: 'Alto del Cóndor', x: -250, z: 650, size: 130 },
+  { name: 'Pico del Águila', x: -335, z: 785, size: 140 },
   { name: 'Laguna del Sur', x: 10, z: 820, size: 130 },
 ] as const

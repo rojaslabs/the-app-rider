@@ -138,8 +138,9 @@ export function biome(x: number, z: number, slope = steepness(x, z), y = natural
   }
   for (const f of fieldsNear(x, z)) mix(f.soil[0], f.soil[1], f.soil[2], Math.min(1, 1.5 - Math.max(Math.abs(x - f.x) / f.w, Math.abs(z - f.z) / f.d) * 1) * 4 - 2)
   mix(.42, .4, .28, (y - 40) / 40)
-  // Bare rock wherever grass could not hold on.
+  // Bare rock wherever grass could not hold on, and alpine snow high on Pico del Águila.
   mix(.44, .315, .19, (slope - .75) / .45)
+  mix(.86, .9, .95, Math.max(0, (y - 102 + wave * 1.4) / 22) * (1 - Math.max(0, (slope - .85) / .5)))
   mix(.55, .43, .23, (-25.6 - z + wave * .2) / 1.6)
   const floor = floorAt(x, z)
   if (floor) mix(floor.tint[0]!, floor.tint[1]!, floor.tint[2]!, floor.amount)

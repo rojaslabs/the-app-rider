@@ -70,7 +70,7 @@ function settle(key: number, i: number, j: number): Zone {
     const x = west + size * luck(), z = north + size * luck(), pick = luck(), size1 = luck(), chance = luck()
     const wild = woodland(x, z), mystic = mysticWood(x, z), high = natural(x, z), grove = patches(x, z, 27, 1), stand = patches(x, z, 31, 2)
     // Woods thin out towards the summits, but grow ancient and dense inside Bosque Misterioso.
-    const baseCover = (wild * smooth((grove - .34 + .16 * wild) / .17) + (1 - wild) * .5 * smooth((grove - .6) / .08)) * (1 - .75 * smooth((high - 62) / 20))
+    const baseCover = (wild * smooth((grove - .34 + .16 * wild) / .17) + (1 - wild) * .5 * smooth((grove - .6) / .08)) * (1 - .75 * smooth((high - 62) / 20)) * (1 - smooth((high - 96) / 16))
     const cover = Math.max(baseCover, mystic * .94)
     if (chance > cover) {
       if (chance > .988) plant(x, z, 'aspen', 6 + 4 * size1, 1.5)

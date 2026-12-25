@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { land, ponds } from './chart'
-import { bounds, lagoon, lagoonAt, mysticLagoon, mysticLagoonAt } from './country'
+import { bounds, eaglePeak, lagoon, lagoonAt, mysticLagoon, mysticLagoonAt } from './country'
 import { maze, passable, square } from './maze'
 import { roadAt, routes } from './roads'
 import { sites } from './sites'
@@ -52,6 +52,17 @@ it('hides Bosque Misterioso with tall pines, connected trails and a shallow fore
   expect(routes.some(r => r.name === 'mysticwest')).toBe(true)
   const forestZone = zoneAt({ x: -150, z: 220 })!
   expect(forestZone.trees.some(t => t.h > 14)).toBe(true)
+})
+
+it('crowns Pico del Águila as the highest summit on the map, reached by a steep alpine trail', () => {
+  const summitY = terrain.height(eaglePeak)
+  expect(summitY).toBeGreaterThan(140)
+  // Higher than every other point on the road network.
+  const otherMax = Math.max(...routes.filter(r => r.name !== 'eagle').flatMap(r => r.points.map(p => p.y)))
+  expect(summitY).toBeGreaterThan(otherMax + 40)
+  const trail = routes.find(r => r.name === 'eagle')!
+  expect(trail.length).toBeGreaterThan(350)
+  expect(Math.max(...trail.points.map(p => p.y))).toBeGreaterThan(140)
 })
 
 it('tells crops, forest and meadow apart on the map', () => {
