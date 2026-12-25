@@ -412,27 +412,25 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
       foamMesh.instanceMatrix.needsUpdate = true
     }
 
-    // Rider splashes when riding fast, skidding or hopping close to the fountain rim.
+    // Subtle splash only when landing a hop or skidding right beside the stone rim, rate-limited by cooldown.
     splashCooldown = Math.max(0, splashCooldown - dt)
-    const rimDist = Math.abs(fDist - 4.5)
-    const hopping = !!rider.landed || (!!rider.aloft && fDist < 6.8)
-    const brushing = fDist < 6.5 && (pace > 1.3 || (rider.skid ?? 0) > .25)
-    if ((brushing || hopping) && rimDist < 2.6) {
-      const intensity = Math.min(1, Math.max(hopping ? .75 : 0, pace / 7, (rider.skid ?? 0) * .9))
+    const rimDist = Math.abs(fDist - 4.4)
+    const hopping = !!rider.landed && fDist < 5.4
+    const skidding = (rider.skid ?? 0) > .45 && fDist < 5.2
+    if ((hopping || skidding) && rimDist < 1.1 && splashCooldown <= 0) {
+      const intensity = Math.min(1, Math.max(hopping ? .65 : 0, (rider.skid ?? 0) * .75))
       const angle = Math.atan2(rider.x - fountainSpot.x, rider.z - fountainSpot.z)
-      const count = Math.max(2, Math.round((hopping ? 14 : 4) * intensity))
+      const count = Math.round((hopping ? 8 : 5) * intensity)
       for (let k = 0; k < count; k++) {
         const bead = bursts[nextBurst++ % burstCount]!
-        const spread = angle + (random() - .5) * .55
-        bead.p.set(Math.sin(spread) * 3.35, .78 + random() * .25, Math.cos(spread) * 3.35)
-        const out = (.8 + 2.2 * random()) * (.5 + intensity)
-        bead.v.set(Math.sin(spread) * out, (1.4 + 2.4 * random()) * (.6 + .6 * intensity), Math.cos(spread) * out)
-        bead.size = .032 + .04 * random()
+        const spread = angle + (random() - .5) * .4
+        bead.p.set(Math.sin(spread) * 3.45, .78 + random() * .14, Math.cos(spread) * 3.45)
+        const out = (.5 + 1.1 * random()) * (.5 + .5 * intensity)
+        bead.v.set(Math.sin(spread) * out, (1.0 + 1.4 * random()) * (.55 + .45 * intensity), Math.cos(spread) * out)
+        bead.size = .018 + .016 * random()
       }
-      if (splashCooldown <= 0) {
-        fountainSplash = Math.max(.3, intensity)
-        splashCooldown = .38
-      }
+      fountainSplash = Math.max(.3, intensity)
+      splashCooldown = .65
     }
     let burstDirty = false
     for (let i = 0; i < burstCount; i++) {

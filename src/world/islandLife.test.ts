@@ -43,8 +43,15 @@ it('illuminates the plaza fountain at night or in the rain, and splashes when ri
   expect(life.state.fountainGlow).toBeGreaterThan(.35)
   expect(life.state.bonfireLit).toBe(true)
 
-  const splash = life.update(.05, 1.3, { x: fountainSpot.x + 5, z: fountainSpot.z, yaw: 0, speed: 5 }, 12, 0, 0, false)
+  // Riding calmly past the fountain does not trigger an explosion of droplets.
+  const calm = life.update(.05, 1.3, { x: fountainSpot.x + 5, z: fountainSpot.z, yaw: 0, speed: 5 }, 12, 0, 0, false)
+  expect(calm.fountainSplash).toBe(0)
+
+  // Landing a hop right beside the rim triggers a brief, cooldown-limited splash.
+  const splash = life.update(.05, 1.35, { x: fountainSpot.x + 4.8, z: fountainSpot.z, yaw: 0, speed: 4, landed: .8 }, 12, 0, 0, false)
   expect(splash.fountainSplash).toBeGreaterThan(.3)
+  const repeat = life.update(.05, 1.4, { x: fountainSpot.x + 4.8, z: fountainSpot.z, yaw: 0, speed: 4, landed: .8 }, 12, 0, 0, false)
+  expect(repeat.fountainSplash).toBe(0)
 })
 
 it('sways market awnings and garlands with a fabric rustle when riding fast down the aisle', () => {

@@ -435,7 +435,7 @@ function tick(now: number) {
   const sky = skyAt(hour, front)
   climate.seconds.value = now / 1000
   world.setSky(sky, driver.focus, wet)
-  islandLife.update(0, 0, { x: pose.x, z: pose.z, yaw: pose.yaw, speed: 0 }, hour, sky.night, sky.rain, false)
+  if (hud.paused) islandLife.update(0, now / 1000, { x: pose.x, z: pose.z, yaw: pose.yaw, speed: 0 }, hour, sky.night, sky.rain, false)
   // Whatever is left of the frame goes to the country ahead: less when it is already full.
   const building = performance.now()
   world.explore(driver.focus, software ? 3 : Math.max(1.2, Math.min(4, 13 - busy)))
