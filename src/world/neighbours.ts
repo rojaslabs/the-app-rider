@@ -50,7 +50,7 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
   root.name = 'neighbours'
   const folk = spots.map((spot, i) => {
     const [[x, z]] = spot.at as [readonly [number, number]]
-    return { spot, x, z, yaw: spot.face ?? 0, leg: 0, rest: 1 + i % 4, wave: 0, calm: 0, body: { x, z, r: girth, alive: true }, person: undefined as Person | undefined, asked: false }
+    return { spot, x, z, yaw: spot.face ?? 0, leg: 0, rest: 1 + i % 4, body: { x, z, r: girth, alive: true }, person: undefined as Person | undefined, asked: false }
   })
   type Neighbour = typeof folk[number]
   const awake = ({ spot: { hours } }: Neighbour, hour: number) => !hours || (hour > hours[0] && hour < hours[1])
@@ -77,16 +77,13 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
     return gone / dt
   }
 
-  function live(o: Neighbour, dt: number, seconds: number, rider: Rider, away: number, bell: boolean) {
+  function live(o: Neighbour, dt: number, seconds: number, rider: Rider, away: number) {
     const { spot } = o, dx = o.x - rider.x, dz = o.z - rider.z, vx = Math.sin(rider.yaw) * rider.speed, vz = -Math.cos(rider.yaw) * rider.speed, fast = Math.abs(rider.speed)
-    o.calm -= dt
-    o.wave -= dt
-    if ((bell && away < 28 && o.calm < 18) || (away < 13 && o.calm <= 0)) { o.wave = 2.3; o.calm = 22 }
     // Nobody jumps aside: whoever strolls stops while a bicycle comes their way, and it is the rider who brakes.
     const soon = fast > 1 ? (dx * vx + dz * vz) / fast ** 2 : -1, miss = fast > 1 ? (dx * -vz + dz * vx) / fast : 9
     const wary = away < 1.9 || (soon > 0 && soon < 2.5 && Math.abs(miss) < 2.6)
-    let pace = 0, gesture: Gesture = 'idle', face = spot.face ?? o.yaw
-    if (o.wave > 0 || wary || (away < 5.5 && fast < 1.5)) face = Math.atan2(-dx, -dz)
+    let pace = 0, face = spot.face ?? o.yaw
+    if (wary || (away < 5.5 && fast < 1.5)) face = Math.atan2(-dx, -dz)
     else if (spot.at.length > 1) {
       const [x, z] = spot.at[o.leg]!, left = Math.hypot(x - o.x, z - o.z)
       if (left > .12 && (o.rest -= dt) <= 0) {
@@ -97,7 +94,7 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
         o.leg = (o.leg + 1) % spot.at.length
       }
     }
-    if (o.wave > 0) gesture = 'wave'
+    const gesture: Gesture = 'idle'
     o.yaw += angle(face - o.yaw) * (1 - Math.exp(-7 * dt))
     o.body.x = o.x
     o.body.z = o.z
@@ -110,6 +107,7 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
   return {
     root,
     update(dt: number, seconds: number, rider: Rider, hour: number, bell = false) {
+      void bell
       for (const o of folk) {
         const away = Math.hypot(o.x - rider.x, o.z - rider.z), look = looks[o.spot.look]!
         if (away > forgotten) forget(o)
@@ -131,12 +129,12 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
         if (away > drawn) show(o, false)
         else if (!seen ? awake(o, hour) : away < 45 || awake(o, hour)) show(o, true)
         else show(o, false)
-        if (o.person.root.visible && dt) live(o, dt, seconds, rider, away, bell)
+        if (o.person.root.visible && dt) live(o, dt, seconds, rider, away)
       }
     },
     // Where they are, for the tests.
     get folk(): readonly { x: number, z: number, yaw: number, here: boolean, waving: boolean, look: number }[] {
-      return folk.map(o => ({ x: o.x, z: o.z, yaw: o.yaw, here: !!o.person?.root.visible, waving: o.wave > 0, look: o.spot.look }))
+      return folk.map(o => ({ x: o.x, z: o.z, yaw: o.yaw, here: !!o.person?.root.visible, waving: false, look: o.spot.look }))
     },
     dispose() { folk.forEach(forget) },
   }

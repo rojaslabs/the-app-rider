@@ -236,7 +236,6 @@ export function createEncounter(terrain: Pick<Terrain, 'height' | 'resolve'>) {
         pace = left > .15 && !near ? walk(dt, wait, 1.5, rider, 0) : 0
         if (left > .3) face = Math.atan2(wait.x - host.x, wait.z - host.z)
         else if (away > 34) face = host.yaw
-        else if (away > 4.5 && away < 26 && Math.sin(seconds * .9) > -.2) gesture = 'wave'
       }
     }
     host.yaw += angle(face - host.yaw) * (1 - Math.exp(-9 * dt))

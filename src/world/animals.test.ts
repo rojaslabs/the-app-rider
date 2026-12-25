@@ -31,12 +31,12 @@ it('makes sheep graze by the fold, run from a bell and come back', () => {
   expect(spread(flock, herd)).toBeLessThan(14)
 })
 
-it('has horses and dogs run along with a rider, and none of them under the wheels', () => {
+it('has horses and dogs run along briefly with a rider, keeping dogs close to home', () => {
   for (const species of ['horse', 'dog'] as const) {
     const { groups, update } = createAnimals(terrain), { flock, herd } = groups.find(o => o.herd.species === species)!
-    const rider = { x: herd.x - 6, z: herd.z + 14, yaw: 0, speed: 6 }
+    const rider = { x: herd.x - 5, z: herd.z + 10, yaw: 0, speed: 6 }
     let fastest = 0, closest = Infinity
-    for (let t = 0; t < 4; t += .05) {
+    for (let t = 0; t < 12; t += .05) {
       rider.z -= rider.speed * .05
       update(.05, t, rider, false)
       fastest = Math.max(fastest, ...flock.map(o => o.speed))
@@ -44,6 +44,7 @@ it('has horses and dogs run along with a rider, and none of them under the wheel
     }
     expect(fastest, species).toBeGreaterThan(4)
     expect(closest, species).toBeGreaterThan(.3)
+    if (species === 'dog') expect(Math.hypot(flock[0]!.x - herd.x, flock[0]!.z - herd.z)).toBeLessThan(24)
   }
 })
 

@@ -116,16 +116,16 @@ export function createAnimals(terrain: Pick<Terrain, 'height'>, luck = generator
       for (const o of flock) {
         const dx = o.x - rider.x, dz = o.z - rider.z, away = Math.hypot(dx, dz) || 1e-3, strayed = Math.hypot(o.x - herd.x, o.z - herd.z)
         let want = 0, wx = o.goal.x - o.x, wz = o.goal.z - o.z
-        // Someone rides past: come along, a few metres to the side, as far as the pasture goes.
-        const along = (friendly && away < 26 && pace > 1.2 && strayed < 95) || (racer && away < 30 && away > 3 && pace > 3.4 && strayed < range + 20)
+        // Someone rides past: horses run along the pasture; dogs only trot briefly near home.
+        const along = (friendly && away < 12 && pace > 1.8 && strayed < 18) || (racer && away < 30 && away > 3 && pace > 3.4 && strayed < range + 20)
         if (along) {
-          const side = Math.sign(dx * Math.cos(rider.yaw) + dz * Math.sin(rider.yaw)) || 1, off = friendly ? 1.7 : 4.6, ahead = 1.2 + pace * .35
+          const side = Math.sign(dx * Math.cos(rider.yaw) + dz * Math.sin(rider.yaw)) || 1, off = friendly ? 2 : 4.6, ahead = friendly ? .6 : 1.2 + pace * .35
           wx = rider.x + Math.sin(rider.yaw) * ahead + Math.cos(rider.yaw) * side * off - o.x
           wz = rider.z - Math.cos(rider.yaw) * ahead + Math.sin(rider.yaw) * side * off - o.z
           // Never in a frenzy: a little faster than the wheels to catch up, and no more.
-          want = Math.max(0, Math.min(habit.run, pace + 1.4, pace + (Math.hypot(wx, wz) - 1.2) * .8))
+          want = Math.max(0, Math.min(habit.run, pace + (friendly ? .7 : 1.4), pace + (Math.hypot(wx, wz) - 1.2) * .8))
           o.wait = 1 + o.mood * 2
-          if (friendly && !voice && luck() < dt * .35) voice = says(habit, o)
+          if (friendly && !voice && luck() < dt * .2) voice = says(habit, o)
         } else if (species === 'cat' && !o.scared && pace < .7 && !bell && away < 8 && strayed < range + 7 && o.mood > .15) {
           // Curiosity: it comes to see whoever keeps still, and stops just short of the wheels.
           wx = -dx

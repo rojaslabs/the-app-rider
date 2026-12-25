@@ -51,15 +51,12 @@ it('has nobody come or go in front of the rider', () => {
   town.dispose()
 })
 
-it('waves to whoever passes by or rings the bell, looking at them', () => {
-  const town = createNeighbours(terrain, tailor), i = spots.findIndex(o => o.look === 3), { x, z } = town.folk[i]!, rider = { x: x + 20, z, yaw: 0, speed: 4 }
+it('goes about its day without waving at passersby or the bell', () => {
+  const town = createNeighbours(terrain, tailor), i = spots.findIndex(o => o.look === 3), { x, z } = town.folk[i]!, rider = { x: x + 10, z, yaw: 0, speed: 4 }
   settle(town, rider)
   expect(town.folk[i]!.waving).toBe(false)
   town.update(.05, 1, rider, 12, true)
   for (let t = 1; t < 2; t += .05) town.update(.05, t, rider, 12)
-  expect(town.folk[i]!.waving).toBe(true)
-  expect(Math.cos(town.folk[i]!.yaw - Math.PI / 2)).toBeGreaterThan(.98)
-  for (let t = 2; t < 6; t += .05) town.update(.05, t, rider, 12)
   expect(town.folk[i]!.waving).toBe(false)
   town.dispose()
 })
