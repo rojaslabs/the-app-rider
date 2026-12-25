@@ -1,11 +1,9 @@
-import {
-  Color, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3,
-  type Object3D,
-} from 'three'
+import { Group, Matrix4, Quaternion, Vector3, type InstancedMesh, type Object3D } from 'three'
 import type { Point, Surface, Terrain } from '../core/contracts'
+import { createDust } from './dust'
 import { trees } from './layout'
 import { woods } from './outland'
-import { createTracks, dustOf, groundAt, markOf, type Ground } from './tracks'
+import { createTracks, groundAt, markOf, type Ground } from './tracks'
 import { zonesNear } from './zones'
 
 const standing = [...trees, ...woods.map(({ x, z, h }) => [x, z, h] as const)]
@@ -17,14 +15,13 @@ export type Ride = {
   afloat?: boolean // wheels under water: neither dust nor marks
   soaked?: number // 0..1, tyres still dripping after a ford
 }
-const axle = .59, puffs = 150, spray = new Color('#d3e2ec')
-const hidden = new Matrix4().makeScale(0, 0, 0)
+const axle = .59
 const up = new Vector3(0, 1, 0)
 
 // Everything the bicycle stirs up: fallen leaves, dust, blades of grass and tyre marks.
 export function createWake(world: Object3D, terrain: Pick<Terrain, 'height'>, random = Math.random) {
   const root = new Group()
-  const matrix = new Matrix4(), position = new Vector3(), turn = new Quaternion(), scale = new Vector3()
+  const matrix = new Matrix4(), turn = new Quaternion(), scale = new Vector3()
 
   // Fallen leaves rest where the scenery put them until something rides through.
   const litter = world.getObjectByName('litter') as InstancedMesh | undefined
@@ -83,39 +80,8 @@ export function createWake(world: Object3D, terrain: Pick<Terrain, 'height'>, ra
     return kicked
   }
 
-  const cloud = new InstancedMesh(new IcosahedronGeometry(1),
-    new MeshLambertMaterial({ flatShading: true, transparent: true, opacity: .5, depthWrite: false }), puffs)
-  const bits = Array.from({ length: puffs }, () =>
-    ({ p: new Vector3(), v: new Vector3(), age: 1, life: 1, size: 0, heavy: false }))
-  cloud.frustumCulled = false
-  for (let i = 0; i < puffs; i++) {
-    cloud.setMatrixAt(i, hidden)
-    cloud.setColorAt(i, spray)
-  }
-  const tracks = createTracks(terrain), shade = new Color()
-  root.add(cloud, tracks.mesh)
-
-  let nextBit = 0, owed = 0
-  function puff(from: Point, ride: Ride, ground: Ground, strength: number) {
-    const heavy = ride.surface === 'offroad' && !ride.skid
-    const index = nextBit++ % puffs
-    const bit = bits[index]!
-    const jitter = () => random() - .5
-    bit.p.set(from.x + jitter() * .1, terrain.height(from) + .05, from.z + jitter() * .1)
-    const drift = ride.speed * (heavy ? .1 : .22)
-    bit.v.set(Math.sin(ride.yaw) * drift + jitter() * .9, (heavy ? 1.4 : .45) * (.6 + random()),
-      -Math.cos(ride.yaw) * drift + jitter() * .9)
-    Object.assign(bit, { age: 0, heavy, life: heavy ? .5 : .6 + .5 * random(), size: heavy ? .022 : (.07 + .1 * random()) * strength })
-    const water = (ride.wet ?? 0) > .3 && ride.surface !== 'offroad'
-    if (water) {
-      // Fine drops thrown up by the tyre.
-      bit.v.y += .5 + random()
-      Object.assign(bit, { life: .4, size: .022 + .03 * random() })
-    }
-    // What flies up has the colour of what lies below.
-    cloud.setColorAt(index, water ? spray : shade.set(dustOf(ground, ride.skid > .05)))
-    cloud.instanceColor!.needsUpdate = true
-  }
+  const tracks = createTracks(terrain), dust = createDust(terrain, random)
+  root.add(dust.root, tracks.mesh)
 
   let before: Point | undefined
   // The rear wheel draws a line; sliding sideways, it sweeps a band.
@@ -150,28 +116,11 @@ export function createWake(world: Object3D, terrain: Pick<Terrain, 'height'>, ra
 
   // Returns how many leaves took off, for the rustle.
   function update(dt: number, ride: Ride) {
-    const pace = Math.abs(ride.speed)
-    const rear = { x: ride.x - Math.sin(ride.yaw) * axle, z: ride.z + Math.cos(ride.yaw) * axle }
-    const ground = groundAt(rear, ride.surface)
+    const east = Math.sin(ride.yaw) * axle, north = -Math.cos(ride.yaw) * axle
+    const rear = { x: ride.x - east, z: ride.z - north }, ground = groundAt(rear, ride.surface)
     print(rear, ride, ground)
-    const splash = ride.surface === 'offroad' || pace < 2 ? 0 : (ride.wet ?? 0) * pace * 4
-    const rate = splash + (ride.skid ? 70 * ride.skid : ride.surface === 'trail' ? pace * 4 : ride.surface === 'offroad' ? pace * 3 : 0)
-    owed = Math.min(12, owed + (pace > 1 ? rate * dt : 0) + ride.bump * 5) * (ride.afloat ? 0 : 1)
-    for (; owed >= 1; owed--) puff(rear, ride, ground, 1 + ride.skid * .6)
-    let alive = false
-    bits.forEach((bit, i) => {
-      if (bit.age >= 1) return
-      alive = true
-      bit.age = Math.min(1, bit.age + dt / bit.life)
-      if (bit.heavy) bit.v.y -= 7 * dt
-      else bit.v.multiplyScalar(Math.exp(-2.4 * dt))
-      bit.p.addScaledVector(bit.v, dt)
-      // Dust swells and thins out; flecks of grass just fall.
-      const size = bit.heavy ? bit.size * Math.min(1, 4 - 4 * bit.age) : bit.size * (.5 + 1.6 * bit.age) * Math.min(1, 2.4 - 2.4 * bit.age)
-      cloud.setMatrixAt(i, matrix.compose(position.copy(bit.p), turn.identity(), scale.setScalar(bit.age < 1 ? size : 0)))
-    })
-    if (alive) cloud.instanceMatrix.needsUpdate = true
+    dust.update(dt, { x: ride.x + east, z: ride.z + north }, rear, ground, { ...ride, wet: ride.wet ?? 0 }, ride.afloat)
     return flutter(dt, ride)
   }
-  return { root, update, knock, tracks }
+  return { root, update, knock, tracks, dust }
 }

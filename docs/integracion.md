@@ -46,6 +46,8 @@ Para muebles sueltos se usa `resting(brush, x, z, giro)` de `src/world/palette.t
 
 `src/world/fleet.ts` es la tabla de tipos de vehículo: medidas, círculos de choque, velocidades, colores, bocina, rutas permitidas, frecuencia y ayuda. El tráfico no conoce ningún tipo por su nombre. Agregar uno es una fila más y su carrocería en `bodywork` de `src/world/cars.ts`; `src/world/fleet.test.ts` revisa que medidas, modelo y choques coincidan. El último parámetro de `createTraffic` dice cuántos son especiales.
 
+`src/world/dust.ts` levanta lo que las ruedas sacan del suelo: nubes de polvo y terrones en tierra, briznas y algún pétalo en el pasto, paja en los cultivos y barro o gotas con lluvia. La tabla `gives` dice cuánto suelta cada suelo por metro; los colores salen de `dustOf`. Lo usa `src/world/wake.ts`.
+
 ### Remolque
 
 `src/main.ts` une las dos partes, que no se conocen. Cada cuadro pide `traffic.anchor(foco, remolcado)`, que da la cola del vehículo con cuerda más cercano (posición, rumbo con la convención de Pose y velocidad), y la entrega con `driver.tow(ancla)` antes de `driver.step`. Como el tráfico se mueve después, el ancla llega con un cuadro de atraso y `src/vehicles/tow.ts` la adelanta por su cuenta dentro del paso. Mientras `feedback.towed` sea verdadero, `traffic.update` recibe la posición de la mano (objeto `grip` del modelo): con ella dibuja la cuerda, acelera y no reubica el vehículo. `traffic.hail(foco)` responde al timbre y `traffic.engine` y `traffic.tightened` alimentan el sonido.
