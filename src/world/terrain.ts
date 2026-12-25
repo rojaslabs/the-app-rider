@@ -1,4 +1,5 @@
 import { blockLine } from './block'
+import { coast, inland, island } from '../data/island'
 import { bodiesAt } from './bodies'
 import { bounds, lagoon, lagoonAt } from './country'
 import { cornerAt } from './junctions'
@@ -6,7 +7,7 @@ import { offshore, smooth } from './landform'
 import { curb, height, tooSteep } from './relief'
 import { footing } from './floors'
 import { waterAt } from './water'
-import { roadAt, routes, townRoad, type Road } from './roads'
+import { causeway, roadAt, routes, townRoad, type Road } from './roads'
 import { walls } from './blockers'
 import { rail } from './parapet'
 import type { Gateway } from './gateways'
@@ -56,6 +57,16 @@ function waterfront(x: number, z: number, deck: number) {
 function ashore(p: Point, radius: number): Point {
   let x = Math.max(bounds.west + radius, Math.min(bounds.east - radius, p.x))
   let z = Math.min(bounds.south - radius, p.z)
+  const rail = causeway.width / 2 - radius - .1
+  if (z <= causeway.points[0]!.z && z >= island.landing && Math.abs(x - island.x) <= rail) return p
+  if (Math.abs(z + 71) < 6 && Math.abs(x - island.x) < 12 && (cornerAt(p)?.rim ?? 1) < -radius - .1) return p
+  if (z < -100) {
+    const margin = radius - 1.8, shore = inland(x, z)
+    if (shore >= margin) return p
+    if (z >= island.landing && Math.abs(x - island.x) - rail < margin - shore)
+      return { x: island.x + Math.sign(x - island.x) * rail, z }
+    return coast(Math.atan2(z - island.z, x - island.x), margin + .001)
+  }
   if (z < bounds.north + radius) {
     // Past the shoreline only the bridge deck carries a rider, between its railings.
     const hit = roadAt({ x, z }, 12)

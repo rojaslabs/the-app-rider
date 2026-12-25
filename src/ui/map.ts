@@ -1,6 +1,7 @@
 import type { Point, Pose } from '../core/contracts'
 import { createRelief, type Land } from './relief'
 import { es } from './es'
+import { shoreline } from '../data/island'
 
 export type Road = { points: readonly Point[]; width: number; surface: 'street' | 'trail' }
 export type Region = Point & { name: string, label?: Point }
@@ -44,6 +45,7 @@ export function chart(roads: readonly Road[], places: readonly Point[], { land, 
       ${relief?.svg ?? ''}
       <g transform="translate(0 ${lake})"><path fill="#60b9bd" d="M0 -200H200V0H0Z"/>
       <path stroke="#b3e4d6" fill="none" stroke-width="${Math.min(3, 5 * scale)}" d="M0 0H200M38 -11h16m9 0h6m66 -4h21"/></g>
+      <polygon points="${shoreline.map(project).join(' ')}" fill="#bcd996" stroke="#f2db9b" stroke-width="${8 * scale}"/>
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">${water}${lines}</g>
       <text x="100" y="12" text-anchor="middle" fill="#113e3a" font-size="11">${es.north}</text>
       ${regions.map(p => `<text class="region" transform="translate(${project(p.label ?? p)})" text-anchor="middle">${p.name}</text>`).join('')}

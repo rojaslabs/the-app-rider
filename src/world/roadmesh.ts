@@ -1,6 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshLambertMaterial } from 'three'
 import type { Point } from '../core/contracts'
 import { bindClimate, climateUniforms, wetGround } from './climate'
+import { island } from '../data/island'
 import { biome } from './ground'
 import { groundHeight, height, overpass } from './relief'
 import { handedOver, offAsphalt, spotAt, type Junction, type Spot } from './junctions'
@@ -20,6 +21,8 @@ class RoadMaterial extends MeshLambertMaterial {
         + shader.fragmentShader.replace('#include <color_fragment>', `
         // Each sheet of a junction keeps to its own side.
         if (vGate.y < 0.) discard;
+        // No grass hanging beyond the edges of the elevated junction.
+        if (vAt.y < -29. && vAt.y > ${island.landing.toFixed(1)} && vRim > .1) discard;
         float across = abs(vLane.x), along = vLane.y, halfWidth = vLane.z, kind = vLane.w;
         float soft = max(fwidth(across), .004);
         float fine = grain(vAt * 21.), broad = grain(vAt * .9), wide = grain(vAt * .17);
@@ -51,6 +54,12 @@ class RoadMaterial extends MeshLambertMaterial {
           // Whoever comes from the side road waits here.
           float halt = smoothstep(.6 - soft, .6, vGate.x) * smoothstep(1.02, 1.02 - soft, vGate.x) * smoothstep(.3, .3 + soft, vLane.x) * smoothstep(-.42, -.42 - soft, vRim);
           surface = mix(surface, vec3(.68, .68, .61) * (.85 + .2 * fine), halt * vMarked * .88);
+          // Paint the island's four zebra crossings on the asphalt itself, like the centre line.
+          float dx = abs(vAt.x - ${island.x.toFixed(1)}), dz = abs(vAt.y - (${island.z.toFixed(1)}));
+          if (dx < 4.5 && min(abs(dz - 12.), abs(dz - 62.)) < 1.25) {
+            float stripe = 1. - smoothstep(.23 - soft, .23 + soft, abs(mod(dx + .42, .84) - .42));
+            surface = mix(surface, vec3(.8, .8, .72), stripe * .94);
+          }
         }
         vec3 verge = mix(vec3(.40, .29, .15) * (.8 + .3 * fine), grass, smoothstep(.05, .6, edge));
         diffuseColor.rgb = mix(surface, verge, smoothstep(-soft, soft + .02, edge));
@@ -160,7 +169,7 @@ export function* junctionMesh(o: Junction): Generator<void, Mesh> {
     for (let i = 0; i <= n; i++) {
       const p = { x: west + i * step, z: north + j * step }, spot = Math.hypot(p.x - o.x, p.z - o.z) < o.radius ? spotAt(o, p) : undefined, used = spot && spot.rim < 1.6
       spots.push(used ? spot : undefined)
-      heights.push(used ? spot.rim > 0 ? Math.min(height(p), groundHeight(p) + .1) : height(p) : 0)
+      heights.push(used ? spot.rim > 0 && !onBridge(p.z) ? Math.min(height(p), groundHeight(p) + .1) : height(p) : 0)
       lands.push(used ? spot.rim > 0 ? verge(p) : lawn(p) : [])
     }
     yield

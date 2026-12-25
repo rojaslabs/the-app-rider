@@ -42,12 +42,14 @@ export function mountains(uniforms: Record<string, { value: unknown }>) {
       const a = tau*i/count
       const peak = elevation(layer,a) * [.71,.77,1][layer]!
       const foot = (96 + 47*layer + 6*Math.sin(5*a+layer) + 3*Math.sin(13*a)) * spread
+      // Set the northern foothills back across the channel. Keep the crest (and its reflection) in place.
+      const channel = layer === 0 ? Math.max(0, Math.min(1, (Math.cos(a) - .85) / .1)) * 172 : 0
       profiles[i*4+layer] = Math.round(peak*3)
       profiles[i*4+3] = 255
       for (let j = 0; j <= steps; j++) {
         const t = (j + (j === steps || !j ? 0 : .36*Math.sin(i*71+j*43)))/steps
         const folds = Math.sin(47*a+2*t) + .6*Math.cos(85*a-t) + .44*Math.sin(157*a+4*t)
-        const r = foot + (layer === 2 ? 65 : 36)*t*spread + folds*7
+        const r = foot + channel*(1-t) + (layer === 2 ? 65 : 36)*t*spread + folds*7
         const h = peak*t + (folds + 1.7*Math.sin(i*.29+j*.91) + Math.cos(i*37+j*12))*(.48+layer*.6)*Math.sin(Math.PI*t)
         positions.push(centre.x+r*Math.sin(a), j === 0 ? -8 : h*rise, centre.z-r*Math.cos(a))
         layers.push(layer)

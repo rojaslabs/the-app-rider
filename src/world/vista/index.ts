@@ -215,10 +215,13 @@ export function createVista(scene: Scene, { mirror = true } = {}) {
     return mesh
   }
   // From far inland the lake is a sliver: no need to look.
-  // Fine rows along the beach, where the bottom shows; a few big quads out in the open.
-  const rows = [-29.6, ...Array.from({ length: 22 }, (_, i) => -30.4 - .5 * i), -44, -50, -60, -110, -670], span = Array.from({ length: 344 }, (_, i) => -505 + 3 * i)
+  // Fine rows at the villa, then sample the island's beaches for the shallows and surf.
+  const rows = [-29.6, ...Array.from({ length: 22 }, (_, i) => -30.4 - .5 * i), -44, -50, -60,
+    ...Array.from({ length: 74 }, (_, i) => -104 - 4 * i), -670]
+  const span = Array.from({ length: 344 }, (_, i) => -505 + 3 * i)
   const across = [-1278, -900, -640, ...span, 660, 920, 1322]
-  const lake = water(sheet(across.length, rows.length, (i, j) => [across[i]!, rows[j]!], -.4), -.4, 'smoothstep(-54.,-30.,point.z)', eye => eye.z < 150)
+  const lake = water(sheet(across.length, rows.length, (i, j) => [across[i]!, rows[j]!], -.4), -.4,
+    'max(smoothstep(-54.,-30.,point.z), 1. - smoothstep(.25, 4.5, deep))', eye => eye.z < 150)
   const { x, z, w, d, level } = lagoon, turns = 96
   const pond = water(sheet(turns, 22, (i, j) => {
     const a = i / turns * Math.PI * 2, r = j < 4 ? .18 * j : .62 + .026 * (j - 3)

@@ -1,4 +1,5 @@
 import type { Floor, Point, Sounding } from '../core/contracts'
+import { inland, shoreline } from '../data/island'
 import { bounds, lagoon, lagoonAt, smooth } from './country'
 import type { VehicleType } from './fleet'
 import { haunt } from './gulls'
@@ -34,6 +35,7 @@ const beach = Array.from({ length: Math.floor((bounds.east - bounds.west) / 36) 
   const x = bounds.west + i * 36
   return source('waves', { x, z: offshore(x, 0) })
 })
+for (let i = 0; i < shoreline.length; i += 6) beach.push(source('waves', shoreline[i]!))
 const banks = Array.from({ length: 7 }, (_, i) => {
   const a = i / 7 * Math.PI * 2, p = { x: lagoon.x + lagoon.w * Math.cos(a), z: lagoon.z + lagoon.d * Math.sin(a) }, r = 1 / lagoonAt(p.x, p.z)
   // Little wind gets there, so it only whispers.
@@ -94,7 +96,7 @@ export function createSoundscape(traffic: { cars: readonly Passing[] }, animals:
     if (!ripples.has(key)) ripples.set(key, source('lapping', { x: (i + .2 + .6 * chance(i, j, 5)) * 12, z: (j + .2 + .6 * chance(i, j, 6)) * 12 }))
     return ripples.get(key)!
   }
-  const afloat = (p: Point, margin = 0) => p.z < offshore(p.x, 0) - margin || lagoonAt(p.x, p.z) < 1 - margin / 30
+  const afloat = (p: Point, margin = 0) => p.z < -100 ? inland(p.x, p.z) < -margin : p.z < offshore(p.x, 0) - margin || lagoonAt(p.x, p.z) < 1 - margin / 30
   const frogs = [
     ...animals.groups.filter(o => o.herd.species === 'frog').map(o => source('frog', o.herd)),
     ...pools.map(p => source('frog', p)), source('frog', brooks[0].at(-1)!),
@@ -160,7 +162,8 @@ export function createSoundscape(traffic: { cars: readonly Passing[] }, animals:
     air.trees = Math.min(1, shade)
     // The bridge is paved: planks and beams only answer from below.
     air.wood = floor === 'wood' ? 1 : floor === 'bridge' ? .5 : 0
-    air.water = Math.max(smooth(1 - (rider.z - offshore(rider.x, 0)) / 14), smooth(1 - (lagoonAt(rider.x, rider.z) - 1) * 34 / 14), ...pools.map(p => smooth(1 - (away(p, rider) - p.r) / 8)))
+    const beachDistance = rider.z < -100 ? inland(rider.x, rider.z) : rider.z - offshore(rider.x, 0)
+    air.water = Math.max(smooth(1 - beachDistance / 14), smooth(1 - (lagoonAt(rider.x, rider.z) - 1) * 34 / 14), ...pools.map(p => smooth(1 - (away(p, rider) - p.r) / 8)))
   }
 
   let left = 0, before: number | undefined, bell = 0

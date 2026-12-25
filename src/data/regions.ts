@@ -1,6 +1,7 @@
 // Names of the country, for the maps and the corner of the screen. Each one reaches about `size` metres.
 // `label` moves the name on the map to where it covers nothing.
 export const regions = [
+  { name: 'Isla Brisa', x: 22, z: -250, size: 165, label: { x: -244, z: -250 } },
   { name: 'Villa Junco', x: 22, z: 20, size: 95, label: { x: -8, z: 152 } },
   { name: 'Costa del Faro', x: 215, z: 30, size: 110, label: { x: 210, z: 76 } },
   { name: 'Puerto Viejo', x: 386, z: 16, size: 95, label: { x: 392, z: 22 } },

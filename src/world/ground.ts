@@ -2,6 +2,7 @@ import {
   BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, SRGBColorSpace,
 } from 'three'
 import { block } from './block'
+import { coast, island, shoreline } from '../data/island'
 import { StreetMaterial } from './materials'
 import { obstacles } from './layout'
 import { pavementGeometry } from './pavement'
@@ -119,6 +120,11 @@ export function biome(x: number, z: number, slope = steepness(x, z), y = natural
     color[0] += (r - color[0]) * t; color[1] += (g - color[1]) * t; color[2] += (b - color[2]) * t
   }
   const wave = Math.sin(x * .11) * 3 + Math.sin(z * .17) * 2
+  if (z < -100) {
+    mix(.48, .56, .16, .42 + .09 * wave)
+    mix(.79, .59, .29, (2.15 - y) * 2)
+    return color
+  }
   mix(.40, .43, .075, .5 + .5 * Math.sin(x * .05 + Math.sin(z * .041) * 2))
   const far = z < -29 ? 0 : beyond(x, z)
   if (far < 1) mix(.13, .2, .062, Math.max(0, -40 - x + wave) / 9 * Math.max(0, Math.min(1, (56 - z) / 12)) * (1 - far))
@@ -199,8 +205,32 @@ export function finish<T>(job: Generator<void, T>): T {
   }
 }
 
+// Concentrate triangles at the beach. The flat town needs just a fan under the blocks.
+function islandMesh() {
+  const geometry = new BufferGeometry(), n = shoreline.length
+  const points: number[] = [island.x, island.level, island.z], colors = [...biome(island.x, island.z, 0)], faces: number[] = []
+  for (const inset of [13, 11.8, 9, 5, 0, -6]) for (let i = 0; i < n; i++) {
+    const { x, z } = coast(i * Math.PI * 2 / n, inset), y = natural(x, z)
+    const a = points.length / 3, b = i === n - 1 ? a + 1 - n : a + 1
+    points.push(x, y, z)
+    colors.push(...biome(x, z, 0, y))
+    if (a <= n) faces.push(0, b, a)
+    else faces.push(a - n, b, a, a - n, b - n, b)
+  }
+  geometry.setIndex(faces)
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(points), 3))
+  geometry.setAttribute('biome', new BufferAttribute(new Float32Array(colors), 3))
+  geometry.setAttribute('bank', new BufferAttribute(new Float32Array(points.length / 3), 1))
+  geometry.setAttribute('uv', new BufferAttribute(new Float32Array(points.length / 3 * 2), 2))
+  geometry.computeVertexNormals()
+  const mesh = new Mesh(geometry, paint())
+  mesh.receiveShadow = true
+  return mesh
+}
+
 export function groundMesh() {
   const ground = new Group(), { west, north, size, columns, rows } = plot
+  ground.add(islandMesh())
   for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) ground.add(finish(patch(west + i * size, north + j * size, size, 1)))
   const pavement = new Mesh(pavementGeometry(({ x, z }) => [(x - left) / span, (z - north0) / span]), paint())
   pavement.receiveShadow = true

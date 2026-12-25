@@ -1,7 +1,7 @@
 import type { Point } from '../core/contracts'
 import { blockSide } from './block'
 import { natural } from './landform'
-import { clearOfRoads, highways, ring, roadLevel, roadsNear, routes, townRoad, type RoadHit, type Route } from './roads'
+import { cityHosts, clearOfRoads, highways, ring, roadLevel, roadsNear, routes, townRoad, type RoadHit, type Route } from './roads'
 
 // Where a street opens into another one. Around each meeting point the asphalt is a single surface
 // with rounded corners: everything here follows from the distance to the edge of that shape.
@@ -16,8 +16,8 @@ const loop = (p: Point): Pick<RoadHit, 'distance' | 'side' | 's'> => {
 const on = (route: Route | undefined, p: Point) => route ? roadsNear(p).find(hit => hit.route === route) : loop(p)
 const lap = (host: Route | undefined, d: number) => host?.closed ? d - host.length * Math.round(d / host.length) : d
 
-const streets = [ring, ...highways], corner = { station: 3, port: 4, market: 4 } as Record<string, number>
-const arms = routes.filter(r => r.surface === 'street' && r !== ring && r.name !== 'pier').flatMap(route => [true, false].flatMap((first): (Arm & { host: Route | undefined, hostHalf: number })[] => {
+const streets = [ring, ...highways, ...cityHosts], corner = { station: 3, port: 4, market: 4 } as Record<string, number>
+const arms = routes.filter(r => r.surface === 'street' && !r.closed && r.name !== 'pier').flatMap(route => [true, false].flatMap((first): (Arm & { host: Route | undefined, hostHalf: number })[] => {
   if (!first && route.deadEnd) return []
   const tip = route.points[first ? 0 : route.points.length - 1]!, inner = route.points[first ? 3 : route.points.length - 4]!
   // Avenues start in the villa; everything else, on another road.

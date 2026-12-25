@@ -1,5 +1,6 @@
 import type { Brush } from './palette'
-import { ring, type RoadPoint } from './roads'
+import { causeway, islandSpan, railOffset, ring, type RoadPoint } from './roads'
+import { island } from '../data/island'
 
 const paint = '#c9492f', deep = '#96382a', steel = '#5b656b', stone = '#9c948a', cable = '#7a3a2f'
 
@@ -14,7 +15,7 @@ export function bridge(brush: Brush, lantern: (x: number, y: number, z: number) 
     const [a, b] = towers as [number, number]
     if (u < a) return 1.1 + 12.4 * (u / a) ** 1.7
     if (u > b) return 1.1 + 12.4 * ((1 - u) / (1 - b)) ** 1.7
-    return 1.9 + 11.6 * ((u - .5) / ((b - a) / 2)) ** 2
+    return 6.4 + 7.1 * ((u - .5) / ((b - a) / 2)) ** 2
   }
   type Local = ReturnType<Brush>
   function beam(draw: Local, color: string, a: number[], b: number[], w: number, h: number) {
@@ -30,18 +31,21 @@ export function bridge(brush: Brush, lantern: (x: number, y: number, z: number) 
     return [p.x - (b.z - a.z) / l * side * out, p.y + up, p.z + (b.x - a.x) / l * side * out]
   }
   const u = (p: RoadPoint) => (p.s - first) / length
+  const exit = (p: RoadPoint, side: number) => side < 0 && Math.abs(p.x - island.x) < causeway.width / 2 + 2
   span.forEach((p, i) => {
     if (i) {
       // Deck box, kerb beams and three rails on each side.
       beam(world, steel, edge(i - 1, 0, 0, -.42), edge(i, 0, 0, -.42), ring.width + .5, .7)
       for (const side of [-1, 1]) {
+        beam(world, cable, edge(i - 1, side, half + .5, sag(u(span[i - 1]!))), edge(i, side, half + .5, sag(u(p))), .17, .17)
+        if (exit(p, side) || exit(span[i - 1]!, side)) continue
         beam(world, paint, edge(i - 1, side, half + .22, -.1), edge(i, side, half + .22, -.1), .34, .56)
         for (const y of [.45, .78]) beam(thin, steel, edge(i - 1, side, half + .12, y), edge(i, side, half + .12, y), .05, .06)
         beam(world, paint, edge(i - 1, side, half + .12, 1.12), edge(i, side, half + .12, 1.12), .11, .1)
-        beam(world, cable, edge(i - 1, side, half + .5, sag(u(span[i - 1]!))), edge(i, side, half + .5, sag(u(p))), .17, .17)
       }
     }
     for (const side of [-1, 1]) {
+      if (exit(p, side)) continue
       const [x, y, z] = edge(i, side, half + .12, .5) as [number, number, number]
       world('box', deep, x, y, z, .11, 1.25, .11)
       const top = sag(u(p))
@@ -56,6 +60,42 @@ export function bridge(brush: Brush, lantern: (x: number, y: number, z: number) 
       }
     }
   })
+  // An independent span descends from the crown to the island.
+  for (const side of [-1, 1]) {
+    const top = causeway.points[0]!
+    world('pole', steel, island.x + side * 9, top.y + 2, -60.8, .1, 4.4, .1)
+    const anchor = span.reduce((best, p, i) => !exit(p, -1) && (p.x - island.x) * side > 0 &&
+      Math.abs(p.x - island.x) < Math.abs(span[best]!.x - island.x) ? i : best, 0)
+    // Follow the round corner of the junction instead of crossing the turn with a straight rail.
+    const [x, y, z] = edge(anchor, -1, half + .12, 0) as [number, number, number]
+    const bend = (t: number, h: number) => [
+      island.x + side * railOffset + (x - island.x - side * railOffset) * (1 - t) ** 2,
+      y + (top.y - y) * t + h, z + (causeway.points[3]!.z - z) * t ** 2,
+    ]
+    for (let i = 1; i <= 6; i++) {
+      const [px, py, pz] = bend(i / 6, .5) as [number, number, number]
+      if (i % 2 === 0) world('box', deep, px, py, pz, .14, 1.22, .14)
+      for (const h of [-.14, .56, 1.1]) beam(world, h === .56 ? steel : paint, bend((i - 1) / 6, h), bend(i / 6, h), .25, h < 0 ? .6 : .12)
+    }
+  }
+  for (const [i, p] of islandSpan.entries()) {
+    const a = islandSpan[i - 1]
+    if (!a || i === 1) continue
+    const at = (o: RoadPoint, x: number, y: number) => [o.x + x, o.y + y, o.z]
+    beam(world, steel, at(a, 0, -.43), at(p, 0, -.43), causeway.width + .4, .7)
+    if (i <= 3) continue
+    for (const side of [-1, 1]) {
+      const dx = side * railOffset
+      world('box', deep, p.x + dx, p.y + .5, p.z, .14, 1.22, .14)
+      for (const y of [-.04, .56, 1.1]) beam(world, y === .56 ? steel : paint, at(a, dx, y), at(p, dx, y), .17, y < 0 ? .45 : .12)
+      if (i % 6 === 0) {
+        world('pole', stone, p.x + dx * .76, p.y / 2 - 1, p.z, .8, p.y + 1.4, .8)
+        world('pole', steel, p.x + dx, p.y + 2, p.z, .08, 4, .08)
+        world('glow', '#ffe6a8', p.x + dx, p.y + 4, p.z, .4, .55, .4)
+        lantern(p.x + dx, p.y + 3.8, p.z)
+      }
+    }
+  }
   for (const at of towers) {
     const i = span.findIndex(p => u(p) >= at)
     for (const side of [-1, 1]) {

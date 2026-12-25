@@ -3,14 +3,14 @@ import { cornerAt } from './junctions'
 import { cliffs, natural, smooth } from './landform'
 import { beds, bedsNear, pools } from './pools'
 import { ringAt } from './ringline'
-import { onBridge, ring, roadAt, roadLevel, roadsNear, routes, townRoad } from './roads'
+import { causeway, onBridge, railOffset, ring, roadAt, roadLevel, roadsNear, routes, townRoad } from './roads'
 
 const sunk = .14, shoulder = .9
 
 // Ground grid. Under the outer roads it sits a little lower, and the verges ease into the land.
 function cut(x: number, z: number) {
   const land = natural(x, z)
-  if (onBridge(z) || townRoad({ x, z }) < 5) return land
+  if (z < -29 || townRoad({ x, z }) < 5) return land
   // Under the asphalt the ground follows the surface itself, so it never shows through at a junction.
   const above = roadAt({ x, z }, 0)
   if (above && !above.past && above.own >= 1) return roadLevel(above, { x, z }) - sunk
@@ -146,6 +146,8 @@ export function height(p: Point) {
   const corner = deck || townRoad(p) < 5 || (hit && hit.distance <= hit.route.width / 2) ? undefined : cornerAt(p)
   if (corner) return corner.rim <= 0 ? corner.level : corner.level + (groundHeight(p) - corner.level) * Math.min(1, corner.rim / shoulder)
   if (!hit) return groundHeight(p)
+  // On the beach a wheel beside the ramp rests on sand, below the deck.
+  if (hit.route === causeway && p.z < -100 && hit.distance > railOffset) return groundHeight(p)
   const out = hit.distance - hit.route.width / 2
   let level = roadLevel(hit, p)
   if (hit.route.name === 'lookout') for (const { bed, piece, t, distance, half } of bedsNear(p))

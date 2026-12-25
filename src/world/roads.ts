@@ -1,5 +1,6 @@
 import type { Point } from '../core/contracts'
 import { shortcuts } from '../data/shortcuts'
+import { island } from '../data/island'
 import { natural, smooth, summit } from './landform'
 import { curve, ringPoints, step } from './ringline'
 
@@ -211,7 +212,26 @@ const lanes = [
 ]
 // The old pier reaches out over the lake: its boards are drawn with the harbour.
 const pier = route('pier', 'street', 5, [[quayside.x, quayside.z], [386, -22], [386, -40], [386, -76]], { reach: 3, ends: [quayside.y, undefined], climb: 1.3, deadEnd: true })
-export const routes: readonly Route[] = [ring, ...avenues, ...highways, ...paths, ...spurs, ...tracks, ...lanes, pier]
+// A level promenade around eight blocks. The three avenues host the short cross streets.
+function cityStreet(name: string, width: number, line: readonly (readonly [number, number])[], closed = false): Route {
+  const points = curve(line, closed).map(p => ({ ...p, y: island.level }))
+  return { name, width, surface: 'street', closed, points, length: points.at(-1)!.s, ease: [0, 0], deadEnd: false }
+}
+const promenade = cityStreet('promenade', 8, [
+  [22, -176], [-30, -176], [-60, -176], [-76, -177], [-83, -186], [-82, -209], [-82, -250], [-82, -291],
+  [-83, -314], [-76, -323], [-60, -324], [-30, -324], [22, -324], [74, -324], [104, -324], [120, -323],
+  [127, -314], [126, -291], [126, -250], [126, -209], [127, -186], [120, -177], [104, -176], [74, -176],
+], true)
+const blocks = [-82, -30, 22, 74, 126]
+export const cityHosts = [promenade, ...blocks.slice(1, -1).map((x, i) =>
+  cityStreet('avenue' + i, x === island.x ? 10 : 7, [[x, -176], [x, -324]]))]
+const crossStreets = blocks.slice(1).map((x, i) => cityStreet('arcade' + i, 8, [[blocks[i]!, island.z], [x, island.z]]))
+const crown = junction(island.x, -66)
+export const causeway = cityStreet('causeway', 10, [[island.x, -66], [island.x, -176]])
+for (const p of causeway.points) p.y += (crown.y - island.level) * smooth((p.z + 132) / 54)
+export const islandSpan = causeway.points.filter(p => p.z > island.landing)
+export const railOffset = causeway.width / 2 + .1
+export const routes: readonly Route[] = [ring, ...avenues, ...highways, ...paths, ...spurs, ...tracks, ...lanes, pier, ...cityHosts, ...crossStreets, causeway]
 
 type Piece = { route: Route, a: RoadPoint, b: RoadPoint, rank: number }
 export type RoadHit = { route: Route, distance: number, side: number, s: number, y: number, x: number, z: number, own: number, rank: number, past: boolean }
@@ -282,7 +302,7 @@ export function roadAt(p: Point, margin = influence): RoadHit | undefined {
   return best
 }
 
-export const onBridge = (z: number) => z < waterline
+export const onBridge = (z: number) => z < waterline && z > island.landing
 
 // Level of the finished surface, valid across the road and a little beyond.
 export function roadLevel(hit: RoadHit, p: Point) {

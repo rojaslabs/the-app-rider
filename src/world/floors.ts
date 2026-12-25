@@ -40,7 +40,7 @@ export function footing(p: Point, surface: Surface): Footing {
   if (water) return { floor: 'water', depth: water.depth }
   if (surface === 'street') {
     if (overpass(p)) return { floor: 'stone' }
-    if (onBridge(p.z) && roadAt(p, 0)?.route.name === 'ring') return { floor: 'bridge' }
+    if (onBridge(p.z) && roadAt(p, 0)?.route.name !== 'pier') return { floor: 'bridge' }
   }
   const ground = groundAt(p, surface)
   if (surface === 'trail') return { floor: loose(p) ? 'gravel' : 'trail' }
