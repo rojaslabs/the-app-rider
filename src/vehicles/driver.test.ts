@@ -54,7 +54,7 @@ it('reaches the bakery, brakes, turns east and reaches the pier', () => {
   stopNear('z',6)
   expect(travel(110).speed).toBe(max)
   stopNear('z',-24)
-  expect(travel(32,0,1).yaw).toBeCloseTo(Math.PI/2,2)
+  expect(travel(58,0,1).yaw).toBeCloseTo(Math.PI/2,2)
   stopNear('x',24)
   expect(collision).not.toHaveBeenCalled()
   expect(travel(30,-1).x).toBeLessThan(24)

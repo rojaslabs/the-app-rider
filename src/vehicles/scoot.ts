@@ -30,7 +30,7 @@ export function createScoot() {
 }
 export type Scoot = ReturnType<typeof createScoot>['pose']
 
-const pivotReach = .15, pivotSwing = .16, footRadius = .38, maxOffset = .19
+const pivotReach = .13, pivotSwing = .2, footRadius = .42, maxOffset = .18
 
 // Single-foot pivot while turning the bicycle in place: smoothly switches to the inside foot
 // matching the turn direction (left foot for left turns, right foot for right turns), anchors

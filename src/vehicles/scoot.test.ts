@@ -73,8 +73,8 @@ it('steps with one foot on the inside of a static turn and switches feet smoothl
   const pivot = createPivot()
   let rightSteps = 0, prevLift = 0
   // Turn right: swaps smoothly onto the right foot (+1) and steps repeatedly.
-  for (let i = 0; i < 120; i++) {
-    pivot.step(1 / 60, true, 2.45, 1)
+  for (let i = 0; i < 160; i++) {
+    pivot.step(1 / 60, true, 1.35, 1)
     if (prevLift === 0 && pivot.pose.lift > 0) rightSteps++
     prevLift = pivot.pose.lift
   }
@@ -86,8 +86,8 @@ it('steps with one foot on the inside of a static turn and switches feet smoothl
   // Turn left: switches smoothly to the left foot (-1) and steps on that side instead.
   let leftSteps = 0
   prevLift = 0
-  for (let i = 0; i < 120; i++) {
-    pivot.step(1 / 60, true, -2.45, -1)
+  for (let i = 0; i < 160; i++) {
+    pivot.step(1 / 60, true, -1.35, -1)
     if (prevLift === 0 && pivot.pose.lift > 0) leftSteps++
     prevLift = pivot.pose.lift
   }

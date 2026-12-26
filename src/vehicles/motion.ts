@@ -3,9 +3,14 @@ import { loads, type Load } from './cargo'
 import { drafting, type Still } from './draft'
 import { createScoot } from './scoot'
 
-// Fastest yaw rate at a given pace (rad/s). A bicycle can only lean so far, so its
-// turns widen with speed; the rider brakes to tighten them.
-export const turnRate = (pace: number) => Math.min(2.45 - .075 * pace, 10.5 / Math.max(1, pace))
+// Fastest yaw rate at a given pace (rad/s). Standing still pivots deliberately on one foot;
+// once rolling, turns open cleanly and widen with speed so the rider brakes to tighten them.
+export const turnRate = (pace: number) => {
+  const moving = Math.min(2.45 - .075 * pace, 10.5 / Math.max(1, pace))
+  if (pace >= 1) return moving
+  const t = pace * pace * (3 - 2 * pace)
+  return 1.35 + (moving - 1.35) * t
+}
 
 // Wheel force (N) and drag (N per (m/s)²). The mass depends on the load.
 const force = 550, drag = .86
