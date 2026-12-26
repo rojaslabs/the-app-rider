@@ -1,7 +1,7 @@
 import { blockLine } from './block'
 import { beachSlope, coast, inland, island } from '../data/island'
 import { bodiesAt } from './bodies'
-import { bounds } from './country'
+import { bounds, mysticLagoon, mysticLagoonAt } from './country'
 import { cornerAt } from './junctions'
 import { offshore, smooth } from './landform'
 import { curb, height, tooSteep } from './relief'
@@ -77,6 +77,15 @@ function ashore(p: Point, radius: number): Point {
         x = hit.x + (x - hit.x) * limit / hit.distance
         z = hit.z + (z - hit.z) * limit / hit.distance
       } else z = shore
+    }
+  }
+  // Keep riders out of the deep centre of the Bosque Misterioso lagoon (shallow edge stays wadeable).
+  if (Math.abs(x - mysticLagoon.x) < 42 && Math.abs(z - mysticLagoon.z) < 34) {
+    const out = mysticLagoonAt(x, z), rim = .76
+    if (out < rim) {
+      const k = rim / Math.max(out, 1e-4)
+      x = mysticLagoon.x + (x - mysticLagoon.x) * k
+      z = mysticLagoon.z + (z - mysticLagoon.z) * k
     }
   }
   return x === p.x && z === p.z ? p : { x, z }

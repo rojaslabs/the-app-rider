@@ -4,6 +4,7 @@ import {
 } from 'three'
 import { bindClimate, climateUniforms } from './climate'
 import { pools } from './pools'
+import { forestBrookFlows } from './mysticBrooks'
 import { basins } from './relief'
 import { courses, landings, type Flow } from './water'
 
@@ -137,6 +138,12 @@ export function createWaterfalls() {
     return { course, foot, clouds, start: end.lip, end: end.time, across: end }
   })
   root.add(spray)
+  // Shallow crossable woodland brooks in Bosque Misterioso share the same animated water ribbon material.
+  for (const brook of forestBrookFlows()) {
+    const ribbon = new Mesh(sheet(brook), water)
+    ribbon.receiveShadow = true
+    root.add(ribbon)
+  }
   const matrix = new Matrix4(), at = new Vector3(), scale = new Vector3(), upright = new Quaternion()
 
   function update(seconds: number, brightness: number) {

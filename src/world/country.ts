@@ -125,7 +125,9 @@ export function open(x: number, z: number) {
     y = out < 1.3 ? shore : Math.max(lagoon.level + .5, shore + (y - shore) * smooth((out - 1.3) / .9))
   }
   if (Math.abs(x - mysticLagoon.x) < 96 && Math.abs(z - mysticLagoon.z) < 82) {
-    const out = mysticLagoonAt(x, z), shore = mysticLagoon.level - .36 + .36 * smooth(out) ** 2 + 1.2 * smooth((out - .92) / .42)
+    const out = mysticLagoonAt(x, z)
+    // Deep forest lagoon (~3.2 m deep in the middle) with a narrow wadeable rim.
+    const shore = mysticLagoon.level - 3.2 * smooth(1 - out) ** 1.45 + 1.2 * smooth((out - .96) / .42)
     y = out < 1.35 ? shore : Math.max(mysticLagoon.level + .5, shore + (y - shore) * smooth((out - 1.35) / 1.0))
   }
   const peakDist = Math.hypot((x - eaglePeak.x) * 1.04, (z - eaglePeak.z) * .96)

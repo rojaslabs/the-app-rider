@@ -282,8 +282,8 @@ export function createVista(scene: Scene, { mirror = true } = {}) {
     const a = i / 72 * Math.PI * 2, r = j < 4 ? .18 * j : .62 + .032 * (j - 3)
     return [mysticLagoon.x + mysticLagoon.w * r * Math.cos(a), mysticLagoon.z + mysticLagoon.d * r * Math.sin(a)]
   }, mysticLagoon.level, true), mysticLagoon.level,
-    `smoothstep(.35,.95,length((point.xz-vec2(${mysticLagoon.x.toFixed(1)},${mysticLagoon.z.toFixed(1)}))/vec2(${mysticLagoon.w.toFixed(1)},${mysticLagoon.d.toFixed(1)})))`,
-    () => false, undefined, true)
+    `smoothstep(.65,.98,length((point.xz-vec2(${mysticLagoon.x.toFixed(1)},${mysticLagoon.z.toFixed(1)}))/vec2(${mysticLagoon.w.toFixed(1)},${mysticLagoon.d.toFixed(1)})))`,
+    () => false, undefined, false)
   const dome = new Mesh(new SphereGeometry(3000,32,20),new ShaderMaterial({
     uniforms, side: BackSide, depthWrite: false, fragmentShader: skyFragment,
     vertexShader: `

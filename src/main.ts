@@ -18,6 +18,7 @@ import { createWaypoint, destination } from './waypoint'
 import { createWorld, roads, type Road } from './world'
 import { routes } from './world/roads'
 import { beds } from './world/pools'
+import { forestBrookLines } from './world/mysticBrooks'
 import { land, ponds } from './world/chart'
 import { sweepView } from './world/blockers'
 import { FoliageMaterial, GrassMaterial, StreetMaterial } from './world/materials'
@@ -190,7 +191,7 @@ function tryOut(kind: CargoKind) {
 // The map must not give away the ways that are still closed.
 const lanesOf = new Map(gateways.map(({ id }) => [routes.find(r => r.name === id)! as Road, id]))
 const hud = createHUD(document.querySelector('#hud')!, bus, {
-  orders, places: world.places, roads: roads.filter(road => !lanesOf.has(road)), land, ponds, regions, brooks: beds.map(bed => bed.line), almanac, journal,
+  orders, places: world.places, roads: roads.filter(road => !lanesOf.has(road)), land, ponds, regions, brooks: [...beds.map(bed => bed.line), ...forestBrookLines], almanac, journal,
   volumes: audio.volumes,
   shortcuts: { all: [...lanesOf].map(([road, id]) => ({ id, road })), open: shortcuts.open },
   cargo: { get kind() { return carried ?? 'normal' }, carry: trying ? tryOut : undefined },

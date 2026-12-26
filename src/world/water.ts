@@ -2,6 +2,7 @@ import { dotAt } from './climate'
 import type { Point } from '../core/contracts'
 import { beds, headwaters, landing, pools, streams, type Bend } from './pools'
 import { lagoon, lagoonAt, mysticLagoon, mysticLagoonAt } from './country'
+import { forestBrookAt } from './mysticBrooks'
 import { basins, groundHeight, height, lakeLevel, levels } from './relief'
 import { ringSpot } from './ringline'
 import { roadAt, townRoad } from './roads'
@@ -104,6 +105,8 @@ export function waterAt(p: Point, wet = 0): Water | undefined {
     const depth = mysticLagoon.level - groundHeight(p)
     if (depth > .02) return { kind: 'pool', level: mysticLagoon.level, depth, drift: still }
   }
+  const woodlandBrook = forestBrookAt(p)
+  if (woodlandBrook) return woodlandBrook
   let near: Flow | undefined, gap = Infinity
   const cx = Math.floor(p.x / cell), cz = Math.floor(p.z / cell)
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const q of cells.get((cx + i) + ',' + (cz + j)) ?? []) {
