@@ -37,6 +37,7 @@ import { createLitter } from './world/litter'
 import { stopLights } from './world/stops'
 import { groundHeight } from './world/relief'
 import { createWake } from './world/wake'
+import { createMeadow } from './world/meadow'
 import { lakeGulls } from './world/gulls'
 import { createVista } from './world/vista'
 import { lakeLayer, pondLayer, puddleLayer, reflected } from './world/vista/mirror'
@@ -118,6 +119,8 @@ world.root.traverse(node => {
   if (node instanceof T.Mesh && node.material instanceof FoliageMaterial) foliage.push(node.material)
 })
 const wake = createWake(world.root, world)
+const closeGrass = software ? undefined : createMeadow(world)
+if (closeGrass) scene.add(closeGrass.mesh)
 const pigeons = createPigeons(world)
 const props = createProps(world)
 const vista = createVista(scene, { mirror: !software })
@@ -444,7 +447,8 @@ function tick(now: number) {
     const { cargo } = feedback ?? {}
     if (cargo?.cue) audio.cue(cargo.cue, Math.random())
     if (bump || skid) rumble(Math.max(bump, skid * .35), bump ? 90 : 40)
-    for (const grass of meadow) grass.rider.set(driver.focus.x, driver.focus.z, 1)
+    for (const grass of meadow) grass.rider.set(focus.x, focus.z, aloft ? 0 : 1)
+    closeGrass?.update(focus, pose.yaw, dt, !aloft)
   }
   // Time, weather and everything that moves on its own stop with the menu open.
   if (!hud.paused) almanac.update(dt)

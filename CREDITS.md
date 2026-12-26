@@ -6,6 +6,7 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 
 | Recurso | Fuente |
 | --- | --- |
+| Pasto cercano, sombreado de hojas y huella temporal de las ruedas | `src/world/meadow.ts` |
 | Araucarias, álamos, abetos, lupinos, hojas de otoño y techumbres de Villa Junco | `src/world/landscape.ts`, `src/world/palette.ts`, `src/world/village.ts` |
 | Texturas de árboles y áridos de la versión anterior, fuera del juego compilado | `src/world/textures/` |
 | Letreros esmaltados, materiales de fachadas y gaviotas animadas | `src/data/shops.ts`, `src/world/shops.ts`, `src/world/materials.ts`, `src/world/gulls.ts` |
