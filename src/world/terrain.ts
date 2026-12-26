@@ -11,14 +11,14 @@ import { causeway, roadAt, routes, townRoad, type Road } from './roads'
 import { walls } from './blockers'
 import { rail } from './parapet'
 import type { Gateway } from './gateways'
-import { obstacles } from './layout'
+import { cars, obstacles } from './layout'
 import { zonesNear } from './zones'
 import type { Point, Terrain } from '../core/contracts'
 
 export type { Road } from './roads'
 // Round bodies in motion, such as traffic, that stop a rider like any other obstacle. The ones that are
 // `alive` are people: they stay where they are and the rider brakes for them.
-export type Mover = { x: number, z: number, r: number, alive?: boolean }
+export type Mover = { x: number, z: number, r: number, alive?: boolean, velocity?: Point }
 export const movers: Mover[] = []
 // Gates of shortcuts that nobody has opened yet. They are not walls to brace for: `ahead` knows nothing
 // about them, so the bicycle arrives at full speed.
@@ -127,14 +127,21 @@ function projectBike(p: Point, radius: number, passing = false): Point {
 // The gravel path across the villa.
 const shortcut = segments.find(s => s.surface === 'trail')!
 
-// Anything long enough to run along. Trunks, posts and cars are left out: a rider dodges those.
+// Parked cars use the same rounded outlines as the collision solver.
+const parked = obstacles.filter(o => cars.some(([x, z]) => o.x === x && o.z === z))
 const edges = [...walls, ...obstacles.filter(o => o.long), ...rail.map(({ x, z }) => ({ x, z, w: 0, d: 0, r: .16 }))]
 const stride = .2, probe = Math.PI / 12
 function lookAhead(from: Point, yaw: number, bend: number, reach: number) {
   const radius = .45
   const near = [...edges, ...zonesNear(from, reach + 2).flatMap(o => o.bodies.filter(b => b.solid || b.long))].filter(o => Math.abs(o.x - from.x) < o.w + reach + 2 && Math.abs(o.z - from.z) < o.d + reach + 2)
-  const folk = movers.filter(o => o.alive && Math.hypot(o.x - from.x, o.z - from.z) < reach + 2)
-  const met = (p: Point) => folk.some(o => Math.hypot(p.x - o.x, p.z - o.z) < radius + o.r)
+  const targets = movers.filter(o => (o.alive || o.velocity) && Math.hypot(o.x - from.x, o.z - from.z) < reach + (o.velocity ? 10 : 2))
+  const carsNear = parked.filter(o => Math.abs(o.x - from.x) < reach + 3 && Math.abs(o.z - from.z) < reach + 3)
+  const met = (p: Point) => targets.some(o => {
+    // Let a vehicle driving away clear the lane, so the rider can still follow or tow.
+    const v = o.velocity
+    const lead = v ? Math.min(.55, Math.hypot(p.x - from.x, p.z - from.z) / 8) : 0
+    return Math.hypot(p.x - o.x - (v?.x ?? 0) * lead, p.z - o.z - (v?.z ?? 0) * lead) < radius + o.r
+  }) || carsNear.some(o => Math.hypot(Math.max(0, Math.abs(p.x - o.x) - o.w), Math.max(0, Math.abs(p.z - o.z) - o.d)) < radius + o.r)
   const open = (p: Point) => ashore(p, radius) === p && !tooSteep(p) && !met(p) && !near.some(o =>
       Math.hypot(Math.max(0, Math.abs(p.x - o.x) - o.w), Math.max(0, Math.abs(p.z - o.z) - o.d)) < radius + o.r)
   if (!open(from)) return

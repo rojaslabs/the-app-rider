@@ -77,3 +77,19 @@ it('still stops dead when nothing warned of the obstacle', () => {
   expect(hit).toHaveBeenCalledTimes(1)
   expect(pose.speed).toBeLessThan(.5)
 })
+
+it.each([20, 60])('skids briefly and waits when pedalling into stopped traffic at %i fps', fps => {
+  const traffic: Terrain = {
+    ...wall,
+    ahead(p, _yaw, _bend, reach) {
+      const distance = p.z - limit
+      if (distance <= reach) return { distance, turn: Math.PI / 2, alive: true }
+    },
+  }
+  const result = run(traffic, 0, () => ({ throttle: 1 }), fps)
+  expect(result.hit).not.toHaveBeenCalled()
+  expect(result.skid).toBeGreaterThan(.8)
+  expect(result.pose.speed).toBe(0)
+  expect(result.pose.z - limit).toBeGreaterThan(.45)
+  expect(Math.abs(result.pose.yaw)).toBeLessThan(.4)
+})

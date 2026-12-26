@@ -370,3 +370,14 @@ it('runs yellow taxis across Isla Brisa promenade and avenues without touching o
   expect(seen.size).toBeGreaterThanOrEqual(3)
   expect(travelled).toBeGreaterThan(2000)
 })
+
+it('stops short when the rider enters the lane inside normal braking distance', () => {
+  traffic = createTraffic(2)
+  const car = traffic.cars[1]!
+  const rider = { x: car.path[2]!.x, z: car.path[2]!.z }
+  for (let frame = 0; frame < 80; frame++) {
+    traffic.update(.05, rider, 0)
+    for (const body of car.body) expect(Math.hypot(body.x - rider.x, body.z - rider.z) - body.r).toBeGreaterThan(1)
+  }
+  expect(car.speed).toBeLessThan(.1)
+})

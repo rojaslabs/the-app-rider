@@ -53,7 +53,7 @@ function hidden(a: Point, b: Point) {
 
 // A vehicle and all that goes with it. The special ones that are not on the road wait for their turn.
 type Outfit = {
-  type: VehicleType, model: Group, body: { x: number, z: number, r: number }[]
+  type: VehicleType, model: Group, body: { x: number, z: number, r: number, velocity: Point }[]
   rope: Rope | undefined, voice: { -readonly [K in keyof Sounding]: Sounding[K] } | undefined
 }
 type Car = Outfit & {
@@ -151,7 +151,8 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
       rope.mesh.visible = false
       root.add(rope.mesh)
     }
-    return { type, model, rope, body: type.circles.map(({ r }) => ({ x: 0, z: 0, r })), voice: type.voice ? { id: `${type.id} ${i}`, sound: type.voice, x: 0, z: 0 } : undefined }
+    const velocity = { x: 0, z: 0 }
+    return { type, model, rope, body: type.circles.map(({ r }) => ({ x: 0, z: 0, r, velocity })), voice: type.voice ? { id: `${type.id} ${i}`, sound: type.voice, x: 0, z: 0 } : undefined }
   }
   // Every kind is built from the start, so nothing has to be prepared halfway through a ride.
   const spare = typeof specials === 'number' ? Object.values<VehicleType>(fleet).filter(o => o.share > 0).map(type => outfit(type)) : []
@@ -307,6 +308,7 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
     const shift = car.shift + axle / 4 * (rear.x * front.z - rear.z * front.x)
     const x = a.x + (b.x - a.x) * t - uz * shift, z = a.z + (b.z - a.z) * t + ux * shift
     settle(car.model, x, z, yaw, car.type.axle)
+    Object.assign(car.body[0]!.velocity, { x: Math.sin(yaw) * car.speed, z: Math.cos(yaw) * car.speed })
     car.type.circles.forEach(({ at }, i) => Object.assign(car.body[i]!, { x: x + Math.sin(yaw) * at, z: z + Math.cos(yaw) * at }))
   }
 
@@ -419,7 +421,7 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
       }
       const edge = car.halting || car.halt ? Math.min(rightmost, car.route.width / 2 - Math.min(2.2, car.route.width / 4) - type.width / 2 - .5) : 0
       const wanted = type.help !== 'none' && !pulling && watch && !car.halt && dodge(car, rider, cruise) || edge
-      let gap = Infinity, bend = 0, blocked = false, stop = Infinity
+      let gap = Infinity, bend = 0, blocked = false, stop = Infinity, clearance = Infinity
       car.blocker = undefined
       let far = -car.gone
       const from = car.path[0]!
@@ -440,7 +442,14 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
         const time = Math.max(0, far - half - distance) / Math.max(2, car.speed), side = car.shift + Math.max(-aside * time, Math.min(aside * time, wanted - car.shift))
         if (watch && Math.hypot(rider.x + p.uz * side - q.x - (p.x - q.x) * l, rider.z - p.ux * side - q.z - (p.z - q.z) * l) < type.width / 2 + elbow) {
           const d = far - (1 - l) * Math.hypot(p.x - q.x, p.z - q.z) - half - distance
-          if (d > -half - type.width / 2 && d < gap) { gap = d; blocked = true; car.blocker = undefined }
+          if (d > -half - type.width / 2 && d < gap) {
+            // Reserve the oncoming bicycle's stopping distance too.
+            const closing = Math.max(0, -pace.x * p.ux - pace.z * p.uz)
+            gap = d - closing * closing / 14 - closing * .25
+            clearance = Math.max(0, d + distance - 1.25)
+            blocked = true
+            car.blocker = undefined
+          }
         }
         if (gap < Infinity) break
       }
@@ -454,6 +463,8 @@ export function createTraffic(count = 6, roaming = 0, random = Math.random, spec
       // Gently on its own account, as hard as it takes for whatever is in the way.
       const before = car.speed, hard = gap < Infinity ? 9 : type.ease
       car.speed += Math.max(-hard * dt, Math.min(accel * dt, goal - car.speed))
+      // A rider can enter the lane inside the normal braking distance.
+      if (dt > 0 && blocked) car.speed = Math.min(car.speed, clearance / dt, Math.sqrt(16 * Math.max(0, gap)))
       car.waiting = blocked && car.speed < 1 ? car.waiting + dt : 0
       car.stuck = car.speed < .5 && !car.halt ? car.stuck + dt : 0
       if (car.waiting > 3.5) { honk = true; car.waiting = -7 }

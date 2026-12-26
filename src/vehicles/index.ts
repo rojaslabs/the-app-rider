@@ -63,12 +63,16 @@ export function createDriver(pose: Pose, bus: Bus): Driver {
     const bend = steer * swerve(pace) * cargo.load.turn / pace
     const edge = world.ahead({ x, z }, yaw, bend, speed ** 2 / (2 * start) + margin + .4)
     if (!edge || !(edge.alive || (Math.abs(edge.turn) >= .75 && speed >= (saving ? .1 : 3)))) { saving = undefined; return 0 }
-    const needed = speed ** 2 / (2 * Math.max(.05, edge.distance - margin))
+    const space = edge.alive ? .95 : margin
+    const needed = speed ** 2 / (2 * Math.max(.05, edge.distance - space))
     // Nobody pushes their way through people: with one right in front, the bicycle waits.
-    if (edge.alive && !saving && speed < 1.2) return edge.distance < margin ? 6 : 0
+    if (edge.alive && !saving && speed < 1.2) return edge.distance <= space ? 6 : 0
     if (!saving && needed < start) return 0
     // The faster, the more the tail comes round.
-    saving ??= { swing: Math.sign(edge.turn) * Math.max(.8, Math.min(1.25, Math.abs(edge.turn))) * Math.min(1, (speed / 4) ** 2), from: speed }
+    // A short skid in traffic leaves the front wheel pointing at the hazard, so holding
+    // the pedal cannot send the rider around the bumper before they choose a way out.
+    const angle = edge.alive ? .32 : Math.max(.8, Math.min(1.25, Math.abs(edge.turn)))
+    saving ??= { swing: Math.sign(edge.turn) * angle * Math.min(1, (speed / 4) ** 2), from: speed }
     return Math.max(4, Math.min(most, needed))
   }
 
