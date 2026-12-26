@@ -140,10 +140,10 @@ export const free = (x: number, z: number, margin: number) => !inTown(x, z) && !
   && Math.hypot(x - lookout.x, z - lookout.z) > 7 && Math.hypot(x - camp.x, z - camp.z) > 6.5
   && !(Math.abs(x - station.x) < 11 && Math.abs(z - station.z + 5) < 9)
 
-export type Tree = { x: number, z: number, h: number, kind: 'pine' | 'aspen' | 'bush' }
+export type Tree = { x: number, z: number, h: number, kind: 'pine' | 'aspen' | 'bush' | 'giant' }
 export const woods: Tree[] = []
 // Room each trunk keeps for itself, by kind and height.
-const crown = { pine: .15, aspen: .19, bush: .34 }
+const crown = { pine: .15, aspen: .19, bush: .34, giant: .2 }
 const luck = generator(7), ground = thicket()
 const smooth = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u) }
 function plant(x: number, z: number, kind: Tree['kind'], h: number, close = 1) {

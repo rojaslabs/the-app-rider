@@ -2,7 +2,7 @@ import { Group, InstancedMesh, Mesh, MeshLambertMaterial, type BufferGeometry, t
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point } from '../core/contracts'
 import { centre } from './country'
-import { aspen, bush, pine } from './flora'
+import { aspen, bush, giant, pine } from './flora'
 import { createCrowd } from './distance'
 import { finish, paint, patch } from './ground'
 import { generator, patches } from './growth'
@@ -94,6 +94,7 @@ export function createCountryside({ kit, light = false, dress, dropped }: Option
     for (const { x, z, h, kind } of trees) {
       const tree = brush(x, z, x + z)
       if (kind === 'pine') pine(tree, h, 1 + Math.floor(h * 13) % 13)
+      else if (kind === 'giant') giant(tree, h, Math.floor(h * 19))
       else if (kind === 'aspen') aspen(tree, h, Math.floor(h * 17), Math.floor(h * 31) % 5 < 2)
       else bush(tree, h, Math.floor(h * 97))
       if (++n % 4 === 0) yield

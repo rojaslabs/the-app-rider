@@ -203,6 +203,14 @@ const mysticGateN = at(mysticTrail, -222, 236), mysticGateS = at(mysticTrail, -1
 const mysticWest = route('mysticwest', 'trail', 3.2, [
   [mysticGateN.x, mysticGateN.z], [-228, 272], [-222, 304], [mysticGateS.x, mysticGateS.z],
 ], { reach: 10, grade: .17, ends: [mysticGateN.y, mysticGateS.y] })
+const mysticEastN = at(mysticTrail, -140, 256), mysticEastS = at(mysticTrail, -154, 314)
+const mysticGlade = route('mysticglade', 'trail', 3.0, [
+  [mysticEastN.x, mysticEastN.z], [-114, 240], [-104, 276], [-116, 314], [mysticEastS.x, mysticEastS.z],
+], { reach: 10, grade: .17, ends: [mysticEastN.y, mysticEastS.y] })
+const mysticRidgeN = at(mysticWest, -228, 272), mysticRidgeS = at(mysticTrail, -170, 368)
+const mysticRidge = route('mysticridge', 'trail', 3.0, [
+  [mysticRidgeN.x, mysticRidgeN.z], [-258, 286], [-254, 326], [-218, 344], [mysticRidgeS.x, mysticRidgeS.z],
+], { reach: 10, grade: .17, ends: [mysticRidgeN.y, mysticRidgeS.y] })
 const eagleGate = middle(-268, 664)
 const eagleTrail = route('eagle', 'trail', 2.8, [
   [eagleGate.x, eagleGate.z], [-288, 696], [-346, 704], [-398, 734], [-362, 756], [-292, 750],
@@ -220,7 +228,7 @@ const tulipTrail = route('tulips', 'trail', 3.6, [
   [tulipGate.x, tulipGate.z], [238, 760], [222, 796], [210, 825], [232, 858], [256, 892], [285, 902], [312, 902], [336, 902],
 ], { reach: 8, grade: .15, ends: [tulipGate.y, undefined], deadEnd: true })
 const lanes = [
-  mysticTrail, mysticWest, eagleTrail, descentRoute, bikeParkTrail, tulipTrail,
+  mysticTrail, mysticWest, mysticGlade, mysticRidge, eagleTrail, descentRoute, bikeParkTrail, tulipTrail,
   lane('canyon', middle(-376, 404), [[-346, 412], [-316, 420], [-292, 424]]),
   lane('springs', at(descentRoute, -140, 830), [[-162, 848], [-178, 865]]),
   lane('botanic', middle(424, 446), [[438, 456], [448, 470]]),

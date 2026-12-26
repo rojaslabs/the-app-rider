@@ -1,6 +1,7 @@
 import type { Floor, Point, Sounding } from '../core/contracts'
 import { inland, shoreline } from '../data/island'
-import { bounds, lagoon, lagoonAt, smooth } from './country'
+import { bounds, lagoon, lagoonAt, mysticLagoon, mysticLagoonAt, mysticWood, smooth } from './country'
+import { forestBrookLines } from './mysticBrooks'
 import type { VehicleType } from './fleet'
 import { haunt } from './gulls'
 import { offshore } from './landform'
@@ -37,15 +38,24 @@ const beach = Array.from({ length: Math.floor((bounds.east - bounds.west) / 36) 
   return source('waves', { x, z: offshore(x, 0) })
 })
 for (let i = 0; i < shoreline.length; i += 6) beach.push(source('waves', shoreline[i]!))
-const banks = Array.from({ length: 7 }, (_, i) => {
-  const a = i / 7 * Math.PI * 2, p = { x: lagoon.x + lagoon.w * Math.cos(a), z: lagoon.z + lagoon.d * Math.sin(a) }, r = 1 / lagoonAt(p.x, p.z)
-  // Little wind gets there, so it only whispers.
-  return source('waves', { x: lagoon.x + (p.x - lagoon.x) * r, z: lagoon.z + (p.z - lagoon.z) * r }, .5)
-})
-const running = beds.flatMap(({ line, from }) => {
-  let last = from
-  return line.filter(p => p.s >= last && (last = p.s + 10)).map(p => source('brook', p, Math.min(1, .55 + .3 * p.half)))
-})
+const banks = [
+  ...Array.from({ length: 7 }, (_, i) => {
+    const a = i / 7 * Math.PI * 2, p = { x: lagoon.x + lagoon.w * Math.cos(a), z: lagoon.z + lagoon.d * Math.sin(a) }, r = 1 / lagoonAt(p.x, p.z)
+    // Little wind gets there, so it only whispers.
+    return source('waves', { x: lagoon.x + (p.x - lagoon.x) * r, z: lagoon.z + (p.z - lagoon.z) * r }, .5)
+  }),
+  ...Array.from({ length: 6 }, (_, i) => {
+    const a = i / 6 * Math.PI * 2, p = { x: mysticLagoon.x + mysticLagoon.w * Math.cos(a), z: mysticLagoon.z + mysticLagoon.d * Math.sin(a) }, r = 1 / mysticLagoonAt(p.x, p.z)
+    return source('waves', { x: mysticLagoon.x + (p.x - mysticLagoon.x) * r, z: mysticLagoon.z + (p.z - mysticLagoon.z) * r }, .45)
+  }),
+]
+const running = [
+  ...beds.flatMap(({ line, from }) => {
+    let last = from
+    return line.filter(p => p.s >= last && (last = p.s + 10)).map(p => source('brook', p, Math.min(1, .55 + .3 * p.half)))
+  }),
+  ...forestBrookLines.flatMap(line => line.filter((_, i) => i % 4 === 0).map(p => source('brook', p, .8))),
+]
 const falls = landings.map((p, k) => source('cascade', p, k < 2 ? 1 : .65))
 const chapel = source('chapel', belfry), towerClock = source('clock', clockSpot), plazaFountain = source('fountain', fountainSpot)
 const organ = source('carousel', carousel), motor = source('rides', wheel), sails = source('mill', mill)
@@ -74,8 +84,9 @@ export function createSoundscape(traffic: { cars: readonly Passing[] }, animals:
     o.z = before ? o.z + (tree.z - o.z) * tree.h / sum : tree.z
     if (tree.kind === 'pine') grove.sharp = sum
     else grove.broad = sum
-    // One grove out of three has a bird, on its tallest tree.
-    if (tree.h > grove.top && chance(i, j) < .36) {
+    // One grove out of three has a bird, on its tallest tree; Bosque Misterioso is full of woodland song.
+    const birdRate = mysticWood(tree.x, tree.z) > .25 ? .82 : .36
+    if (tree.h > grove.top && chance(i, j) < birdRate) {
       grove.top = tree.h
       grove.bird = { ...source('', tree), id: 'bird ' + key, sound: singers[Math.floor(chance(i, j, 1) * singers.length)]! }
     }
@@ -98,7 +109,7 @@ export function createSoundscape(traffic: { cars: readonly Passing[] }, animals:
     if (!ripples.has(key)) ripples.set(key, source('lapping', { x: (i + .2 + .6 * chance(i, j, 5)) * 12, z: (j + .2 + .6 * chance(i, j, 6)) * 12 }))
     return ripples.get(key)!
   }
-  const afloat = (p: Point, margin = 0) => p.z < -100 ? inland(p.x, p.z) < -margin : p.z < offshore(p.x, 0) - margin || lagoonAt(p.x, p.z) < 1 - margin / 30
+  const afloat = (p: Point, margin = 0) => p.z < -100 ? inland(p.x, p.z) < -margin : p.z < offshore(p.x, 0) - margin || lagoonAt(p.x, p.z) < 1 - margin / 30 || mysticLagoonAt(p.x, p.z) < 1 - margin / 26
   const frogs = [
     ...animals.groups.filter(o => o.herd.species === 'frog').map(o => source('frog', o.herd)),
     ...pools.map(p => source('frog', p)), source('frog', brooks[0].at(-1)!),
@@ -139,8 +150,9 @@ export function createSoundscape(traffic: { cars: readonly Passing[] }, animals:
     calm.push(...wind.sort((a, b) => loud(b) - loud(a)).slice(0, 6))
     // They wait for the light, and for a heavy shower to pass.
     const cheer = smooth((.45 - night) / .3) * smooth((.5 - rain) / .35)
+    const inMystic = mysticWood(rider.x, rider.z) > .25
     if (cheer > .02) {
-      for (const o of [...near(birds, rider, 3, 60), ...near(gulls, rider, 2, 150)]) { o.level = cheer; calm.push(o) }
+      for (const o of [...near(birds, rider, inMystic ? 5 : 3, inMystic ? 68 : 60), ...near(gulls, rider, 2, 150)]) { o.level = cheer; calm.push(o) }
     }
     const dark = smooth((night - .5) / .3)
     if (dark > .02) {
@@ -166,7 +178,7 @@ export function createSoundscape(traffic: { cars: readonly Passing[] }, animals:
     // Only the wooden pier resonates like planks under rain.
     air.wood = floor === 'wood' ? 1 : 0
     const beachDistance = rider.z < -100 ? inland(rider.x, rider.z) : rider.z - offshore(rider.x, 0)
-    air.water = Math.max(smooth(1 - beachDistance / 14), smooth(1 - (lagoonAt(rider.x, rider.z) - 1) * 34 / 14), ...pools.map(p => smooth(1 - (away(p, rider) - p.r) / 8)))
+    air.water = Math.max(smooth(1 - beachDistance / 14), smooth(1 - (lagoonAt(rider.x, rider.z) - 1) * 34 / 14), smooth(1 - (mysticLagoonAt(rider.x, rider.z) - 1) * 28 / 14), ...pools.map(p => smooth(1 - (away(p, rider) - p.r) / 8)))
   }
 
   let left = 0, before: number | undefined, bell = 0, clockBell = 0

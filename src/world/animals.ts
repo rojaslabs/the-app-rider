@@ -1,7 +1,7 @@
 import { Color, Euler, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
 import type { Point, Terrain } from '../core/contracts'
 import { bodiesAt } from './bodies'
-import { lagoon, lagoonAt } from './country'
+import { lagoon, lagoonAt, mysticLagoon, mysticLagoonAt } from './country'
 import { generator } from './growth'
 import { lakeLevel } from './relief'
 import { animalMaterial, speciesGeometry, type CatCoat, type Species } from './species'
@@ -41,12 +41,16 @@ export const herds: readonly Herd[] = [
   { species: 'horse', x: 292, z: 0, range: 17, count: 6 }, { species: 'horse', x: 470, z: 280, range: 16, count: 5 }, { species: 'horse', x: -432, z: 222, range: 15, count: 4 },
   { species: 'deer', x: -334, z: 292, range: 20, count: 6 }, { species: 'deer', x: -196, z: 566, range: 16, count: 5 }, { species: 'deer', x: -112, z: 806, range: 18, count: 6 },
   { species: 'deer', x: 446, z: 672, range: 16, count: 5 }, { species: 'deer', x: -60, z: 330, range: 20, count: 5 }, { species: 'deer', x: -424, z: 452, range: 15, count: 4 },
+  { species: 'deer', x: -242, z: 294, range: 16, count: 6 }, { species: 'deer', x: -120, z: 230, range: 15, count: 5 }, { species: 'deer', x: -154, z: 352, range: 16, count: 5 }, { species: 'deer', x: -222, z: 236, range: 14, count: 4 },
   { species: 'rabbit', x: 88, z: 206, range: 10, count: 7 }, { species: 'rabbit', x: 240, z: 350, range: 9, count: 6 }, { species: 'rabbit', x: 146, z: 806, range: 11, count: 7 },
   { species: 'rabbit', x: -30, z: 700, range: 11, count: 6 }, { species: 'rabbit', x: 214, z: 204, range: 9, count: 6 }, { species: 'rabbit', x: 30, z: 390, range: 10, count: 6 }, { species: 'rabbit', x: 50, z: 72, range: 7, count: 4 },
+  { species: 'rabbit', x: -196, z: 222, range: 9, count: 6 }, { species: 'rabbit', x: -126, z: 298, range: 9, count: 6 }, { species: 'rabbit', x: -246, z: 336, range: 9, count: 5 }, { species: 'rabbit', x: -158, z: 228, range: 8, count: 5 },
   { species: 'hen', x: 134, z: 70, range: 5, count: 8 }, { species: 'hen', x: 276, z: 410, range: 5, count: 6 }, { species: 'hen', x: 20, z: 462, range: 5, count: 5 }, { species: 'hen', x: -10, z: 13.4, range: 3, count: 4 },
   { species: 'duck', x: lagoon.x - 14, z: lagoon.z + 4, range: 12, count: 7 }, { species: 'duck', x: lagoon.x + 22, z: lagoon.z - 6, range: 10, count: 5 }, { species: 'duck', x: 60, z: -43, range: 9, count: 6 },
   { species: 'duck', x: -52, z: -42, range: 8, count: 5 }, { species: 'duck', x: 240, z: -42, range: 9, count: 6 }, { species: 'duck', x: 345, z: -42, range: 8, count: 5 }, { species: 'duck', x: -296, z: -41, range: 8, count: 5 },
+  { species: 'duck', x: mysticLagoon.x - 8, z: mysticLagoon.z - 4, range: 9, count: 5 }, { species: 'duck', x: mysticLagoon.x + 10, z: mysticLagoon.z + 6, range: 8, count: 5 },
   { species: 'frog', x: 44, z: 862, range: 3.4, count: 5 }, { species: 'frog', x: -36, z: 858, range: 3.4, count: 5 }, { species: 'frog', x: 4, z: 806, range: 3, count: 4 },
+  { species: 'frog', x: -150, z: 258, range: 2.5, count: 4 }, { species: 'frog', x: -214, z: 294, range: 2.5, count: 4 },
   ...cats,
   { species: 'dog', x: 372, z: 31, range: 5, count: 1 }, { species: 'dog', x: -7, z: 30, range: 3, count: 1 }, { species: 'dog', x: 262, z: 291, range: 4, count: 1 }, { species: 'dog', x: 258, z: 412, range: 4, count: 1 },
 ]
@@ -63,7 +67,7 @@ const says = ({ sound }: Habit, { x, z }: Point): Voice | undefined => sound ? {
 export function createAnimals(terrain: Pick<Terrain, 'height'>, luck = generator(12)) {
   const root = new Group(), material = animalMaterial()
   root.name = 'animals'
-  const inWater = (p: Point) => p.z < -31.5 ? lakeLevel : lagoonAt(p.x, p.z) < .97 ? lagoon.level : undefined
+  const inWater = (p: Point) => p.z < -31.5 ? lakeLevel : lagoonAt(p.x, p.z) < .97 ? lagoon.level : mysticLagoonAt(p.x, p.z) < .97 ? mysticLagoon.level : undefined
   const groups = herds.map(herd => {
     const { species, count, range } = herd, habit = habits[species], mesh = new InstancedMesh(speciesGeometry(species, herd.coat), material, count)
     const stance = new InstancedBufferAttribute(new Float32Array(count * 3), 3)
@@ -165,8 +169,18 @@ export function createAnimals(terrain: Pick<Terrain, 'height'>, luck = generator
         if (swims) {
           // Ducks stay where they float.
           if (herd.z < 0) o.z = Math.min(-33.4, o.z)
-          else { const out = lagoonAt(o.x, o.z); if (out > .86) { o.x += (lagoon.x - o.x) * (1 - .86 / out); o.z += (lagoon.z - o.z) * (1 - .86 / out) } }
-        } else if (species !== 'frog') o.z = Math.max(-27, o.z)
+          else if (mysticLagoonAt(herd.x, herd.z) < 1) {
+            const out = mysticLagoonAt(o.x, o.z)
+            if (out > .86) { o.x += (mysticLagoon.x - o.x) * (1 - .86 / out); o.z += (mysticLagoon.z - o.z) * (1 - .86 / out) }
+          } else {
+            const out = lagoonAt(o.x, o.z)
+            if (out > .86) { o.x += (lagoon.x - o.x) * (1 - .86 / out); o.z += (lagoon.z - o.z) * (1 - .86 / out) }
+          }
+        } else if (species !== 'frog') {
+          o.z = Math.max(-27, o.z)
+          const out = mysticLagoonAt(o.x, o.z)
+          if (out < .96) { const push = .96 / (out || .1); o.x = mysticLagoon.x + (o.x - mysticLagoon.x) * push; o.z = mysticLagoon.z + (o.z - mysticLagoon.z) * push }
+        }
         o.speed += (want - o.speed) * Math.min(1, dt * (want > habit.walk * 2 ? 6 : 3))
         if (want) {
           const heading = Math.atan2(wx, wz)

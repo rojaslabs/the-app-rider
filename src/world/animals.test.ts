@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { createAnimals, herds } from './animals'
 import { bodiesAt } from './bodies'
-import { lagoonAt } from './country'
+import { lagoonAt, mysticLagoonAt, mysticWood } from './country'
 import { speciesGeometry, type CatCoat } from './species'
 import { terrain } from './terrain'
 
@@ -11,9 +11,14 @@ it('settles every herd on open ground, or on the water', () => {
   for (const { species, x, z } of herds) {
     const inside = bodiesAt({ x, z }).some(b => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w), Math.max(0, Math.abs(z - b.z) - b.d)) < b.r)
     expect(inside, `${species} ${x},${z}`).toBe(false)
-    if (species === 'duck') expect(z < -33 || lagoonAt(x, z) < .86, `${species} ${x},${z}`).toBe(true)
-    else expect(z > -27 && lagoonAt(x, z) > .97 && terrain.wade!({ x, z }) === 0, `${species} ${x},${z}`).toBe(true)
+    if (species === 'duck') expect(z < -33 || lagoonAt(x, z) < .86 || mysticLagoonAt(x, z) < .86, `${species} ${x},${z}`).toBe(true)
+    else expect(z > -27 && lagoonAt(x, z) > .97 && mysticLagoonAt(x, z) > .97 && terrain.wade!({ x, z }) === 0, `${species} ${x},${z}`).toBe(true)
   }
+  const woodland = herds.filter(h => mysticWood(h.x, h.z) > .15)
+  expect(woodland.some(h => h.species === 'deer')).toBe(true)
+  expect(woodland.some(h => h.species === 'rabbit')).toBe(true)
+  expect(woodland.some(h => h.species === 'duck')).toBe(true)
+  expect(woodland.some(h => h.species === 'frog')).toBe(true)
 })
 
 it('makes sheep graze by the fold, run from a bell and come back', () => {

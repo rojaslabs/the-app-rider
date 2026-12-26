@@ -63,3 +63,28 @@ export function bush(tree: ReturnType<Brush>, h: number, turn: number) {
     tree('aspen', shade(j % 2 ? '#789c49' : '#5f8c41', tone), Math.sin(a) * reach, s * .62, Math.cos(a) * reach, s * 1.12, s * (.8 + .3 * luck(j + 40)), s, a)
   }
 }
+
+// Colossal ancient forest giants (mossy redwoods / old-growth oaks) with buttressed roots and towering spreading crowns.
+export function giant(tree: ReturnType<Brush>, h: number, turn: number) {
+  const luck = fortune(h, turn), tone = .84 + .28 * luck(1), bark = '#4a3228', moss = '#3d6e4c'
+  const lean = .04 * luck(2), way = luck(3) * 6.3, lx = Math.sin(way) * lean, lz = Math.cos(way) * lean
+  // Massive fluted trunk and buttressed roots gripping the mossy ground.
+  tree('pole', bark, lx * h * .38, h * .38, lz * h * .38, h * .034, h * .8, h * .034, 0, lz, -lx)
+  for (let r = 0; r < 5; r++) {
+    const a = r * 1.256 + luck(r + 4) * .5
+    tree('box', bark, Math.sin(a) * h * .036, h * .05, Math.cos(a) * h * .036, h * .026, h * .14, h * .055, a, .35)
+    if (r % 2 === 0) tree('leaf', moss, Math.sin(a) * h * .045, h * .04, Math.cos(a) * h * .045, h * .03, h * .025, h * .03, r)
+  }
+  // Sweeping high boughs carrying wide emerald, deep-jade and misty-teal canopy layers.
+  const canopy = ['#1d4f46', '#27634e', '#327855', '#428c5c']
+  const boughs = 15
+  for (let j = 0; j < boughs; j++) {
+    const t = j / (boughs - 1), a = j * 2.399 + luck(j + 12) * .6
+    const reach = h * (.26 - .15 * t) * (.68 + .48 * luck(j + 30))
+    const y = h * (.5 + .45 * t + .04 * luck(j + 50))
+    const x = Math.sin(a) * reach + lx * y, z = Math.cos(a) * reach + lz * y
+    if (j < 8) tree('box', bark, x * .52, y - reach * .24, z * .52, h * .011, h * .012, reach * 1.15, a, -.42)
+    const r = h * (.11 + .07 * luck(j + 70)) * (1.08 - .28 * t)
+    tree('aspen', shade(canopy[Math.min(3, Math.floor(t * 3.4 + luck(j + 90) * .6))]!, tone), x, y, z, r * 1.18, r * .72, r * 1.05, a, turn)
+  }
+}

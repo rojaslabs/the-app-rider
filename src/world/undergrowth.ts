@@ -1,4 +1,4 @@
-import { floorAt, lagoonAt } from './country'
+import { floorAt, lagoonAt, mysticWood } from './country'
 import { fieldsNear } from './fields'
 import { generator, patches } from './growth'
 import type { Brush } from './palette'
@@ -85,6 +85,43 @@ export function* undergrowth({ key, west, north, sites }: Zone, roads: readonly 
       if (!open(p, .5, sites) || tooSteep(p)) continue
       const h = (.2 + .42 * rich * (1 - off * .7)) * (.7 + .6 * luck()), draw = tuft(p, h, .05 + .07 * h, ['#bccb5c', '#93b048'])
       if (luck() < .3 * rich) draw('bud', bloom, 0, h + .07, 0, .06, .06, .06)
+    }
+  }
+  // Rich mossy floor flora inside Bosque Misterioso: giant ferns, woodland toadstools, mossy boulders & fallen logs.
+  if (mysticWood(west + size / 2, north + size / 2) > .05) {
+    const caps = ['#5ef2dc', '#c48cff', '#e68c4c', '#f2e8cf', '#d9574a'] as const
+    for (let i = 0; i < 85; i++) {
+      if (i % 6 === 0) yield
+      const x = west + size * luck(), z = north + size * luck()
+      if (mysticWood(x, z) < .2 || !open({ x, z }, .6, sites) || tooSteep({ x, z })) continue
+      const pick = luck(), draw = brush(x, z, luck() * 6.3, false)
+      if (pick < .52) {
+        // Lush radiating woodland fern rosette.
+        const s = .65 + .65 * luck()
+        for (let f = 0; f < 6; f++) {
+          const a = f * 1.047 + .2 * luck()
+          draw('leaf', f % 2 ? '#2f6d4a' : '#448754', Math.sin(a) * .36 * s, .24 * s, Math.cos(a) * .36 * s, .55 * s, .08 * s, .22 * s, a + Math.PI / 2, .42)
+        }
+      } else if (pick < .78) {
+        // Cluster of forest mushrooms & glowing woodland toadstools.
+        const cap = caps[Math.floor(luck() * caps.length)]!
+        for (let m = 0; m < 3; m++) {
+          const s = .22 + .24 * luck(), dx = (m - 1) * .22, dz = (m % 2 ? .14 : -.12)
+          draw('pole', '#ebe3cf', dx, s * .42, dz, s * .14, s * .84, s * .14)
+          draw('cone', cap, dx, s * .9, dz, s * .56, s * .34, s * .56)
+        }
+      } else if (pick < .91) {
+        // Moss-draped woodland boulder with a tiny fern beside it.
+        const s = .45 + .45 * luck()
+        draw('leaf', '#5d665f', 0, s * .3, 0, s, s * .62, s * .85, i)
+        draw('leaf', '#42764c', .1 * s, s * .58, -.08 * s, s * .72, s * .25, s * .65, i + 3)
+      } else {
+        // Fallen mossy forest log with mushrooms sprouting along its bark.
+        const len = 1.6 + 1.4 * luck()
+        draw('pole', '#4c3629', 0, .18, 0, .2, len, .2, 0, 0, Math.PI / 2)
+        draw('leaf', '#3e724a', .25, .36, 0, .5, .14, .26, i)
+        draw('cone', caps[i % 2]!, -.35, .44, .05, .16, .12, .16)
+      }
     }
   }
 }

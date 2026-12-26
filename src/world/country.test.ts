@@ -41,17 +41,23 @@ it('fills the lagoon up to its shore, shallow enough to cross by bicycle', () =>
   expect(waterAt({ x: lagoon.x, z: lagoon.z + lagoon.d + 12 })).toBeUndefined()
 })
 
-it('hides Bosque Misterioso with tall pines, connected trails and a shallow forest lagoon', () => {
+it('hides Bosque Misterioso with giant trees, extra trails, crossable brooks and a deep uncrossable lagoon', () => {
   const water = waterAt(mysticLagoon)
   expect(water?.level).toBe(mysticLagoon.level)
-  expect(water?.depth).toBeGreaterThan(.2)
-  expect(water?.depth).toBeLessThan(.42)
+  expect(water?.depth).toBeGreaterThan(2)
+  expect(terrain.resolve({ x: -180, z: 242 }, { x: -180, z: 318 }, .45).blocked).toBe(true)
   expect(ponds).toHaveLength(2)
   for (const p of ponds[1]!) expect(mysticLagoonAt(p.x, p.z)).toBeCloseTo(1, 1)
-  expect(routes.some(r => r.name === 'mystic')).toBe(true)
-  expect(routes.some(r => r.name === 'mysticwest')).toBe(true)
-  const forestZone = zoneAt({ x: -150, z: 220 })!
-  expect(forestZone.trees.some(t => t.h > 14)).toBe(true)
+  const brook = waterAt({ x: -136, z: 276 })
+  expect(brook?.kind).toBe('stream')
+  expect(brook?.depth).toBeLessThan(.3)
+  expect(terrain.resolve({ x: -138, z: 268 }, { x: -135, z: 282 }, .45).blocked).toBe(false)
+  for (const name of ['mystic', 'mysticwest', 'mysticglade', 'mysticridge']) {
+    expect(routes.some(r => r.name === name), name).toBe(true)
+  }
+  const forestZones = [zoneAt({ x: -150, z: 220 })!, zoneAt({ x: -220, z: 280 })!, zoneAt({ x: -140, z: 320 })!]
+  const allTrees = forestZones.flatMap(z => z.trees)
+  expect(allTrees.some(t => t.kind === 'giant' && t.h > 18)).toBe(true)
 })
 
 it('crowns Pico del Águila as the highest summit on the map, reached by a steep alpine trail', () => {
