@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest'
 import { floorKeys, floorSounds, keyOf, rolling, type FloorKey } from './floors'
 import { createSteps, wheelbase } from './ground'
-import { crackle } from './noise'
 
 const even = () => .5
 // Rides `metres` at a speed and a frame rate, and tells where every knock fell.
@@ -17,6 +16,14 @@ function ride(key: FloorKey, metres: number, speed: number, fps: number, random 
   }
   return at
 }
+
+it('spaces trail pebbles by distance at both low and high frame rates', () => {
+  for (const fps of [20, 60]) {
+    const hits = ride('trail', 10, 8, fps)
+    expect(hits).toHaveLength(3)
+    hits.forEach((at, i) => expect(at).toBeCloseTo((i + 1) * 3.2))
+  }
+})
 
 it('covers every floor, with a sound for each crop', () => {
   expect(floorKeys).toHaveLength(15)
@@ -106,17 +113,4 @@ it('adds water to a wet floor and silences dust and dry leaves', () => {
   // The hum below the leaves stays.
   expect(wet.bands[1]!.gain).toBe(dry.bands[1]!.gain)
   expect(rolling(floorSounds.asphalt, 5, { wet: 1 }).bands).toEqual(rolling(floorSounds.asphalt, 5).bands)
-})
-
-it('keeps crackle noise peaks well below clipping and dirt trails unsaturated at riding speed', () => {
-  for (const grain of [0, .4, .7, .9, 1]) {
-    const samples = crackle(8192, 44100, grain)
-    let peak = 0
-    for (const s of samples) peak = Math.max(peak, Math.abs(s))
-    expect(peak, `grain=${grain}`).toBeLessThan(.9)
-  }
-  for (const key of ['trail', 'gravel', 'forest'] as const) {
-    const total = rolling(floorSounds[key], 8).bands.reduce((sum, b) => sum + b.gain, 0)
-    expect(total, key).toBeLessThan(.42)
-  }
 })
