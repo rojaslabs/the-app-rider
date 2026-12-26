@@ -64,6 +64,8 @@ function lumps(x: number, z: number, size: number) {
 // Ground made level for the districts: centre, half extents, height and width of the slope around.
 export const terraces = [
   { x: 386, z: 14, w: 78, d: 30, level: 2.6, ease: 40 },
+  { x: -282, z: 425, w: 18, d: 18, level: 50.4, ease: 26 },
+  { x: 460, z: 468, w: 15, d: 14, level: 17.0, ease: 20 },
 ] as const
 
 // Ground worn bare or paved for a purpose: centre, half extents and linear colour.
@@ -71,10 +73,10 @@ const paving = [.34, .31, .265], sand = [.5, .37, .2], gravel = [.45, .335, .185
 export const floors = [
   { x: 388, z: -15.5, w: 64, d: 12.5, tint: paving, kind: 'paving' }, { x: 420, z: 20, w: 15, d: 13, tint: paving, kind: 'paving' }, { x: 356, z: 20, w: 12, d: 11, tint: paving, kind: 'paving' },
   { x: 386, z: 19, w: 6.9, d: 19, tint: paving, kind: 'paving' },
-  { x: 212, z: -20, w: 48, d: 9, tint: [.62, .49, .27], kind: 'sand' }, { x: 254, z: 277, w: 19, d: 16, tint: sand, kind: 'sand' }, { x: 478, z: 348, w: 5.5, d: 52, tint: tar, kind: 'asphalt' }, { x: 491, z: 340, w: 9, d: 9, tint: tar, kind: 'asphalt' },
+  { x: 212, z: -20, w: 48, d: 9, tint: [.62, .49, .27], kind: 'sand' }, { x: 259, z: 275, w: 24, d: 18, tint: sand, kind: 'sand' }, { x: 478, z: 348, w: 5.5, d: 52, tint: tar, kind: 'asphalt' }, { x: 491, z: 340, w: 9, d: 9, tint: tar, kind: 'asphalt' },
   { x: 100, z: 908, w: 16.8, d: 16.8, tint: gravel, kind: 'gravel' }, { x: 382, z: 250, w: 21, d: 15, tint: gravel, kind: 'gravel' },
   // Ground tints for the 7 new themed regions (red canyon, volcanic springs, botanical courtyard, coastal cape, railway yard).
-  { x: -285, z: 425, w: 24, d: 20, tint: [.58, .25, .14], kind: 'gravel' },
+  { x: -285, z: 425, w: 24, d: 20, tint: [.58, .25, .14], kind: 'sand' },
   { x: -185, z: 865, w: 24, d: 20, tint: [.19, .2, .22], kind: 'gravel' },
   { x: 458, z: 468, w: 18, d: 16, tint: [.36, .34, .29], kind: 'paving' },
   { x: -340, z: -20, w: 22, d: 9, tint: [.62, .49, .27], kind: 'sand' },
@@ -108,6 +110,32 @@ export const mysticLagoonAt = (x: number, z: number) => {
 export const mysticWood = (x: number, z: number) =>
   smooth((135 - Math.hypot(x - mysticLagoon.x, z - mysticLagoon.z)) / 45)
 
+// Desert oasis pool in the heart of Pueblo del Cañón (shallow and wadeable).
+export const canyonOasis = { x: -276, z: 425, w: 3.8, d: 3.4, level: 50.36 }
+export const canyonOasisAt = (x: number, z: number) =>
+  Math.hypot((x - canyonOasis.x) / canyonOasis.w, (z - canyonOasis.z) / canyonOasis.d)
+
+// Garden water features and rideable arched bridges in Molinos y Tulipanes and Jardín Botánico.
+export const tulipCanal = { x: 202, z: 825, halfW: 1.6, halfL: 9.2, level: 22.52 }
+export const botanicPond = { x: 459, z: 468, w: 4.5, d: 4.1, level: 17.02 }
+export const gardenBridges = [
+  { x: 202, z: 825, halfX: 2.7, halfZ: 1.25, ramp: 1.4, base: 22.70, arch: .52 },
+  { x: 459, z: 468, halfX: 5.3, halfZ: .98, ramp: .6, base: 17.06, arch: .85 },
+] as const
+export function gardenBridgeHeight(x: number, z: number, ground: number) {
+  for (const b of gardenBridges) {
+    if (Math.abs(z - b.z) > b.halfZ) continue
+    const dx = Math.abs(x - b.x)
+    if (dx > b.halfX + b.ramp) continue
+    if (dx <= b.halfX) {
+      const t = (x - b.x + b.halfX) / (2 * b.halfX)
+      return Math.max(ground, b.base + b.arch * Math.sin(t * Math.PI))
+    }
+    const u = smooth(1 - (dx - b.halfX) / b.ramp)
+    return Math.max(ground, ground + (b.base - ground) * u)
+  }
+}
+
 // The highest mountain in the game: a steep snow-capped alpine massif in the far southwest.
 export const eaglePeak = { x: -335, z: 785, top: 145 }
 
@@ -129,6 +157,14 @@ export function open(x: number, z: number) {
     // Deep forest lagoon (~3.2 m deep in the middle) with a narrow wadeable rim.
     const shore = mysticLagoon.level - 3.2 * smooth(1 - out) ** 1.45 + 1.2 * smooth((out - .96) / .42)
     y = out < 1.35 ? shore : Math.max(mysticLagoon.level + .5, shore + (y - shore) * smooth((out - 1.35) / 1.0))
+  }
+  if (Math.abs(x - canyonOasis.x) < 9 && Math.abs(z - canyonOasis.z) < 9) {
+    const out = canyonOasisAt(x, z)
+    if (out < 1.35) y = canyonOasis.level - .3 * smooth(1 - out) ** 1.3 + .08 * smooth((out - .92) / .35)
+  }
+  if (Math.abs(x - botanicPond.x) < 7 && Math.abs(z - botanicPond.z) < 7) {
+    const out = Math.hypot((x - botanicPond.x) / botanicPond.w, (z - botanicPond.z) / botanicPond.d)
+    if (out < 1.15) y = Math.min(y, botanicPond.level - .24 * smooth(1 - out) ** 1.2)
   }
   const peakDist = Math.hypot((x - eaglePeak.x) * 1.04, (z - eaglePeak.z) * .96)
   if (peakDist < 185) {

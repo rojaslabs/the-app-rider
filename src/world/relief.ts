@@ -1,4 +1,5 @@
 import type { Point } from '../core/contracts'
+import { gardenBridgeHeight } from './country'
 import { cornerAt } from './junctions'
 import { cliffs, natural, smooth } from './landform'
 import { beds, bedsNear, pools } from './pools'
@@ -145,7 +146,10 @@ export function height(p: Point) {
   // Rounded corners of a junction, between two roads.
   const corner = deck || townRoad(p) < 5 || (hit && hit.distance <= hit.route.width / 2) ? undefined : cornerAt(p)
   if (corner) return corner.rim <= 0 ? corner.level : corner.level + (groundHeight(p) - corner.level) * Math.min(1, corner.rim / shoulder)
-  if (!hit) return groundHeight(p)
+  if (!hit) {
+    const g = groundHeight(p)
+    return gardenBridgeHeight(p.x, p.z, g) ?? g
+  }
   // On the beach a wheel beside the ramp rests on sand, below the deck.
   if (hit.route === causeway && p.z < -100 && hit.distance > railOffset) return groundHeight(p)
   const out = hit.distance - hit.route.width / 2

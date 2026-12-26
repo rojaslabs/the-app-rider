@@ -1,11 +1,13 @@
 import {
   BufferGeometry, DataTexture, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, LinearFilter, Matrix4, Mesh,
-  MeshLambertMaterial, Quaternion, Sprite, SpriteMaterial, Vector3, Vector4,
+  MeshLambertMaterial, MeshStandardMaterial, Quaternion, Sprite, SpriteMaterial, Vector2, Vector3, Vector4,
 } from 'three'
 import { bindClimate, climateUniforms } from './climate'
+import { botanicPond, canyonOasis, tulipCanal } from './country'
+import { createSurfaceMaps } from './normals'
 import { pools } from './pools'
-import { forestBrookFlows } from './mysticBrooks'
-import { basins } from './relief'
+import { forestBrookFlows, forestBrookSources } from './mysticBrooks'
+import { basins, height } from './relief'
 import { courses, landings, type Flow } from './water'
 
 // Noise that repeats every 89 cells: after an hour of play plain noise would run out of digits.
@@ -85,21 +87,43 @@ function sheet(points: readonly Flow[]) {
 
 function surface(positions: number[], flow: number[], indices: number[]) {
   const geometry = new BufferGeometry()
+  const uvs: number[] = []
+  for (let i = 0; i < positions.length; i += 3) uvs.push(positions[i]! * .25, positions[i + 2]! * .25)
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
   geometry.setAttribute('flow', new Float32BufferAttribute(flow, 4))
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
   return geometry
 }
 
-// A flat disc, wider than the basin: the banks cut its outline.
-function pool({ x, z, r }: { x: number, z: number, r: number }, level: number, foot: Vector3) {
-  const positions = [x, level, z], flow = [x - foot.x, z - foot.z, -1, 0], indices: number[] = [], n = 32
+// A flat ellipse (or circle when rx === rz), wider than the basin: the banks cut its outline.
+function pool({ x, z, r, rx = r + 1, rz = r + 1 }: { x: number, z: number, r: number, rx?: number, rz?: number }, level: number, foot: Vector3) {
+  const positions = [x, level, z], flow = [x - foot.x, z - foot.z, -1, 0], indices: number[] = [], n = 36
   for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2, px = x + Math.sin(a) * (r + 1), pz = z + Math.cos(a) * (r + 1)
+    const a = i / n * Math.PI * 2, px = x + Math.sin(a) * rx, pz = z + Math.cos(a) * rz
     positions.push(px, level, pz)
     flow.push(px - foot.x, pz - foot.z, -1, 1)
     indices.push(0, 1 + i, 1 + (i + 1) % n)
+  }
+  return surface(positions, flow, indices)
+}
+
+// A flat rectangular garden canal filled with gentle animated water.
+function rectWater(x: number, z: number, halfW: number, halfL: number, level: number) {
+  const positions: number[] = [], flow: number[] = [], indices: number[] = []
+  const nx = 6, nz = 24
+  for (let j = 0; j <= nz; j++) {
+    const v = j / nz, pz = z - halfL + v * halfL * 2
+    for (let i = 0; i <= nx; i++) {
+      const u = i / nx * 2 - 1, px = x + u * halfW
+      positions.push(px, level, pz)
+      flow.push(u * halfW, v * 12, 0, u * .75)
+      if (i && j) {
+        const c = j * (nx + 1) + i, a = c - nx - 1
+        indices.push(a - 1, a, c - 1, a, c, c - 1)
+      }
+    }
   }
   return surface(positions, flow, indices)
 }
@@ -138,15 +162,66 @@ export function createWaterfalls() {
     return { course, foot, clouds, start: end.lip, end: end.time, across: end }
   })
   root.add(spray)
+  // Interactive calm sky-blue water with animated normal + roughness maps for Jardín Botánico and Molinos.
+  const waterMaps = createSurfaceMaps('water', 128)
+  waterMaps.normalMap.repeat.set(3, 3)
+  waterMaps.roughnessMap.repeat.set(3, 3)
+  const calmWater = new MeshStandardMaterial({
+    color: '#58c7de', roughness: .22, metalness: .1, transparent: true, opacity: .84, side: DoubleSide,
+    normalMap: waterMaps.normalMap, normalScale: new Vector2(.32, .32), roughnessMap: waterMaps.roughnessMap,
+  })
+  calmWater.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float wFresnel = pow(1. - max(dot(normalize(normal), normalize(vViewPosition)), 0.), 3.0);
+      outgoingLight = mix(outgoingLight, vec3(.78, .93, .98), wFresnel * .42);
+      #include <opaque_fragment>
+    `)
+  }
+  const oasisMesh = new Mesh(pool({ x: canyonOasis.x, z: canyonOasis.z, r: Math.max(canyonOasis.w, canyonOasis.d) + .6 }, canyonOasis.level, new Vector3(canyonOasis.x + 120, canyonOasis.level, canyonOasis.z)), water)
+  const botanicMesh = new Mesh(pool({ x: botanicPond.x, z: botanicPond.z, r: 0, rx: botanicPond.w, rz: botanicPond.d }, botanicPond.level + .02, new Vector3(botanicPond.x + 120, botanicPond.level, botanicPond.z)), calmWater)
+  const canalMesh = new Mesh(rectWater(tulipCanal.x, tulipCanal.z, tulipCanal.halfW, tulipCanal.halfL, tulipCanal.level + .02), calmWater)
+  for (const m of [oasisMesh, botanicMesh, canalMesh]) {
+    m.receiveShadow = true
+    root.add(m)
+  }
   // Shallow crossable woodland brooks in Bosque Misterioso share the same animated water ribbon material.
   for (const brook of forestBrookFlows()) {
     const ribbon = new Mesh(sheet(brook), water)
     ribbon.receiveShadow = true
     root.add(ribbon)
   }
+  // Mossy boulders framing each woodland spring so the brooks emerge naturally from the hillside.
+  const rockGeo = new IcosahedronGeometry(1, 0)
+  const rockMat = new MeshLambertMaterial({ color: '#5b665d', flatShading: true })
+  const mossMat = new MeshLambertMaterial({ color: '#3b6841', flatShading: true })
+  for (const src of forestBrookSources) {
+    const base = height(src), sideX = -src.uz, sideZ = src.ux
+    for (const [along, across, r, sy, mossy] of [
+      [-.55, 0, .95, .72, false],
+      [-.2, -.75, .68, .58, true],
+      [-.15, .72, .64, .52, false],
+      [.35, -.9, .45, .42, true],
+      [.3, .88, .48, .4, false],
+    ] as const) {
+      const rock = new Mesh(rockGeo, mossy ? mossMat : rockMat)
+      const rx = src.x + src.ux * along + sideX * across, rz = src.z + src.uz * along + sideZ * across
+      rock.position.set(rx, height({ x: rx, z: rz }) + r * sy * .45 - .12, rz)
+      rock.scale.set(r, r * sy, r * .9)
+      rock.rotation.set(along * 1.4, across * 2.1, (rx + rz) * .3)
+      rock.castShadow = rock.receiveShadow = true
+      root.add(rock)
+    }
+    // Slight dark pool stone right under the spring mouth.
+    const bed = new Mesh(rockGeo, rockMat)
+    bed.position.set(src.x + src.ux * .15, base - .08, src.z + src.uz * .15)
+    bed.scale.set(.7, .18, .7)
+    bed.receiveShadow = true
+    root.add(bed)
+  }
   const matrix = new Matrix4(), at = new Vector3(), scale = new Vector3(), upright = new Quaternion()
 
   function update(seconds: number, brightness: number) {
+    waterMaps.normalMap.offset.set(seconds * .018, seconds * .012)
     falls.forEach(({ course, foot, clouds, start, end, across }, k) => {
       clouds.forEach((sprite, i) => {
         const age = seconds * .3 + i / clouds.length, t = age % 1, luck = chance(Math.floor(age), i), size = 1.3 + 3.8 * t

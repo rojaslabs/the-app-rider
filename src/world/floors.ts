@@ -1,5 +1,5 @@
 import type { Floor, Footing, Point, Surface } from '../core/contracts'
-import { woodland } from './country'
+import { gardenBridgeHeight, woodland } from './country'
 import { fieldsNear } from './fields'
 import { trees } from './layout'
 import { woods } from './outland'
@@ -36,6 +36,7 @@ const loose = ({ x, z }: Point) => x >= -1 && x <= 25 && z <= 7 && z >= -25 && M
 
 // What a wheel is heard on at a spot.
 export function footing(p: Point, surface: Surface): Footing {
+  if (gardenBridgeHeight(p.x, p.z, -Infinity) !== undefined) return { floor: 'wood' }
   const water = waterAt(p)
   if (water) return { floor: 'water', depth: water.depth }
   if (surface === 'street') {
