@@ -9,17 +9,21 @@ import { orders } from './data'
 import { cargoList } from './data/cargo'
 import { es } from './data/es'
 import { people } from './data/people'
+import { bikePaints, keepsakes, photoTexts, postcards, stamps } from './data/postcards'
 import { arrival, createGameplay, createStorage } from './gameplay'
+import { createTravelBook, matchPostcard } from './gameplay/postcards'
+import { createRouter } from './gameplay/routing'
 import { createInput } from './input'
 import { rumble } from './input/rumble'
 import { createHUD } from './ui'
+import { createPhotoUI } from './ui/photo'
 import { createDriver } from './vehicles'
 import { createWaypoint, destination } from './waypoint'
 import { createWorld, roads, type Road } from './world'
 import { routes } from './world/roads'
 import { beds } from './world/pools'
 import { forestBrookLines } from './world/mysticBrooks'
-import { land, ponds } from './world/chart'
+import { buildings, land, ponds } from './world/chart'
 import { sweepView } from './world/blockers'
 import { FoliageMaterial, GrassMaterial, StreetMaterial } from './world/materials'
 import { createPigeons } from './world/pigeons'
@@ -37,6 +41,7 @@ import { createLitter } from './world/litter'
 import { stopLights } from './world/stops'
 import { groundHeight } from './world/relief'
 import { createWake } from './world/wake'
+import { createLivingWorld } from './world/living'
 import { createMeadow } from './world/meadow'
 import { lakeGulls } from './world/gulls'
 import { createVista } from './world/vista'
@@ -143,7 +148,29 @@ if (!software) scene.add(lighting.root)
 // What the deliveries have changed, and whoever is waiting for the next one.
 const tailor = createTailor(), changes = createChanges(world, look => tailor.order(look)), encounter = createEncounter({ ...world, resolve: sweepView })
 const almanac = createAlmanac()
-scene.add(changes.root, encounter.root, attractions.root, islandLife.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, atmosphere.root, wake.root, props.root, rides.root, animals.root, fallen.root, critters.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
+const travelBook = createTravelBook(postcards, stamps, undefined, keepsakes, bikePaints)
+const living = createLivingWorld(stamps, keepsakes)
+let customTarget: { x: number, z: number } | undefined
+let customPath: readonly { x: number, z: number }[] = []
+let lastRoutedFrom: { x: number, z: number } | undefined
+const customBeacon = new T.Group()
+{
+  const beam = new T.Mesh(
+    new T.CylinderGeometry(.22, .65, 22, 12, 1, true),
+    new T.MeshBasicMaterial({ color: '#2bc4cf', transparent: true, opacity: .24, side: T.DoubleSide, depthWrite: false }),
+  )
+  beam.position.y = 11
+  const gem = new T.Mesh(
+    new T.OctahedronGeometry(.75),
+    new T.MeshBasicMaterial({ color: '#7ef3ee' }),
+  )
+  gem.position.y = 3.2
+  gem.name = 'gem'
+  customBeacon.add(beam, gem)
+  customBeacon.visible = false
+}
+living.sync(travelBook.stamped, travelBook.foundKeepsakes)
+scene.add(customBeacon, living.root, changes.root, encounter.root, attractions.root, islandLife.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, atmosphere.root, wake.root, props.root, rides.root, animals.root, fallen.root, critters.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
 // The lake mirrors the north shore, the bridge and whatever moves near them. The lagoon, its own shores.
 const extent = new T.Box3()
 function mirrored(part: T.Object3D) {
@@ -202,8 +229,9 @@ function tryOut(kind: CargoKind) {
 }
 // The map must not give away the ways that are still closed.
 const lanesOf = new Map(gateways.map(({ id }) => [routes.find(r => r.name === id)! as Road, id]))
+const router = createRouter(roads.filter(r => !lanesOf.has(r)))
 const hud = createHUD(document.querySelector('#hud')!, bus, {
-  orders, places: world.places, roads: roads.filter(road => !lanesOf.has(road)), land, ponds, regions, brooks: [...beds.map(bed => bed.line), ...forestBrookLines], almanac, journal,
+  orders, places: world.places, roads: roads.filter(road => !lanesOf.has(road)), land, buildings, ponds, regions, brooks: [...beds.map(bed => bed.line), ...forestBrookLines], almanac, journal,
   volumes: audio.volumes,
   shortcuts: { all: [...lanesOf].map(([road, id]) => ({ id, road })), open: shortcuts.open },
   cargo: { get kind() { return carried ?? 'normal' }, carry: trying ? tryOut : undefined },
@@ -215,6 +243,27 @@ const hud = createHUD(document.querySelector('#hud')!, bus, {
     rig.follow(0, landed, view)
     hud.hint(`${teleportTexts.arrived} ${spot.name}`)
   },
+  camera() { photo.toggle() },
+  photoOpen() { return photo.open },
+  route: {
+    get target() { return customTarget },
+    get path() { return customPath },
+    set(at) {
+      customTarget = at
+      lastRoutedFrom = { x: driver.focus.x, z: driver.focus.z }
+      customPath = router.route(lastRoutedFrom, at)
+      const by = world.height(at)
+      customBeacon.position.set(at.x, by, at.z)
+      customBeacon.visible = true
+      audio.cue('found')
+      hud.hint(`Trayectoria marcada (${Math.round(Math.hypot(at.x - driver.focus.x, at.z - driver.focus.z))} m)`)
+    },
+    clear() {
+      customTarget = undefined
+      customPath = []
+      customBeacon.visible = false
+    },
+  },
   replay() {
     const fresh = createGameplay(new Bus(), world.places, { load: () => null, save() {} })
     storage.save({ version: 2, state: fresh.state })
@@ -225,7 +274,28 @@ const controlsHost = document.querySelector<HTMLElement>('#controls')!
 const input = createInput(controlsHost)
 game.updatePose(parkingPose(world, game.state.pose))
 const driver = createDriver(game.state.pose, bus)
+if (travelBook.paint) driver.paint?.(travelBook.paint.color)
 driver.carry(carried, how(game.state))
+let wantPhoto = false
+let jumpStart: { x: number, z: number } | undefined
+const photoFov = rig.camera.fov
+const hudHost = document.querySelector<HTMLElement>('#hud')!
+const photo = createPhotoUI(hudHost, travelBook, {
+  onShoot() { wantPhoto = true },
+  onPaint(p) {
+    driver.paint?.(p.color)
+    audio.cue('found')
+    hud.hint(`Bicicleta pintada: ${p.name}`)
+  },
+  onToggle(open) {
+    hudHost.querySelector('.junco')?.classList.toggle('watching', open)
+    if (!open) {
+      rig.camera.fov = photoFov
+      rig.camera.updateProjectionMatrix()
+      canvas.focus({ preventScroll: true })
+    }
+  },
+})
 // Align the wheels even if the phone pauses the first frame.
 driver.step(0, { throttle: 0, steer: 0, brake: false }, world)
 scene.add(driver.model)
@@ -299,7 +369,7 @@ window.addEventListener('pointerdown', unlock)
 
 const sharpness = createSteady()
 function resize() {
-  const ratio = Math.min(devicePixelRatio, software ? 1 : 1.5)
+  const ratio = Math.min(devicePixelRatio, software ? 1 : 2)
   rig.camera.aspect = innerWidth / innerHeight
   rig.camera.updateProjectionMatrix()
   renderer.setPixelRatio(ratio)
@@ -309,7 +379,7 @@ function resize() {
 // Fewer pixels without a new canvas, which would stop everything for some frames: the picture takes
 // only a corner of it, and the page stretches that corner over the whole window.
 function soften() {
-  const { scale } = sharpness, ratio = Math.min(devicePixelRatio, software ? 1 : 1.5)
+  const { scale } = sharpness, ratio = Math.min(devicePixelRatio, software ? 1 : 2)
   if (post.enabled) {
     renderer.setViewport(0, 0, innerWidth, innerHeight)
     canvas.style.transform = ''
@@ -363,9 +433,9 @@ function tick(now: number) {
   if (!software && sharpness.frame(now - previous)) soften()
   const passed = Math.min(.05, Math.max(0, (now - previous) / 1000)), dt = passed * slowed(since)
   previous = now
-  if (!hud.paused) since += passed
+  if (!hud.paused && !photo.open) since += passed
   let bell = false
-  if (!hud.paused) {
+  if (!hud.paused && !photo.open) {
     let controls = input.sample()
     if (encounter.playing) {
       const pressed = !!(controls.throttle || controls.steer || controls.brake || controls.bell || controls.grab || controls.crouch)
@@ -457,9 +527,9 @@ function tick(now: number) {
   climate.seconds.value = now / 1000
   world.setSky(sky, driver.focus, wet)
   if (hud.paused) islandLife.update(0, now / 1000, { x: pose.x, z: pose.z, yaw: pose.yaw, speed: 0 }, hour, sky.night, sky.rain, false, rig.camera.position)
-  // Whatever is left of the frame goes to the country ahead: less when it is already full.
+  // Whatever is left of the frame goes to the country ahead: bias slightly forward so zones arrive before you do.
   const building = performance.now()
-  world.explore(driver.focus, software ? 3 : Math.max(1.2, Math.min(4, 13 - busy)))
+  world.explore({ x: driver.focus.x + Math.sin(pose.yaw) * 24, z: driver.focus.z - Math.cos(pose.yaw) * 24 }, software ? 3 : Math.max(1.2, Math.min(4, 13 - busy)))
   const built = performance.now() - building
   vista.paint(sky, rainbow)
   driver.light(sky.night)
@@ -516,14 +586,70 @@ function tick(now: number) {
       audio.cue('found')
     }
   }
+  if (!hud.paused && !photo.open) {
+    const stamp = travelBook.checkStamp(driver.focus)
+    if (stamp) {
+      living.sync(travelBook.stamped, travelBook.foundKeepsakes)
+      hud.announce(stamp.name, stamp.note, `${photoTexts.stampKind} · ${travelBook.stamped.size}/${travelBook.stamps.length}`)
+      audio.cue('found')
+    }
+    const foundKeep = travelBook.checkKeepsake(driver.focus)
+    if (foundKeep) {
+      living.sync(travelBook.stamped, travelBook.foundKeepsakes)
+      hud.announce(foundKeep.name, foundKeep.note, `${photoTexts.keepsakeKind} · ${travelBook.foundKeepsakes.size}/${travelBook.keepsakes.length}`)
+      audio.cue('found')
+    }
+    if (driver.feedback?.air !== undefined) {
+      jumpStart ??= { x: driver.focus.x, z: driver.focus.z }
+    } else if (jumpStart) {
+      const dist = Math.hypot(driver.focus.x - jumpStart.x, driver.focus.z - jumpStart.z)
+      jumpStart = undefined
+      if (travelBook.recordJump(dist)) {
+        hud.announce(`Salto de ${travelBook.bestJump.toFixed(1)} m`, '¡Nuevo récord personal de salto!', photoTexts.jumpKind)
+        audio.cue('found')
+      }
+    }
+  }
+  if (customTarget) {
+    const gem = customBeacon.getObjectByName('gem')
+    if (gem) { gem.rotation.y = now * .002; gem.position.y = 3.2 + Math.sin(now * .003) * .35 }
+    const left = Math.hypot(customTarget.x - driver.focus.x, customTarget.z - driver.focus.z)
+    if (left < 8) {
+      customTarget = undefined
+      customPath = []
+      customBeacon.visible = false
+      hud.announce('Destino alcanzado', 'Llegaste al punto marcado en el mapa.', 'Ruta completada')
+      audio.cue('found')
+    } else if (!lastRoutedFrom || Math.hypot(driver.focus.x - lastRoutedFrom.x, driver.focus.z - lastRoutedFrom.z) > 12) {
+      lastRoutedFrom = { x: driver.focus.x, z: driver.focus.z }
+      customPath = router.route(lastRoutedFrom, customTarget)
+    }
+  }
+  living.update(now / 1000, hour, sky.night, driver.focus)
   const { engine } = traffic
   audio.engine(hud.paused ? 0 : engine.near, engine.speed, engine.effort, engine.pitch)
   // Heard from the rider, but left and right are the ones of the picture.
   rig.camera.getWorldDirection(gaze)
   audio.surround({ x: driver.focus.x, z: driver.focus.z, yaw: Math.atan2(gaze.x, -gaze.z) }, hud.paused ? [] : [...traffic.sounds, ...changes.sounds, ...soundscape.sounds])
-  audio.score({ hour, night: sky.night, rain: sky.rain, speed: hud.paused ? 0 : pose.speed, orders: game.state.completed.length, party: Math.min(...parties.map(p => Math.hypot(p.x - driver.focus.x, p.z - driver.focus.z))) })
+  audio.score({ hour, night: sky.night, rain: sky.rain, speed: hud.paused ? 0 : pose.speed,
+    altitude: driver.focus.y, forest: driver.feedback?.floor?.front.floor === 'forest',
+    orders: game.state.completed.length, party: Math.min(...parties.map(p => Math.hypot(p.x - driver.focus.x, p.z - driver.focus.z))) })
   rig.stage(encounter.shot)
-  rig.follow(dt, pose, view)
+  if (photo.active) {
+    const yaw = pose.yaw + photo.yawOffset, dist = 5.4
+    const cx = driver.focus.x - Math.sin(yaw) * dist, cz = driver.focus.z + Math.cos(yaw) * dist
+    const cy = Math.max(world.height({ x: cx, z: cz }) + .7, driver.focus.y + 1.85 + photo.pitchOffset * 3.2)
+    rig.camera.position.set(cx, cy, cz)
+    rig.camera.lookAt(driver.focus.x + Math.sin(yaw) * 4, driver.focus.y + 1.45 - photo.pitchOffset * 2.2, driver.focus.z - Math.cos(yaw) * 4)
+    if (rig.camera.fov !== photo.zoomFov) {
+      rig.camera.fov = photo.zoomFov
+      rig.camera.updateProjectionMatrix()
+    }
+    rig.camera.getWorldDirection(gaze)
+    photo.setFraming(matchPostcard(postcards, rig.camera.position, gaze, { night: sky.night, sunY: sky.sun.y }, travelBook.photos))
+  } else {
+    rig.follow(dt, pose, view)
+  }
   const speaking = !hud.paused && handover?.taken && handover.linger > 0
   if (speaking) {
     rig.camera.updateMatrixWorld()
@@ -543,11 +669,31 @@ function tick(now: number) {
     const { position, rotation } = driver.model
     material.axle.set(position.x, position.z, Math.sin(rotation.y), Math.cos(rotation.y))
   }
-  renderer.shadowMap.autoUpdate = !software && sharpness.scale === 1
-  if (frame++ % (software ? 6 : 2) === 0) renderer.shadowMap.needsUpdate = true
+  renderer.shadowMap.autoUpdate = !software
+  if (software && frame++ % 6 === 0) renderer.shadowMap.needsUpdate = true
   puddles?.update(renderer, scene, rig.camera, { ...driver.focus, yaw: pose.yaw }, wet, dt)
   post.update(sky)
   post.render()
+  if (wantPhoto) {
+    wantPhoto = false
+    const fullUrl = canvas.toDataURL('image/png')
+    const thumb = document.createElement('canvas')
+    thumb.width = 320
+    thumb.height = 180
+    thumb.getContext('2d')?.drawImage(canvas, 0, 0, 320, 180)
+    const thumbUrl = thumb.toDataURL('image/jpeg', .72)
+    rig.camera.getWorldDirection(gaze)
+    const hit = matchPostcard(postcards, rig.camera.position, gaze, { night: sky.night, sunY: sky.sun.y }, travelBook.photos)
+    audio.cue('found')
+    if (hit) {
+      const isNew = travelBook.recordPhoto(hit.id, thumbUrl)
+      photo.flash(fullUrl, `app-rider-${hit.id}.png`)
+      hud.announce(hit.title, isNew ? hit.hint : 'Foto de postal actualizada en tu álbum.', `${photoTexts.capturedKind} · ${travelBook.photos.size}/${travelBook.postcards.length}`)
+    } else {
+      photo.flash(fullUrl, 'app-rider-foto.png')
+      hud.announce(photoTexts.freeCaptured, photoTexts.freeNote, photoTexts.button)
+    }
+  }
   busy += (Math.min(20, performance.now() - began - built) - busy) * .05
   if (import.meta.env.DEV) {
     canvas.dataset.pose = JSON.stringify(pose)

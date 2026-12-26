@@ -1,6 +1,6 @@
 import type { Bus } from '../core/bus'
 import type { CargoKind, DriveFeedback, GameState, HUD, Order, POI, Point, Pose } from '../core/contracts'
-import { chart, type Region, type Road } from './map'
+import { chart, type Building, type Region, type Road } from './map'
 import type { Land } from './relief'
 import { icon } from './icons'
 import { isOpen, standing } from '../core/orders'
@@ -11,12 +11,14 @@ import { skyTexts } from '../data/sky'
 import { findTexts } from '../data/discoveries'
 import { ridingHelp } from '../data/riding'
 import { teleports, teleportTexts, type TeleportSpot } from '../data/teleports'
+import { photoTexts } from '../data/postcards'
 import { draftHint, towHelp, towTexts } from '../data/towing'
 import { createSpeedometer, terrainLabel } from './drive'
 import './style.css'
 
 type Data = {
   land?: Land
+  buildings?: readonly Building[]
   replay(): void
   orders: readonly Order[]
   places: readonly POI[]
@@ -34,6 +36,11 @@ type Data = {
   volumes?: { readonly now: Readonly<Record<Volume, number>>, set(name: Volume, value: number): void, sample(name: Volume): void }
   // Direct jumps to showcase and test areas across the island and the valley.
   teleport?(spot: TeleportSpot): void
+  // Opens photo mode & travel album.
+  camera?(): void
+  photoOpen?(): boolean
+  // Custom map route / waypoint marker placed by clicking on the atlas.
+  route?: { readonly target: Point | undefined, readonly path: readonly Point[], set(at: Point): void, clear(): void }
 }
 const volumes = ['effects', 'ambience', 'music'] as const
 type Volume = (typeof volumes)[number]
@@ -75,6 +82,7 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
     </div>
     <div class="tools">
       <button data-act="menu" aria-label="${es.menu}">${icon('menu')}</button>
+      ${data.camera ? `<button data-act="camera" class="tp-btn" aria-label="${photoTexts.button}">${icon('camera')}${photoTexts.button}<kbd>V</kbd></button>` : ''}
       ${data.teleport ? `<button data-act="places" class="tp-btn" aria-label="${teleportTexts.title}">${icon('star')}${teleportTexts.button}<kbd>T</kbd></button>` : ''}
       <button data-act="map" aria-label="${es.map}">${map.svg}<kbd>M</kbd></button>
     </div>
@@ -155,9 +163,54 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
   const interact = find<HTMLButtonElement>('[data-act="interact"]')
   const player = find('.player')
   const goal = find('.goal')
+  const routeLine = find('.route-line')
+  const customPin = find('.custom-pin')
   const back = find('[data-act="back"]')
   let state: GameState
   let panel: Panel = null
+  let atlasZoom = 2.6
+  let sightsOpen = false
+  const atlasCenter = { x: 100, y: 100 }
+  function atlasBox() {
+    const aspect = Math.max(.55, innerWidth / Math.max(1, innerHeight))
+    const vh = 200 / atlasZoom
+    const vw = vh * aspect
+    const mx = Math.max(0, 105 - vw / 2), my = Math.max(0, 105 - vh / 2)
+    atlasCenter.x = Math.max(100 - mx, Math.min(100 + mx, atlasCenter.x))
+    atlasCenter.y = Math.max(100 - my, Math.min(100 + my, atlasCenter.y))
+    return { vx: atlasCenter.x - vw / 2, vy: atlasCenter.y - vh / 2, vw, vh }
+  }
+  function scaleBarInfo(vw: number) {
+    const pxPerMeter = (innerWidth / Math.max(1, vw)) * map.scale
+    const choices = [50, 100, 200, 500, 1000]
+    const meters = choices.find(m => m * pxPerMeter >= 72) ?? 1000
+    const px = Math.round(meters * pxPerMeter)
+    return { px: Math.max(48, Math.min(180, px)), label: meters >= 1000 ? '1 km' : `${meters} m` }
+  }
+  function applyAtlas() {
+    const box = dialog.querySelector<HTMLElement>('.atlas')
+    const svg = box?.querySelector(':scope > svg')
+    if (!box || !svg) return
+    const { vx, vy, vw, vh } = atlasBox()
+    svg.setAttribute('viewBox', `${vx.toFixed(2)} ${vy.toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`)
+    box.style.setProperty('--pin', (.36 / Math.sqrt(atlasZoom)).toFixed(3))
+    box.style.setProperty('--label', (1 / Math.pow(atlasZoom, .62)).toFixed(3))
+    box.classList.toggle('zoomed', vw < 205 || vh < 205)
+    const bar = box.querySelector<HTMLElement>('.atlas-scale-bar')
+    const lbl = box.querySelector<HTMLElement>('.atlas-scale-label')
+    if (bar && lbl) {
+      const s = scaleBarInfo(vw)
+      bar.style.width = `${s.px}px`
+      lbl.textContent = s.label
+    }
+  }
+  function focusPlayerOnAtlas(zoom = 2.6) {
+    const [px, py] = map.at(state.pose)
+    atlasZoom = Math.max(1, Math.min(6, zoom))
+    atlasCenter.x = px
+    atlasCenter.y = py
+    applyAtlas()
+  }
   let muted = false
   let signature = ''
   let previousArrow = ''
@@ -175,13 +228,21 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
 
   function show(next: Panel) {
     if (!state) return
+    const openingMap = next === 'map' && panel !== 'map'
     panel = next
+    if (openingMap) {
+      const [px, py] = map.at(state.pose)
+      atlasZoom = 2.6
+      atlasCenter.x = px
+      atlasCenter.y = py
+      sightsOpen = false
+    }
     render(state)
   }
 
   function render(snapshot: GameState) {
     const { mission, pose, completed } = state = snapshot
-    map.refine(1.5, picture => { for (const image of root.querySelectorAll('.relief')) image.setAttribute('href', picture) })
+    map.refine(panel === 'map' ? 6 : 1.5, picture => { for (const image of root.querySelectorAll('.relief')) image.setAttribute('href', picture) })
     const order = mission.phase === 'idle' ? undefined : data.orders.find(item => item.id === mission.orderId)
     const done = !order && completed.length > 0
     const pickup = mission.phase === 'pickup'
@@ -199,15 +260,22 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
       const here = data.regions?.reduce((best, o) => reach(o) < reach(best) ? o : best).name ?? es.town
       if (region.textContent !== here) region.textContent = here
     }
+    const nav = data.route
+    const hasRoute = !!nav?.target && nav.path.length > 1
+    routeLine.setAttribute('visibility', hasRoute ? 'visible' : 'hidden')
+    customPin.setAttribute('visibility', nav?.target ? 'visible' : 'hidden')
+    if (hasRoute) routeLine.setAttribute('points', map.polyline(nav!.path))
+    if (nav?.target) customPin.setAttribute('transform', map.marker(nav.target))
     const meters = target ? Math.hypot(pose.x - target.position.x, pose.z - target.position.z) : Infinity
     const near = !!target && meters <= target.radius
-    const range = target ? `${Math.ceil(meters)} ${es.meters}` : ''
+    const customMeters = nav?.target ? Math.ceil(Math.hypot(pose.x - nav.target.x, pose.z - nav.target.z)) : 0
+    const range = target ? `${Math.ceil(meters)} ${es.meters}` : nav?.target ? `📍 ${customMeters} ${es.meters}` : ''
     if (range !== previousDistance) distance.textContent = previousDistance = range
     if (interact.hidden === near) interact.hidden = !near
     const early = near && !pickup && Math.abs(pose.speed) >= standing
 
     const sights = data.journal?.found.size ?? 0, ways = data.shortcuts?.open.size ?? 0
-    const key = [mission.phase, order?.id, completed.length, early, panel, muted, sights, ways, data.almanac?.still && data.almanac.now.hour, data.almanac?.chosen].join('|')
+    const key = [mission.phase, order?.id, completed.length, early, panel, muted, sights, ways, sightsOpen, nav?.target?.x, nav?.target?.z, data.almanac?.still && data.almanac.now.hour, data.almanac?.chosen].join('|')
     if (signature === key) return
     signature = key
     goal.setAttribute('visibility', target ? 'visible' : 'hidden')
@@ -246,17 +314,54 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
       body = `${skyMenu()}${volumeMenu()}${data.teleport ? button('places', `${teleportTexts.title} (T)`) : ''}<p>${es.bikeHelp} ${es.driveHelp}</p>
         <p>${es.controls} ${chooser ? cargoTexts.help : ''} ${ridingHelp}</p><p>${towHelp}</p>${button('mute', muted ? es.sound : es.mute)}${button('back', es.resume)}`
     } else if (panel === 'map') {
-      title = es.valley
-      body = `<div class="atlas">${mini.outerHTML.replace(/viewBox="[^"]*"/, 'viewBox="0 0 200 200"')}</div>
-        ${data.teleport ? button('places', `${teleportTexts.title} (T)`) : ''}
-        <small>▲ ${es.you} ${target ? '<span class="dot">●</span>' + es.goal + ' · ' + escapeText(target.name) : ''}</small>
-        <small class="legend"><i></i>${es.street}<i></i>${es.shortcut}</small>${data.journal ? `<small class="sights">${icon('star')}${skyTexts.places} ${sights}/${data.journal.all.length}</small>` : ''}${finds(pose)}<small>${es.bikeRange}</small>`
+      title = ''
+      const { vx, vy, vw, vh } = atlasBox()
+      const vb = `${vx.toFixed(2)} ${vy.toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`
+      const scaleInfo = scaleBarInfo(vw)
+      const routeDist = nav?.target ? Math.ceil(Math.hypot(pose.x - nav.target.x, pose.z - nav.target.z)) : 0
+      body = `<div class="atlas${vw < 205 || vh < 205 ? ' zoomed' : ''}" style="--pin:${(.36 / Math.sqrt(atlasZoom)).toFixed(3)};--label:${(1 / Math.pow(atlasZoom, .62)).toFixed(3)}">
+          ${mini.outerHTML.replace(/viewBox="[^"]*"/, `viewBox="${vb}"`)}
+          <div class="atlas-tl">
+            <div class="atlas-pill">
+              <strong class="atlas-title">${es.valley}</strong>
+              ${data.journal ? `<button data-act="map:sights" class="atlas-star" aria-expanded="${sightsOpen}">${icon('star')}${sights}/${data.journal.all.length} ▾</button>` : ''}
+            </div>
+            ${data.journal && sightsOpen ? `<div class="atlas-drawer">${finds(pose)}<small>${es.bikeRange}</small></div>` : ''}
+          </div>
+          <div class="atlas-tr">
+            ${data.teleport ? `<button data-act="places" class="atlas-btn">${icon('star')}${teleportTexts.button}<kbd>T</kbd></button>` : ''}
+            <button data-act="back" class="atlas-btn atlas-x" aria-label="${es.back}">${icon('close')}</button>
+          </div>
+          <div class="atlas-bar">
+            <button data-act="map:me" title="Centrar en tu posición">Mi zona</button>
+            <button data-act="map:in" aria-label="Acercar">+</button>
+            <button data-act="map:out" aria-label="Alejar">−</button>
+            <button data-act="map:all" title="Ver todo el mapa">Todo</button>
+            ${nav?.target ? '<button data-act="map:clear" class="atlas-clear" title="Quitar trayectoria marcada">Quitar ruta</button>' : ''}
+          </div>
+          <div class="atlas-br">
+            ${nav?.target ? `<div class="atlas-route-card"><span class="atlas-dot"></span><div><b>Ruta marcada · ${routeDist} m</b><small>Clic en el mapa para cambiar</small></div></div>`
+              : target ? `<div class="atlas-route-card"><span class="atlas-dot goal"></span><div><b>${escapeText(target.name)}</b><small>${Math.ceil(meters)} m</small></div></div>`
+              : '<div class="atlas-hint">Arrastra para explorar · Clic para marcar ruta</div>'}
+            <div class="atlas-footer">
+              <div class="atlas-legend">
+                <span><i style="background:#f1f4f7;border:1px solid #3a4956"></i>${es.street}</span>
+                <span><i style="background:#e6d2a0;border:1px solid #78684a"></i>${es.shortcut}</span>
+                <span><i style="background:#00e0ff"></i>Ruta</span>
+              </div>
+              <div class="atlas-scale">
+                <span class="atlas-scale-label">${scaleInfo.label}</span>
+                <div class="atlas-scale-bar" style="width:${scaleInfo.px}px"></div>
+              </div>
+            </div>
+          </div>
+        </div>`
     } else if (panel === 'places' && data.teleport) {
       title = teleportTexts.title
       const renderGroup = (group: TeleportSpot['group']) => `<small>${teleportTexts.groups[group]}</small><div class="teleports">${teleports
         .filter(o => o.group === group)
         .map(o => `<button data-act="tp:${o.id}"><b>${escapeText(o.name)}</b><span>${escapeText(o.note)}</span></button>`).join('')}</div>`
-      const skyQuick = data.almanac ? `<small>${teleportTexts.quick}</small><div class="chips">${button('quick:comets', teleportTexts.comets)}${button('quick:rainbow', teleportTexts.rainbow)}</div>` : ''
+      const skyQuick = data.almanac ? `<small>${teleportTexts.quick}</small><div class="chips">${button('quick:golden', teleportTexts.golden)}${button('quick:pink', teleportTexts.pink)}${button('quick:blue', teleportTexts.blue)}${button('quick:comets', teleportTexts.comets)}${button('quick:rainbow', teleportTexts.rainbow)}</div>` : ''
       body = `<small>${teleportTexts.hint}</small>${skyQuick}${renderGroup('island')}${renderGroup('valley')}`
     } else if (panel === 'load' && data.cargo?.carry) {
       title = cargoTexts.title
@@ -302,6 +407,18 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
         show(null)
         data.teleport(spot)
       }
+    } else if (act === 'quick:golden') {
+      data.almanac?.setHour(17.4)
+      data.almanac?.setWeather('sunny')
+      show(null)
+    } else if (act === 'quick:pink') {
+      data.almanac?.setHour(19.2)
+      data.almanac?.setWeather('sunny')
+      show(null)
+    } else if (act === 'quick:blue') {
+      data.almanac?.setHour(20.15)
+      data.almanac?.setWeather('sunny')
+      show(null)
     } else if (act === 'quick:comets') {
       data.almanac?.setHour(23)
       data.almanac?.setWeather('sunny')
@@ -311,6 +428,29 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
       data.almanac?.setWeather('rain')
       data.almanac?.setWeather('sunny')
       show(null)
+    } else if (act === 'map:me') {
+      focusPlayerOnAtlas(3.2)
+    } else if (act === 'map:in') {
+      atlasZoom = Math.min(6, atlasZoom * 1.45)
+      applyAtlas()
+    } else if (act === 'map:out') {
+      atlasZoom = Math.max(1, atlasZoom / 1.45)
+      if (atlasZoom <= 1.05) { atlasZoom = 1; atlasCenter.x = 100; atlasCenter.y = 100 }
+      applyAtlas()
+    } else if (act === 'map:all') {
+      atlasZoom = 1
+      atlasCenter.x = 100
+      atlasCenter.y = 100
+      applyAtlas()
+    } else if (act === 'map:clear') {
+      data.route?.clear()
+      render(state)
+    } else if (act === 'map:sights') {
+      sightsOpen = !sightsOpen
+      render(state)
+    } else if (act === 'camera' && data.camera) {
+      show(null)
+      data.camera()
     } else if (act === 'phone' || act === 'menu' || act === 'map' || act === 'load' || act === 'places') show(act)
     else if (act === 'back') show(null)
     else if (act === 'replay' && state.completed.length) data.replay()
@@ -343,6 +483,53 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
     event.preventDefault()
     show(null)
   }
+  // Wheel zoom, drag pan & click-to-route inside the fullscreen map atlas.
+  let pan = false, panX = 0, panY = 0, downX = 0, downY = 0, downOnAtlas = false
+  dialog.addEventListener('wheel', event => {
+    if (panel !== 'map' || !(event.target instanceof Element) || !event.target.closest('.atlas')) return
+    event.preventDefault()
+    if (event.deltaY < 0) {
+      atlasZoom = Math.min(6, atlasZoom * 1.25)
+      applyAtlas()
+    } else {
+      atlasZoom = Math.max(1, atlasZoom / 1.25)
+      if (atlasZoom <= 1.05) { atlasZoom = 1; atlasCenter.x = 100; atlasCenter.y = 100 }
+      applyAtlas()
+    }
+  }, { passive: false })
+  dialog.addEventListener('pointerdown', event => {
+    if (panel !== 'map' || !(event.target instanceof Element) || !event.target.closest('.atlas') || event.target.closest('button')) return
+    downOnAtlas = true; downX = panX = event.clientX; downY = panY = event.clientY
+    pan = true
+  })
+  window.addEventListener('pointermove', event => {
+    if (!pan || panel !== 'map') return
+    const svg = dialog.querySelector('.atlas > svg')
+    if (!svg) return
+    const rect = svg.getBoundingClientRect()
+    const { vw, vh } = atlasBox()
+    atlasCenter.x -= (event.clientX - panX) * (vw / Math.max(1, rect.width))
+    atlasCenter.y -= (event.clientY - panY) * (vh / Math.max(1, rect.height))
+    panX = event.clientX; panY = event.clientY
+    applyAtlas()
+  })
+  window.addEventListener('resize', () => { if (panel === 'map') applyAtlas() })
+  window.addEventListener('pointerup', event => {
+    const moved = Math.hypot(event.clientX - downX, event.clientY - downY)
+    if (downOnAtlas && moved < 6 && panel === 'map' && data.route) {
+      const svg = dialog.querySelector<SVGSVGElement>('.atlas > svg')
+      if (svg) {
+        const rect = svg.getBoundingClientRect()
+        const [vx, vy, vw, vh] = (svg.getAttribute('viewBox') ?? '0 0 200 200').split(/\s+/).map(Number)
+        const sx = vx! + ((event.clientX - rect.left) / Math.max(1, rect.width)) * vw!
+        const sy = vy! + ((event.clientY - rect.top) / Math.max(1, rect.height)) * vh!
+        data.route.set(map.unproject(sx, sy))
+        render(state)
+      }
+    }
+    pan = false
+    downOnAtlas = false
+  })
   function move(step: number) {
     const buttons = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([hidden]), input'))
     const index = buttons.findIndex(button => button === document.activeElement)
@@ -354,8 +541,10 @@ export function createHUD(host: HTMLElement, bus: Bus, data: Data): HUD & {
       if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') return
       if (event.repeat && event.code.startsWith('Arrow')) event.preventDefault()
     }
+    if (data.photoOpen?.()) return
     if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
     if (event.code === 'Escape') show(panel ? null : 'menu')
+    else if (event.code === 'KeyV' && data.camera) { show(null); data.camera() }
     else if (event.code === 'KeyP') show(panel === 'phone' ? null : 'phone')
     else if (event.code === 'KeyM') show(panel === 'map' ? null : 'map')
     else if (event.code === 'KeyT' && data.teleport) show(panel === 'places' ? null : 'places')

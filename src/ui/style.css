@@ -91,10 +91,13 @@
 .junco kbd { font: 700 12px system-ui; padding: 1px 6px; border: 1px solid; border-radius: 5px }
 .junco .tools { right: max(var(--gap), env(safe-area-inset-right)); display: flex; align-items: start; gap: 10px }
 .junco .tools button, .junco [data-act=interact] { box-shadow: var(--shadow) }
-.junco [data-act=map] { width: clamp(112px, 15vw, 164px); padding: 5px; background: #173748; border-radius: 18px 5px }
-.junco [data-act=map] svg, .junco .atlas svg { display: block; width: 100%; border-radius: 13px 3px }
+.junco [data-act=map] { width: clamp(118px, 15.5vw, 170px); padding: 6px; background: linear-gradient(155deg, #1b3e4b, #132c37); border-radius: 18px 6px; box-shadow: var(--shadow), inset 0 0 0 1px rgba(246,234,208,.25); transition: transform .18s ease }
+.junco [data-act=map]:hover { transform: translateY(-1px) }
+.junco [data-act=map] svg, .junco .atlas > svg { display: block; width: 100%; border-radius: 12px 4px }
+.junco .atlas > svg { box-shadow: 0 8px 26px rgba(18,45,52,.18); border: 2px solid #dfd2b6; border-radius: 14px }
 .junco [data-act=map] { position: relative }
-.junco [data-act=map] kbd { position: absolute; right: 11px; bottom: 11px; background: #173748cc; color: #f6ead0; border-color: #f6ead088 }
+.junco [data-act=map] kbd { position: absolute; right: 11px; bottom: 11px; background: #14303cd8; color: #f6ead0; border-color: #f6ead088 }
+.junco [data-act=map] .compass, .junco [data-act=map] .map-frame, .junco [data-act=map] .scale-bar, .junco [data-act=map] .geo-glyphs { display: none }
 .junco [data-act=interact] {
   position: absolute;
   left: 50%;
@@ -183,16 +186,49 @@
 .junco .cargo small { font-size: 11.5px; line-height: 1.35 }
 .junco .cargo em { font-style: normal; font-weight: 800 }
 .junco .pin { transform: scale(var(--pin, 1)) }
-.junco .atlas { --pin: .4 }
-.junco .region { font: italic 700 4.4px Georgia, serif; fill: #24453f; stroke: #f6f0d8; stroke-width: 1.3px; paint-order: stroke }
+.junco .atlas { --pin: .36; position: relative; width: 100vw; height: 100dvh; overflow: hidden; background: #1e578c }
+.junco .atlas > svg { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none }
+.junco .atlas.zoomed > svg { cursor: grab }
+.junco .atlas.zoomed > svg:active { cursor: grabbing }
+.junco .atlas-tl { position: absolute; top: 16px; left: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; z-index: 3 }
+.junco .atlas-tr { position: absolute; top: 16px; right: 16px; display: flex; align-items: center; gap: 8px; z-index: 3 }
+.junco .atlas-pill { display: inline-flex; align-items: center; gap: 10px; background: rgba(13,34,54,.9); color: #f8fbff; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 7px 15px; backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.3) }
+.junco .atlas-title { font: 800 14px/1 system-ui, -apple-system, sans-serif; letter-spacing: .08em; text-transform: uppercase; margin: 0 }
+.junco .atlas-star { display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(255,226,138,.42); background: rgba(255,214,102,.18); color: #ffe28a; border-radius: 999px; padding: 4px 10px; font: 700 12px/1 system-ui, sans-serif; cursor: pointer }
+.junco .atlas-star svg { width: 14px; height: 14px }
+.junco .atlas-drawer { width: min(280px, 72vw); background: rgba(13,34,54,.94); color: #eaf2f8; border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 12px; box-shadow: 0 12px 28px rgba(0,0,0,.36); backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 8px }
+.junco .atlas-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 8px 14px; background: rgba(13,34,54,.9); color: #f8fbff; font: 650 13px/1 system-ui, sans-serif; cursor: pointer; backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.3) }
+.junco .atlas-btn:hover { background: #1d6fa3 }
+.junco .atlas-btn svg { width: 16px; height: 16px }
+.junco .atlas-x { padding: 8px }
+.junco .atlas-bar { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 3 }
+.junco .atlas-bar button { border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 8px 13px; background: rgba(13,34,54,.9); color: #f8fbff; font: 700 12.5px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.3); backdrop-filter: blur(8px) }
+.junco .atlas-bar button:hover { background: #1d6fa3 }
+.junco .atlas-bar .atlas-clear { background: rgba(220,58,58,.92) }
+.junco .atlas-br { position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 3; pointer-events: none }
+.junco .atlas-route-card { display: flex; align-items: center; gap: 9px; background: rgba(13,34,54,.92); color: #f8fbff; border: 1px solid rgba(255,255,255,.16); padding: 8px 13px; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,.32); font-size: 12px }
+.junco .atlas-route-card b { display: block; font-size: 12.5px }
+.junco .atlas-route-card small { display: block; font-size: 11px; color: #a7c4dc }
+.junco .atlas-dot { width: 10px; height: 10px; border-radius: 999px; background: #00e0ff; box-shadow: 0 0 0 4px rgba(0,224,255,.26); flex: 0 0 auto }
+.junco .atlas-dot.goal { background: #ef4444; box-shadow: 0 0 0 4px rgba(239,68,68,.28) }
+.junco .atlas-hint { background: rgba(13,34,54,.84); color: #e2eef8; border: 1px solid rgba(255,255,255,.12); padding: 5px 12px; border-radius: 999px; font-size: 11.5px; backdrop-filter: blur(6px) }
+.junco .atlas-footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end }
+.junco .atlas-legend { display: inline-flex; align-items: center; gap: 10px; background: rgba(13,34,54,.88); color: #e2eef8; border: 1px solid rgba(255,255,255,.14); padding: 6px 12px; border-radius: 999px; font-size: 11.5px; backdrop-filter: blur(6px) }
+.junco .atlas-legend i { display: inline-block; width: 13px; height: 3px; vertical-align: middle; margin-right: 4px; border-radius: 2px }
+.junco .atlas-scale { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; background: rgba(13,34,54,.88); color: #f8fbff; border: 1px solid rgba(255,255,255,.14); padding: 5px 11px 7px; border-radius: 10px; font: 700 11px/1 system-ui, sans-serif; backdrop-filter: blur(6px) }
+.junco .atlas-scale-bar { height: 5px; border-left: 2px solid #f8fbff; border-right: 2px solid #f8fbff; border-bottom: 2px solid #f8fbff }
+.junco .region { font: 800 calc(3.2px * var(--label, 1))/1 system-ui, -apple-system, sans-serif; text-transform: uppercase; fill: #ffffff; stroke: rgba(14,34,52,.9); stroke-width: calc(.95px * var(--label, 1)); paint-order: stroke; letter-spacing: .09em }
 .junco [data-act=map] .region { display: none }
+.junco .route-line { filter: drop-shadow(0 0 .6px rgba(8,46,68,.95)) }
+.junco .goal-ring { animation: goal-pulse 1.8s ease-out infinite; transform-origin: center }
+@keyframes goal-pulse { 0% { transform: scale(.75); opacity: .75 } 100% { transform: scale(1.45); opacity: 0 } }
 .junco .sky b { font: inherit }
-.junco .finds { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 5px 6px; max-height: 26dvh; overflow: auto }
-.junco .finds li { padding: 3px 9px; border-radius: 9px; background: #ffe2ad; font-size: 12px; font-weight: 600 }
-.junco .sight circle { fill: #f6ead0; stroke: #6b7f78; stroke-width: 1 }
-.junco .sight path { fill: #9aa8a2 }
-.junco .sight.known circle { fill: #ffb347; stroke: #8a4b1d }
-.junco .sight.known path { fill: #fff8e4 }
+.junco .finds { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; max-height: 26dvh; overflow: auto }
+.junco .finds li { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #f8fbff; font-size: 12px; font-weight: 650; border: 1px solid rgba(255,255,255,.18) }
+.junco .sight circle { fill: #5b6bd5; stroke: #ffffff; stroke-width: 1.25 }
+.junco .sight path { fill: #ffffff }
+.junco .sight.known circle { fill: #36b37e; stroke: #ffffff; stroke-width: 1.25 }
+.junco .sight.known path { fill: #ffffff }
 .junco .found {
   position: absolute;
   left: 50%;
@@ -258,12 +294,9 @@
 @media (prefers-reduced-motion: reduce) { .junco .bubble { animation: none } }
 .junco .legend i { width: 26px; border-top: 5px solid var(--paper); outline: 1px solid #adc39d }
 .junco .legend i + i { margin-left: 10px; border-top: 4px dotted #86502b; outline: 0 }
-.junco dialog:has(.atlas) { width: min(720px, 100vw - 28px); max-height: 94dvh; padding: 14px }
-@media (min-width: 450px) and (min-aspect-ratio: 5/4) {
-  .junco dialog:has(.atlas) { width: min(1560px, 100vw - 48px, 94dvh + 400px); max-height: 94dvh; padding: 16px }
-  .junco section:has(.atlas) { grid-template-columns: min(94dvh - 40px, 66vw) minmax(0, 1fr); grid-template-rows: repeat(7, auto) 1fr; align-items: start }
-  .junco .atlas { grid-column: 1; grid-row: 1 / 9 }
-}
+.junco dialog:has(.atlas) { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; background: #1e578c; box-shadow: none; overflow: hidden }
+.junco dialog:has(.atlas) > [data-act=back], .junco dialog:has(.atlas) h2 { display: none }
+.junco dialog:has(.atlas) section { display: block; margin: 0; padding: 0 }
 .junco button[aria-pressed=true] { background: #ffb19a; box-shadow: inset 0 0 0 2px #bc4932 }
 @media (max-width: 660px), (max-height: 520px) {
   .junco { font-size: 14px; --gap: 9px }
@@ -290,3 +323,46 @@
   .junco .ticket { width: 55vw }
   .junco [data-act=interact] { left: auto; right: 9px; translate: none; bottom: 94px }
 }
+
+/* Camera viewfinder & Travel Album */
+.photo-hud { position: fixed; inset: 0; z-index: 40; pointer-events: auto; cursor: grab; user-select: none; color: #fffaf0; font: 500 14px/1.35 system-ui, sans-serif }
+.photo-hud:active { cursor: grabbing }
+.photo-grid { position: absolute; inset: 22px; border: 2px solid rgba(255,250,240,.55); border-radius: 14px; pointer-events: none }
+.photo-grid span:nth-child(1), .photo-grid span:nth-child(2) { position: absolute; left: 0; right: 0; border-top: 1px solid rgba(255,250,240,.22) }
+.photo-grid span:nth-child(1) { top: 33.3% } .photo-grid span:nth-child(2) { top: 66.6% }
+.photo-grid span:nth-child(3), .photo-grid span:nth-child(4) { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(255,250,240,.22) }
+.photo-grid span:nth-child(3) { left: 33.3% } .photo-grid span:nth-child(4) { left: 66.6% }
+.photo-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none }
+.photo-flash.go { animation: pflash .38s ease-out }
+@keyframes pflash { 0% { opacity: .88 } 100% { opacity: 0 } }
+.photo-top { position: absolute; top: 34px; left: 36px; right: 36px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap }
+.photo-badge { background: rgba(20,38,44,.78); padding: 8px 14px; border-radius: 999px; backdrop-filter: blur(6px); font-weight: 600 }
+.photo-badge.matched { background: rgba(34,116,96,.9); box-shadow: 0 0 0 2px #ffe08a }
+.photo-actions, .photo-controls { display: flex; gap: 8px; align-items: center }
+.photo-bottom { position: absolute; bottom: 32px; left: 36px; right: 36px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.photo-help { background: rgba(20,38,44,.7); padding: 6px 12px; border-radius: 999px; font-size: 12px }
+.photo-btn, .photo-shutter { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 9px 15px; font: 650 14px/1 system-ui, sans-serif; cursor: pointer }
+.photo-btn { background: rgba(255,250,240,.92); color: #24333a }
+.photo-shutter { background: #e8663a; color: #fffaf0; padding: 11px 20px; box-shadow: 0 4px 16px rgba(0,0,0,.35) }
+.photo-btn kbd, .photo-shutter kbd { font: 600 11px/1 system-ui, sans-serif; opacity: .75; margin-left: 2px }
+.travel-album { width: min(780px, 94vw); max-height: 88dvh; border: 0; border-radius: 20px; padding: 20px; background: #fffaf0; color: #24333a; box-shadow: 0 20px 50px rgba(0,0,0,.35); font-family: system-ui, sans-serif }
+.travel-album::backdrop { background: rgba(16,28,34,.55); backdrop-filter: blur(4px) }
+.album-close { position: absolute; top: 14px; right: 14px; border: 0; background: #eee4d2; color: #24333a; border-radius: 999px; width: 34px; height: 34px; display: grid; place-items: center; cursor: pointer }
+.travel-album h2 { margin: 0 0 12px; font: 700 22px/1.2 Georgia, serif }
+.album-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px }
+.album-tabs button { border: 0; border-radius: 999px; padding: 7px 13px; background: #efe5d3; color: #394850; font: 650 13px/1 system-ui, sans-serif; cursor: pointer }
+.album-tabs button.active { background: #2b8a8a; color: #fffaf0 }
+.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px }
+.album-card { background: #f5ede0; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 4px; opacity: .76 }
+.album-card.done { opacity: 1; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.08) }
+.album-thumb { aspect-ratio: 16/9; border-radius: 9px; background: #dfd3be; overflow: hidden; display: grid; place-items: center; font-size: 26px; margin-bottom: 4px }
+.album-thumb img { width: 100%; height: 100%; object-fit: cover }
+.album-card b { font-size: 14px } .album-card small { color: #7a6b58; font-size: 12px } .album-card p { margin: 2px 0 0; font-size: 12px; color: #4a5960 }
+.album-list { display: flex; flex-direction: column; gap: 8px }
+.stamp-item { display: flex; align-items: center; gap: 12px; background: #f5ede0; padding: 10px 12px; border-radius: 12px; opacity: .78 }
+.stamp-item.done { opacity: 1; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.06) }
+.stamp-badge { width: 38px; height: 38px; border-radius: 999px; background: #dfd3be; display: grid; place-items: center; font-size: 19px; flex: 0 0 auto }
+.stamp-item p { margin: 2px 0 0; font-size: 12px; color: #54646c }
+.paint-btn { margin-left: auto; border: 0; border-radius: 999px; padding: 7px 13px; background: #2b8a8a; color: #fffaf0; font: 650 12px/1 system-ui, sans-serif; cursor: pointer }
+.paint-btn:disabled { background: #c5d4d1; color: #3c4f4c; cursor: default }
+.workshop-note { margin: 0 0 10px; font-size: 13px; color: #4a5960 }
