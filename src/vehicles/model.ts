@@ -338,5 +338,6 @@ export function createModel() {
     return stance
   }
   animate(0, 0, 0, .6, { effort: 0, braking: false }, 0)
-  return { model, rider, animate, show, take, light }
+  const paint = (hex: string) => { paints.get(teal)?.color.set(hex) }
+  return { model, rider, animate, show, take, light, paint }
 }

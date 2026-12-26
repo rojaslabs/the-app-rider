@@ -74,6 +74,8 @@ export interface Driver {
   draft(tail?: Tail): void
   // Moves the bicycle directly to a chosen pose, resetting motion and settling both wheels on the ground.
   teleport?(pose: Pose, world: Terrain): Pose
+  // Repaints the bicycle frame to a chosen hex colour.
+  paint?(hex: string): void
 }
 export interface CameraRig {
   camera: PerspectiveCamera
