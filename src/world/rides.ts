@@ -6,7 +6,7 @@ import type { Point } from '../core/contracts'
 import { lampGlow } from './materials'
 import { groundHeight } from './relief'
 import { sketch, type Sketch } from './sketch'
-import { airfield, balloons, carousel, screen, wheel } from './stops/plain'
+import { airfield, balloons, carousel, screen, swings, wheel } from './stops/plain'
 import { pinwheels } from './stops/south'
 import { mine, observatory } from './stops/wild'
 
@@ -68,8 +68,17 @@ export function createRides() {
   })
   const gondolas = instances(cabin, paint, cabins, big, i => party[i % party.length]!)
   gondolas.castShadow = true
+  // Seated passengers enjoying the Ferris wheel in 8 of the 12 cabins.
+  const riderFig = shape(draw => {
+    draw.box(0, .28, 0, .34, .44, .22, 0, '#ffffff')
+    draw.box(0, .64, .02, .24, .24, .24, 0, '#e8b896')
+    draw.box(0, .74, .01, .26, .1, .26, 0, '#3a261d')
+    for (const sx of [-.21, .21]) draw.box(sx, .28, .12, .1, .32, .12, 0, '#ffffff')
+  })
+  const wheelSeats = [0, 1, 3, 4, 6, 7, 9, 10] as const
+  const wheelRiders = instances(riderFig, paint, wheelSeats.length * 2, big, i => party[(i * 2 + 1) % party.length]!)
 
-  // Carousel: horses go up and down under a striped top.
+  // Carousel: horses go up and down under a striped top, with riders mounted on 6 of the 8 horses.
   const merry = stand(carousel, .42)
   const spin = new Group()
   merry.add(spin)
@@ -93,6 +102,39 @@ export function createRides() {
     draw.rod([0, .74, .5], [0, .2, .3], .1, iron)
   })
   const horses = instances(horse, paint, 8, spin, i => ['#f6ead0', '#c9a27a', '#8a6a5a', '#e9e4d6'][i % 4]!)
+  const horseSeats = [0, 1, 2, 4, 5, 6] as const
+  const carouselRiders = instances(riderFig, paint, horseSeats.length, spin, i => party[(i + 2) % party.length]!)
+
+  // Chair swings (Sillas Voladoras) in the expanded northeast wing of the fairground, with 6 flying riders.
+  const flyer = stand(swings, .42)
+  const swingTop = new Group()
+  swingTop.position.y = 5.4
+  flyer.add(swingTop)
+  solid(shape(draw => {
+    for (let i = 0; i < 8; i++) draw.box(0, 2.7, 0, 1.35, 5.4, .55, i * Math.PI / 4, i % 2 ? '#e0a33c' : cream)
+  }), flyer)
+  solid(shape(draw => {
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * Math.PI * 2, b = a + Math.PI / 8, r = 3.6
+      draw.add([0, 1.65, 0, r * Math.sin(a), .15, r * Math.cos(a), r * Math.sin(b), .15, r * Math.cos(b)], [0, 1, 2], i % 2 ? '#2f8f9a' : cream)
+      draw.add([r * Math.sin(a), .15, r * Math.cos(a), r * Math.sin(b), .15, r * Math.cos(b), r * Math.sin(a), -.2, r * Math.cos(a), r * Math.sin(b), -.2, r * Math.cos(b)], [0, 2, 3, 0, 3, 1], i % 2 ? '#d9574a' : '#e0a33c')
+    }
+  }), swingTop)
+  const swingBulbs = instances(new BoxGeometry(.18, .18, .18), glow, 16, swingTop, i => ['#ffc75a', '#ff8a5a', '#8fd6c2', '#f3a0c8'][i % 4]!)
+  for (let i = 0; i < 16; i++) {
+    const [x, z] = spot(i, 16, 3.65)
+    swingBulbs.setMatrixAt(i, matrix.makeTranslation(x, 0, z))
+  }
+  const chair = shape(draw => {
+    draw.rod([-.22, 0, 0], [-.22, -3.1, 0], .03, iron)
+    draw.rod([.22, 0, 0], [.22, -3.1, 0], .03, iron)
+    draw.box(0, -3.15, 0, .58, .08, .54, 0, '#ffffff')
+    draw.box(0, -2.85, -.24, .58, .54, .08, 0, '#ffffff')
+  })
+  const chairs = instances(chair, paint, 8, swingTop, i => party[i % party.length]!)
+  chairs.castShadow = true
+  const swingSeats = [0, 1, 2, 4, 5, 7] as const
+  const swingRiders = instances(riderFig, paint, swingSeats.length, swingTop, i => party[(i + 3) % party.length]!)
 
   // The dome follows the stars, with its slit half open.
   const dome = stand(observatory, observatory.wall + .1)
@@ -219,7 +261,7 @@ export function createRides() {
     reel.needsUpdate = true
   }
 
-  const hung = [big, merry, dome, winch, tethered, picture].map(group => ({ group, x: group.position.x, z: group.position.z }))
+  const hung = [big, merry, flyer, dome, winch, tethered, picture].map(group => ({ group, x: group.position.x, z: group.position.z }))
   let horsesAngle = 0
   function update(seconds: number, dt: number, night: number, rider: Point) {
     for (const { group, x, z } of hung) group.visible = Math.hypot(x - rider.x, z - rider.z) < 700
@@ -228,16 +270,52 @@ export function createRides() {
       rim.rotation.z = -angle
       for (let i = 0; i < cabins; i++) {
         const a = i / cabins * Math.PI * 2 + angle
-        gondolas.setMatrixAt(i, matrix.compose(at.set(radius * Math.sin(a), radius * Math.cos(a), 0), turn.setFromEuler(euler.set(0, 0, .07 * Math.sin(seconds * 1.1 + i * 1.7))), one))
+        const sway = .07 * Math.sin(seconds * 1.1 + i * 1.7)
+        const gx = radius * Math.sin(a), gy = radius * Math.cos(a)
+        gondolas.setMatrixAt(i, matrix.compose(at.set(gx, gy, 0), turn.setFromEuler(euler.set(0, 0, sway)), one))
+        const seatIdx = wheelSeats.indexOf(i as (typeof wheelSeats)[number])
+        if (seatIdx >= 0) {
+          for (const side of [0, 1]) {
+            const ox = side ? .28 : -.28
+            wheelRiders.setMatrixAt(seatIdx * 2 + side, matrix.compose(
+              at.set(gx + ox, gy - 1.78, side ? .14 : -.14),
+              turn.setFromEuler(euler.set(0, side ? Math.PI : 0, sway)), one,
+            ))
+          }
+        }
       }
       gondolas.instanceMatrix.needsUpdate = true
+      wheelRiders.instanceMatrix.needsUpdate = true
       horsesAngle += .55 * dt
       spin.rotation.y = horsesAngle
       for (let i = 0; i < 8; i++) {
-        const [x, z] = spot(i, 8, 2.75), a = i / 8 * Math.PI * 2
-        horses.setMatrixAt(i, matrix.compose(at.set(x, 1.15 + .3 * Math.sin(seconds * 2.1 + i * 2.4), z), turn.setFromEuler(euler.set(0, a + Math.PI / 2, 0)), one))
+        const [x, z] = spot(i, 8, 2.75), a = i / 8 * Math.PI * 2, hy = 1.15 + .3 * Math.sin(seconds * 2.1 + i * 2.4)
+        horses.setMatrixAt(i, matrix.compose(at.set(x, hy, z), turn.setFromEuler(euler.set(0, a + Math.PI / 2, 0)), one))
+        const rIdx = horseSeats.indexOf(i as (typeof horseSeats)[number])
+        if (rIdx >= 0) {
+          carouselRiders.setMatrixAt(rIdx, matrix.compose(at.set(x, hy + .22, z), turn.setFromEuler(euler.set(0, a + Math.PI / 2, 0)), one))
+        }
       }
       horses.instanceMatrix.needsUpdate = true
+      carouselRiders.instanceMatrix.needsUpdate = true
+      swingTop.rotation.y = -seconds * .92
+      swingTop.rotation.z = .08 * Math.sin(seconds * .55)
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2, [x, z] = spot(i, 8, 3.1)
+        const flare = .34 + .05 * Math.sin(seconds * 1.4 + i)
+        chairs.setMatrixAt(i, matrix.compose(at.set(x, 0, z), turn.setFromEuler(euler.set(0, a + Math.PI / 2, flare, 'YXZ')), one))
+        const sIdx = swingSeats.indexOf(i as (typeof swingSeats)[number])
+        if (sIdx >= 0) {
+          const out = 3.1 + Math.sin(flare) * 3.05, drop = -Math.cos(flare) * 3.05
+          swingRiders.setMatrixAt(sIdx, matrix.compose(
+            at.set(out * Math.sin(a), drop, out * Math.cos(a)),
+            turn.setFromEuler(euler.set(0, a + Math.PI / 2, flare, 'YXZ')), one,
+          ))
+        }
+      }
+      euler.order = 'XYZ'
+      chairs.instanceMatrix.needsUpdate = true
+      swingRiders.instanceMatrix.needsUpdate = true
     }
     dome.rotation.y = .9 + seconds * .02
     winch.rotation.z = seconds * .35

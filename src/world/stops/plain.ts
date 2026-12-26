@@ -1,14 +1,17 @@
 import { gabled, pane } from '../carpentry'
 import { resting } from '../palette'
 import type { Site } from '../sites'
-import { barrel, bench, cream, glass, iron, lamp, paling, plank, quarter, stall, stone, timber, type Nameplate } from './parts'
+import { barrel, bench, cream, glass, iron, lamp, paling, plank, quarter, stall, stone, table, timber, type Nameplate } from './parts'
 import { sketchHouse } from './port'
 
 // The plain: a funfair, an airfield, a field of balloons, an open-air cinema and a glasshouse.
-export const fair = { x: 254, z: 276 }, wheel = { x: 254, z: 266, hub: 11.6, radius: 9.2 }, carousel = { x: 243, z: 283 }
+export const fair = { x: 259, z: 275 }, wheel = { x: 254, z: 266, hub: 11.6, radius: 9.2 }, carousel = { x: 243, z: 283 }, swings = { x: 274, z: 266 }
 export const airfield = { x: 492, z: 338 }, balloons = { x: 380, z: 474 }, cinema = { x: 382, z: 250 }, screen = { x: 364, z: 250 }
 const glasshouse = { x: 72, z: 572 }
-const stalls = [[267, 272, -quarter], [267, 279, -quarter], [267, 286, -quarter], [241, 270, quarter]] as const
+const stalls = [
+  [277, 274, -quarter], [277, 281, -quarter], [277, 288, -quarter],
+  [240, 269, quarter], [240, 276, quarter], [269, 290, Math.PI],
+] as const
 const bulbs = ['#ffc75a', '#ff8a5a', '#8fd6c2', '#f3a0c8']
 
 export const plainPlates: readonly Nameplate[] = [
@@ -19,17 +22,24 @@ export const plainPlates: readonly Nameplate[] = [
   { text: 'balloons', base: { x: 392, z: 480 }, x: 392.1, up: 1.7, z: 480, yaw: quarter, w: 3.6, h: .62, paint: '#c0572c' },
 ]
 export const plainLights = [
-  { x: 248, up: 4, z: 288 }, { x: 260, up: 4, z: 288 }, { x: 254, up: 4, z: 272 }, { x: 397, up: 3, z: 260 },
+  { x: 248, up: 4, z: 288 }, { x: 260, up: 4, z: 288 }, { x: 254, up: 4, z: 272 }, { x: 274, up: 4.5, z: 266 }, { x: 268, up: 4, z: 282 },
+  { x: 397, up: 3, z: 260 },
   { x: 72, up: 3.4, z: 572 }, { x: 76.8, up: 2.8, z: 572 }, { x: 84.5, up: 3.6, z: 569 }, { x: 484, up: 4, z: 338 },
 ]
 
 export const plainStops: readonly Site[] = [
   {
-    ...fair, room: 23,
+    ...fair, room: 27,
     bodies: [
-      ...[-6.2, 6.2].flatMap(dx => [-1.7, 1.7].map(dz => ({ x: wheel.x + dx, z: wheel.z + dz, w: 0, d: 0, r: .4 }))), { ...carousel, w: 0, d: 0, r: 3.9 },
-      ...stalls.map(([x, z]) => ({ x, z, w: .8, d: 1.2, r: .2 })), ...[-4.4, 4.4].map(dx => ({ x: 254 + dx, z: 293.5, w: 0, d: 0, r: .3 })),
+      ...[-6.2, 6.2].flatMap(dx => [-1.7, 1.7].map(dz => ({ x: wheel.x + dx, z: wheel.z + dz, w: 0, d: 0, r: .4 }))),
+      { ...carousel, w: 0, d: 0, r: 3.9 },
+      { ...swings, w: 0, d: 0, r: 1.5 },
+      ...stalls.map(([x, z]) => ({ x, z, w: .8, d: 1.2, r: .2 })),
+      ...[-4.4, 4.4].map(dx => ({ x: 254 + dx, z: 293.5, w: 0, d: 0, r: .3 })),
       { x: 259.5, z: 288.5, w: .8, d: .8, r: .2 },
+      { x: 267, z: 272, w: .7, d: .7, r: .2 }, // high-striker bell tower
+      { x: 265, z: 282, w: 1.1, d: .75, r: .2 }, { x: 265, z: 287, w: 1.1, d: .75, r: .2 }, // picnic tables
+      { x: 247.5, z: 290.5, w: .5, d: .5, r: .2 }, // balloon cart
     ],
     near(brush) {
       const legs = brush(wheel.x, wheel.z), { hub } = wheel, tilt = Math.atan2(6.2, hub), long = Math.hypot(6.2, hub)
@@ -41,11 +51,39 @@ export const plainStops: readonly Site[] = [
       legs('box', plank, 0, .35, 2.9, 5, .3, 2)
       const round = brush(carousel.x, carousel.z)
       round('pole', '#7a5ca0', 0, .16, 0, 3.9, .5, 3.9)
-      stalls.forEach(([x, z, yaw], i) => stall(resting(brush, x, z, yaw), ['#b43f57', '#2f7f8a', '#e0a33c', '#7a5ca0'][i]!, [['#d9574a', '#f1bb65'], ['#f3a0c8', '#fff3dd'], ['#6d9242', '#e8a23c'], ['#8fd6c2', '#b43f57']][i]!))
+      // Base platform for the chair swings ride in the expanded northeast wing.
+      const swingBase = brush(swings.x, swings.z)
+      swingBase('pole', '#2f7f8a', 0, .16, 0, 4.4, .45, 4.4)
+      swingBase('pole', cream, 0, .38, 0, 4.2, .08, 4.2)
+      const canopies = ['#b43f57', '#2f7f8a', '#e0a33c', '#7a5ca0', '#d9574a', '#5a9a5c'] as const
+      const goods = [
+        ['#d9574a', '#f1bb65'], ['#f3a0c8', '#fff3dd'], ['#6d9242', '#e8a23c'],
+        ['#8fd6c2', '#b43f57'], ['#ffe066', '#d9574a'], ['#f3a0c8', '#7a5ca0'],
+      ] as const
+      stalls.forEach(([x, z, yaw], i) => stall(resting(brush, x, z, yaw), canopies[i]!, goods[i]!))
+      // High-striker strength game tower with red column, golden bell & wooden mallet.
+      const striker = brush(267, 272)
+      striker('box', timber, 0, .14, 0, 1.3, .28, 1.3)
+      striker('box', '#b43f57', 0, 2.3, -.25, .36, 4.4, .22)
+      striker('box', cream, 0, 2.3, -.12, .22, 4.1, .05)
+      striker('cone', '#f4c21f', 0, 4.68, -.25, .28, .35, .28)
+      striker('glow', '#ffe3a3', 0, 4.95, -.25, .22, .22, .22)
+      striker('pole', timber, .35, .45, .35, .05, .85, .05, 0, .3, .4)
+      // Colourful balloon stand near the fair entrance.
+      const cart = brush(247.5, 290.5)
+      cart('box', '#e0a33c', 0, .55, 0, 1.1, .75, .8)
+      cart('pole', timber, 0, 1.5, 0, .05, 1.9, .05)
+      const balloonCols = ['#e8443a', '#f4c634', '#3ca3b0', '#f38ab8', '#9c5ad2', '#5a9a5c', '#f27828']
+      balloonCols.forEach((col, i) => {
+        const a = i / balloonCols.length * Math.PI * 2, r = i === 0 ? 0 : .32 + (i % 2) * .12, y = 2.65 + (i % 3) * .22
+        cart('bud', col, Math.sin(a) * r, y, Math.cos(a) * r, .24, .3, .24)
+      })
+      // Ticket booth.
       const booth = brush(259.5, 288.5)
       booth('box', '#e0a33c', 0, 1.2, 0, 1.7, 2.6, 1.7)
       booth('pane', glass, 0, 1.7, .87, 1.1, .8, .05)
       booth('cone', '#b43f57', 0, 3, 0, 1.6, 1.1, 1.6, Math.PI / 8)
+      // Entrance arch.
       const gate = brush(254, 293.5)
       for (const side of [-4.4, 4.4]) {
         gate('box', '#7a5ca0', side, 2.6, 0, .6, 5.6, .6)
@@ -53,19 +91,29 @@ export const plainStops: readonly Site[] = [
       }
       gate('box', cream, 0, 5, 0, 9, 1.3, .44)
       for (let i = 0; i < 17; i++) for (const y of [4.28, 5.72]) gate('glow', bulbs[i % 4]!, -4.2 + i * .525, y, 0, .16, .16, .5)
-      // Strings of coloured lights across the ground.
-      const posts = [[240, 291], [268, 291], [268, 264], [240, 263]] as const
+      // Strings of coloured lights across the expanded fairground.
+      const posts = [[238, 291], [279, 291], [279, 260], [238, 260]] as const
       posts.forEach(([x, z], i) => {
         const [nx, nz] = posts[(i + 1) % 4]!, post = brush(x, z), l = Math.hypot(nx - x, nz - z)
         post('pole', timber, 0, 2.3, 0, .08, 4.8, .08)
-        for (let k = 1; k < 16; k++) { const t = k / 16; post('glow', bulbs[k % 4]!, (nx - x) * t, 4.6 - l * .2 * t * (1 - t), (nz - z) * t, .13, .17, .13) }
+        for (let k = 1; k < 20; k++) { const t = k / 20; post('glow', bulbs[k % 4]!, (nx - x) * t, 4.6 - l * .14 * t * (1 - t), (nz - z) * t, .13, .17, .13) }
       })
-      for (const [x, z, yaw] of [[-7, 9, 1], [4, 6, -.4]] as const) bench(brush, fair.x + x, fair.z + z, yaw)
+      // Picnic rest area with shaded tables & benches facing the rides.
+      for (const [tx, tz, col] of [[265, 282, '#d9574a'], [265, 287, '#2f7f8a']] as const) {
+        table(brush, tx, tz, 0)
+        const umb = brush(tx, tz)
+        umb('pole', timber, 0, 1.45, 0, .06, 2.6, .06)
+        umb('cone', col, 0, 2.85, 0, 1.75, .65, 1.75)
+      }
+      for (const [x, z, yaw] of [[247.4, 286.2, .4], [257.2, 283.6, -.35], [271.2, 276.6, -1.2], [250.2, 272.5, 2.7]] as const) {
+        bench(brush, x, z, yaw)
+      }
     },
     far(draw, ground) {
       const y = ground(wheel), { x, z, hub } = wheel
       for (const dz of [-1.7, 1.7]) for (const side of [-1, 1]) draw.rod([x + side * 6.2, y, z + dz], [x, y + hub, z + dz], .5, cream)
-      stalls.forEach(([sx, sz], i) => draw.box(sx, y + 1.9, sz, 2.2, 1, 2.6, 0, ['#b43f57', '#2f7f8a', '#e0a33c', '#7a5ca0'][i]!))
+      draw.cone(swings.x, ground(swings) + 5.8, swings.z, 3.8, 1.8, 0, '#d9574a', 10)
+      stalls.forEach(([sx, sz], i) => draw.box(sx, y + 1.9, sz, 2.2, 1, 2.6, 0, ['#b43f57', '#2f7f8a', '#e0a33c', '#7a5ca0', '#d9574a', '#5a9a5c'][i]!))
       draw.box(254, y + 5, 293.5, 9.4, 1.4, .5, 0, '#b43f57')
       for (const side of [-4.4, 4.4]) draw.box(254 + side, y + 2.7, 293.5, .6, 5.6, .6, 0, '#7a5ca0')
     },

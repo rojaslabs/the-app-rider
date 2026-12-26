@@ -192,6 +192,21 @@ export const spots: readonly Spot[] = [
   { look: 163, at: [[-70, -157], [-54, -157]], pace: .95, hours: day },
   { look: 164, at: [[66, -157], [80, -157]], pace: 1.6, hours: day },
   { look: 165, at: [[-94, -264], [-94, -242]], pace: 1.0, hours: day },
+  // Feria del Llano: visitors playing games, resting on benches/picnic tables, chatting & strolling.
+  { look: 166, at: [[259.5, 277.5]], face: east, hours: day, activity: 'volley' },
+  { look: 167, at: [[264.5, 277.5]], face: -east, hours: day, activity: 'volley' },
+  { look: 168, at: [[248.2, 280.5]], face: -east, hours: day, activity: 'play' },
+  { look: 169, at: [[272.5, 275.5]], face: east, hours: day, activity: 'play' },
+  { look: 170, at: [[247.4, 285.4]], face: .4, activity: 'bench' },
+  { look: 171, at: [[257.2, 282.8]], face: -.35, activity: 'bench' },
+  { look: 172, at: [[263.1, 282.0]], face: east, hours: day, activity: 'sit' },
+  { look: 173, at: [[271.2, 275.8]], face: -1.2, activity: 'bench' },
+  { look: 174, at: [[252.2, 273.8]], face: east, activity: 'chat' },
+  { look: 175, at: [[255.0, 273.8]], face: -east, activity: 'chat' },
+  { look: 176, at: [[270.0, 271.2]], face: .8, activity: 'chat' },
+  { look: 177, at: [[245.5, 288.5], [256.5, 288.5]], pace: .95 },
+  { look: 178, at: [[250.5, 279.5], [271.5, 279.5]], pace: 1.0 },
+  { look: 179, at: [[244.5, 274.5], [262.0, 274.5]], pace: .9, hours: day },
 ]
 const ordered = 150, drawn = 78, forgotten = 300 // metres to the rider
 const girth = .22
