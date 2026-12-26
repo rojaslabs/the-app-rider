@@ -4,6 +4,7 @@ import {
 } from 'three'
 import type { Point, Terrain } from '../core/contracts'
 import { island } from '../data/island'
+import { ballMaterial, ballShape } from './balls'
 import { beachFire, beachKiosk, beachTowers, roadworks, stalls } from './islandPlan'
 import { cream, iron, quarter } from './stops/parts'
 
@@ -314,6 +315,33 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
     }
   })
 
+  // ── 4. Pelotas de vóley animadas en ambas canchas de Playa Brisa (sincronizadas con los jugadores) ──
+  const volleyMat = ballMaterial('volley'), volleyGeo = ballShape('volley')
+  const rallies = [
+    { a: { x: 191.2, z: -265 }, b: { x: 200.8, z: -264 } },
+    { a: { x: 186.2, z: -215 }, b: { x: 197.8, z: -214 } },
+  ].map(({ a, b }) => {
+    const mesh = new Mesh(volleyGeo, volleyMat)
+    mesh.castShadow = true
+    mesh.frustumCulled = false
+    root.add(mesh)
+    return { a, b, ya: terrain.height(a) + 1.92, yb: terrain.height(b) + 1.92, mesh }
+  })
+
+  // ── 5. Vapor translúcido suave subiendo de las pozas termales y del cráter de Termas y Volcán ──
+  const steamVents = [
+    { x: -186.5, z: 859.5, base: .65, r: 1.5, rise: 2.6, size: .42, count: 4 },
+    { x: -192.5, z: 865.5, base: .65, r: 1.8, rise: 2.9, size: .48, count: 5 },
+    { x: -186.5, z: 871.5, base: .65, r: 1.4, rise: 2.5, size: .40, count: 4 },
+    { x: -198, z: 875, base: 7.2, r: .9, rise: 5.4, size: .78, count: 7 },
+  ].map(v => ({ ...v, y: terrain.height(v) + v.base }))
+  const steamTotal = steamVents.reduce((s, v) => s + v.count, 0)
+  const steamMat = new MeshBasicMaterial({ color: '#eef8fa', transparent: true, opacity: .34, depthWrite: false })
+  const steamMesh = new InstancedMesh(new IcosahedronGeometry(1, 1), steamMat, steamTotal)
+  steamMesh.frustumCulled = false
+  for (let i = 0; i < steamTotal; i++) steamMesh.setMatrixAt(i, hidden)
+  root.add(steamMesh)
+
   // State
   let showAge = Infinity, previousHour: number | undefined, rustleCooldown = 0, dropVisibility = 1
   const matrix = new Matrix4(), spin = new Quaternion(), pos = new Vector3(), scale = new Vector3(), dir = new Vector3()
@@ -525,6 +553,41 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
     }
     for (const b of beacons) b.mesh.visible = Math.sin(seconds * 5.2 + b.phase) > -.15
 
+    // ── Playa Brisa volleyball rallies (2.8 s round-trip synced with the players' jumps) ──
+    const daytime = hour > 7.5 && hour < 20.5
+    const rallyPhase = ((seconds % 2.8) + 2.8) % 2.8 / 2.8
+    const goingEast = rallyPhase < .5
+    const u = goingEast ? rallyPhase * 2 : (rallyPhase - .5) * 2
+    const arc = 4 * u * (1 - u) * 2.25
+    for (const r of rallies) {
+      const dist = Math.hypot(rider.x - (r.a.x + r.b.x) / 2, rider.z - (r.a.z + r.b.z) / 2)
+      r.mesh.visible = daytime && dist < 110
+      if (!r.mesh.visible) continue
+      const from = goingEast ? r.a : r.b, to = goingEast ? r.b : r.a
+      const yFrom = goingEast ? r.ya : r.yb, yTo = goingEast ? r.yb : r.ya
+      r.mesh.position.set(from.x + (to.x - from.x) * u, yFrom + (yTo - yFrom) * u + arc, from.z + (to.z - from.z) * u)
+      r.mesh.rotation.set(seconds * 4.5, seconds * 2.2, goingEast ? -seconds * 3.8 : seconds * 3.8)
+    }
+
+    // ── Soft rising steam wisps at Reserva de Termas y Volcán ──
+    const termasDist = Math.hypot(rider.x + 190, rider.z - 865)
+    steamMesh.visible = termasDist < 160
+    if (steamMesh.visible) {
+      let idx = 0
+      for (let vi = 0; vi < steamVents.length; vi++) {
+        const v = steamVents[vi]!
+        for (let k = 0; k < v.count; k++) {
+          const p = (seconds * .24 + k / v.count + vi * .19) % 1
+          const angle = k * 2.1 + vi + p * 1.4
+          const rad = v.r * (.25 + .55 * p)
+          const s = v.size * (.45 + 1.15 * Math.sin(p * Math.PI))
+          pos.set(v.x + Math.sin(angle) * rad, v.y + p * v.rise, v.z + Math.cos(angle) * rad)
+          steamMesh.setMatrixAt(idx++, matrix.compose(pos, spin.identity(), scale.set(s * 1.15, s * .72, s * 1.15)))
+        }
+      }
+      steamMesh.instanceMatrix.needsUpdate = true
+    }
+
     return { carillon, fountainSplash, rustle }
   }
 
@@ -544,6 +607,8 @@ export function createIslandLife(terrain: Pick<Terrain, 'height'>, software = fa
         bonfireLit: fireGroup.visible,
         awningPitch: awnings[0]!.group.rotation.x,
         garlandSwing: garlands[0]!.group.rotation.x,
+        volleyY: rallies[0]!.mesh.position.y,
+        volleyVisible: rallies[0]!.mesh.visible,
       }
     },
   }

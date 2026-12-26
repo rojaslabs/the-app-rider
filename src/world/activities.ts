@@ -12,7 +12,7 @@ export function createActivity(kind: Activity, scale = 1): Act {
     return (pose: Pose, t: number) => {
       const breath = Math.sin(t * 1.45), lazy = Math.sin(t * .42)
       pose.turns.fill(0)
-      pose.sink = -.82
+      pose.sink = -.76
       pose.shift = 0
       // Lying back on the sand, torso relaxed and head slightly propped up.
       turn(pose, 0, -Math.PI / 2 + .06, 0, 0)
@@ -32,10 +32,10 @@ export function createActivity(kind: Activity, scale = 1): Act {
       }
       // One leg stretched out, the other casually bent at the knee.
       const bent = pose.side > 0 ? 7 : 9, straight = pose.side > 0 ? 9 : 7
-      turn(pose, straight, -.04, 0, pose.side * -.05)
-      turn(pose, straight + 1, .06 + .03 * Math.sin(t * .7), 0, 0)
-      turn(pose, bent, -.78, 0, pose.side * .12)
-      turn(pose, bent + 1, 1.48 + .05 * lazy, 0, 0)
+      turn(pose, straight, -.06, 0, pose.side * -.05)
+      turn(pose, straight + 1, .04 + .02 * Math.sin(t * .7), 0, 0)
+      turn(pose, bent, -.76, 0, pose.side * .12)
+      turn(pose, bent + 1, 1.42 + .04 * lazy, 0, 0)
     }
   }
 
@@ -43,17 +43,17 @@ export function createActivity(kind: Activity, scale = 1): Act {
     return (pose: Pose, t: number) => {
       const breath = Math.sin(t * 1.6), look = Math.sin(t * .38)
       pose.turns.fill(0)
-      pose.sink = -.76
+      pose.sink = -.74
       pose.shift = 0
-      turn(pose, 0, -.18, 0, 0)
-      turn(pose, 1, .16 + .018 * breath, .06 * look, 0)
+      turn(pose, 0, -.12, 0, 0)
+      turn(pose, 1, .14 + .018 * breath, .06 * look, 0)
       turn(pose, 2, -.02, .36 * look, .04 * Math.sin(t * .6))
-      // Sitting on the sand or grass with legs bent forward and hands propping behind.
+      // Sitting on the sand or grass with legs stretched forward above the ground and hands propping behind.
       for (const [side, arm, leg] of [[-1, 3, 7], [1, 5, 9]] as const) {
-        turn(pose, leg, -1.28, side * .22, side * .12)
-        turn(pose, leg + 1, .34 + .05 * side * Math.sin(t * .55), 0, 0)
-        turn(pose, arm, .46, 0, side * .26)
-        turn(pose, arm + 1, -.22, 0, side * -.08)
+        turn(pose, leg, -1.52, side * .24, side * .12)
+        turn(pose, leg + 1, .14 + .04 * side * Math.sin(t * .55), 0, 0)
+        turn(pose, arm, .38, 0, side * .26)
+        turn(pose, arm + 1, -.14, 0, side * -.08)
       }
     }
   }
@@ -76,14 +76,14 @@ export function createActivity(kind: Activity, scale = 1): Act {
     return (pose: Pose, t: number) => {
       const pat = Math.sin(t * 3.8), scoop = Math.cos(t * 1.9)
       pose.turns.fill(0)
-      pose.sink = -.48 + .02 * Math.abs(pat)
+      pose.sink = -.34 + .02 * Math.abs(pat)
       pose.shift = .02 * scoop
-      turn(pose, 0, .14, .08 * scoop, 0)
+      turn(pose, 0, .12, .08 * scoop, 0)
       turn(pose, 1, .42 + .04 * pat, -.08 * scoop, 0)
       turn(pose, 2, .22 + .04 * pat, .16 * scoop, 0)
       for (const [side, leg] of [[-1, 7], [1, 9]] as const) {
-        turn(pose, leg, -1.52, side * .18, side * .12)
-        turn(pose, leg + 1, 2.15, 0, 0)
+        turn(pose, leg, -1.48, side * .18, side * .12)
+        turn(pose, leg + 1, 1.98, 0, 0)
       }
       reach(pose, 0, -.14 + .04 * scoop, .84 + .05 * Math.max(0, pat), .38, -.75, -.5, -.2)
       reach(pose, 1, .14 + .04 * scoop, .84 + .05 * Math.max(0, -pat), .38, .75, -.5, -.2)
@@ -111,23 +111,24 @@ export function createActivity(kind: Activity, scale = 1): Act {
 
   if (kind === 'volley') {
     return (pose: Pose, t: number) => {
-      // Rhythmic ready bounce followed by an energetic overhead set/jump every ~2.8 seconds.
-      const cycle = (t % 2.8) / 2.8
-      const jump = cycle > .55 && cycle < .88 ? Math.sin(((cycle - .55) / .33) * Math.PI) : 0
+      // Rhythmic ready bounce synced to the 2.8 s beach-volleyball rally: jump peaks right at cycle = 0.
+      const cycle = ((t % 2.8) + 2.8) % 2.8 / 2.8
+      const dist = Math.min(cycle, 1 - cycle)
+      const jump = dist < .18 ? Math.cos((dist / .18) * (Math.PI / 2)) : 0
       const bounce = Math.sin(t * 4.4)
       pose.turns.fill(0)
-      pose.sink = -.12 + .26 * jump + .02 * bounce
+      pose.sink = -.02 + .28 * jump + .02 * bounce
       pose.shift = .03 * Math.sin(t * 2.2)
       turn(pose, 0, .06 * (1 - jump), 0, 0)
       turn(pose, 1, .16 * (1 - jump) - .08 * jump, 0, 0)
       turn(pose, 2, -.22 - .18 * jump, .14 * Math.sin(t * 1.4), 0)
       for (const [side, leg] of [[-1, 7], [1, 9]] as const) {
-        turn(pose, leg, -.38 * (1 - jump) - .1 * jump, side * .12, side * .08)
-        turn(pose, leg + 1, .68 * (1 - jump) + .22 * jump, 0, 0)
+        turn(pose, leg, -.36 * (1 - jump) - .1 * jump, side * .12, side * .08)
+        turn(pose, leg + 1, .64 * (1 - jump) + .22 * jump, 0, 0)
       }
       if (jump > .08) {
-        reach(pose, 0, -.12, 1.72 + .12 * jump, .26, -.7, -.2, .3)
-        reach(pose, 1, .12, 1.72 + .12 * jump, .26, .7, -.2, .3)
+        reach(pose, 0, -.12, 1.74 + .12 * jump, .26, -.7, -.2, .3)
+        reach(pose, 1, .12, 1.74 + .12 * jump, .26, .7, -.2, .3)
       } else {
         reach(pose, 0, -.2, 1.06 + .04 * bounce, .36, -.85, -.4, -.2)
         reach(pose, 1, .2, 1.06 + .04 * bounce, .36, .85, -.4, -.2)
@@ -159,7 +160,7 @@ export function createActivity(kind: Activity, scale = 1): Act {
       // Rhythmic shoveling / tamping action beside the roadworks pit.
       const stroke = Math.sin(t * 2.8), dig = (stroke + 1) * .5
       pose.turns.fill(0)
-      pose.sink = -.12 + .06 * dig
+      pose.sink = -.03 + .05 * dig
       pose.shift = .02 * stroke
       turn(pose, 0, .08, -.12 * stroke, 0)
       turn(pose, 1, .36 - .24 * dig, .16 * stroke, 0)

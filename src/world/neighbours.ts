@@ -33,8 +33,8 @@ export const spots: readonly Spot[] = [
   { look: 16, at: [[93.7, -201]], face: east, hours: day, activity: 'chat' },
   { look: 17, at: [[106.3, -213]], face: -east, hours: day, activity: 'chat' },
   { look: 18, at: [[102.4, -229], [102.4, -196]], pace: .85, hours: day },
-  { look: 19, at: [[2.5, -208]], face: -east, activity: 'sit' },
-  { look: 20, at: [[-8, -206], [-1, -206], [1, -203]], pace: 1.7, hours: day },
+  { look: 19, at: [[-15.5, -225]], face: east, activity: 'sit' },
+  { look: 20, at: [[-10, -203], [-1, -202.5], [3, -202.5]], pace: 1.7, hours: day },
   { look: 21, at: [[4, -333], [39, -333]], pace: .8 },
   { look: 22, at: [[31, -234], [31, -189]], pace: 1.2 },
   { look: 23, at: [[-92, -299], [-92, -208]], pace: 2.5, hours: day },
@@ -45,10 +45,10 @@ export const spots: readonly Spot[] = [
   { look: 27, at: [[101.2, -214], [101.2, -195]], pace: .85, hours: day },
   { look: 28, at: [[93.7, -219]], face: east, hours: day, activity: 'chat' },
   { look: 29, at: [[106.3, -201]], face: -east, hours: day, activity: 'chat' },
-  // Plaza de los Tilos strollers and carts.
-  { look: 30, at: [[-10, -218], [-10, -206]], pace: .9, hours: day },
-  { look: 31, at: [[2.2, -219], [2.2, -209]], pace: .95 },
-  { look: 32, at: [[-7, -221], [1, -221]], pace: 1.6, hours: day },
+  // Plaza de los Tilos strollers and carts (kept clear of the raised r=8 m fountain plinth around -4,-213).
+  { look: 30, at: [[-15.5, -219], [-15.5, -207]], pace: .9, hours: day },
+  { look: 31, at: [[5.6, -219], [5.6, -207]], pace: .95 },
+  { look: 32, at: [[-8, -222.5], [0, -222.5]], pace: 1.6, hours: day },
   { look: 33, at: [[-13.5, -201]], face: -east, hours: day, activity: 'chat' },
   { look: 34, at: [[11.5, -187.5]], face: east, hours: day, activity: 'chat' },
   // Torre del Reloj square, avenues, sidewalks, courtyards and west shore pier.
@@ -92,8 +92,8 @@ export const spots: readonly Spot[] = [
   { look: 69, at: [[12.5, -234], [12.5, -194]], pace: 1.05 },
   // More Plaza de los Tilos, Mercado de los Colores and Clock Tower square folk.
   { look: 70, at: [[-10, -225], [-10, -218]], pace: .85, hours: day },
-  { look: 71, at: [[-1, -222], [3, -222]], pace: .9 },
-  { look: 72, at: [[-8, -201], [0, -201]], pace: 1.5, hours: day },
+  { look: 71, at: [[-1, -223.5], [3, -223.5]], pace: .9 },
+  { look: 72, at: [[-8, -202.5], [0, -202.5]], pace: 1.5, hours: day },
   { look: 73, at: [[99.2, -230], [99.2, -204]], pace: .9, hours: day },
   { look: 74, at: [[100.8, -228], [100.8, -200]], pace: .95, hours: day },
   { look: 75, at: [[93.7, -207]], face: east, hours: day, activity: 'chat' },
@@ -256,7 +256,9 @@ export function createNeighbours(terrain: Pick<Terrain, 'height' | 'resolve'>, t
     const { root } = o.person!
     root.position.set(o.x, terrain.height(o), o.z)
     root.rotation.y = o.yaw
-    o.person!.update(dt, seconds + spot.look * 3.7, gesture, pace)
+    // Sync beach-volleyball players to the animated rally ball (west hits at t=0, east hits at t=1.4).
+    const clock = spot.activity === 'volley' ? seconds + ((spot.face ?? 0) < 0 ? 1.4 : 0) : seconds + spot.look * 3.7
+    o.person!.update(dt, clock, gesture, pace)
   }
 
   return {

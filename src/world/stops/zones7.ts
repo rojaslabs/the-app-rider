@@ -87,39 +87,56 @@ export const zones7Stops: readonly Site[] = [
     bodies: [
       { x: -198, z: 875, w: 0, d: 0, r: 5.2, solid: true }, // volcanic basalt cone
       { x: -182, z: 854, w: 2.3, d: 1.9, r: .3, solid: true }, // wooden bathhouse hut
-      { x: -193, z: 860, w: 0, d: 0, r: .8 },
+      { x: -180.5, z: 860, w: 0, d: 0, r: .4 },
     ],
     near(brush) {
-      const basalt = '#31343a', ash = '#484b52', aqua = '#44d6d2', steam = '#e8f4f6', lava = '#ff5a22'
-      // Smoking volcanic basalt cone with glowing magma crater & pale steam plumes.
+      const basalt = '#343840', rimStone = '#4a4f58', ash = '#484b52', aqua = '#38c9c7', shallow = '#7ef3ee', lava = '#e84a18'
+      // Volcanic basalt cone with a deep stone foundation, recessed glowing magma crater & ember rocks.
+      // (Soft translucent rising steam wisps are animated in islandLife.ts.)
       const volc = brush(-198, 875)
-      volc('cone', basalt, 0, 3.4, 0, 6.2, 7.2, 6.2)
-      volc('cone', ash, 1.8, 1.8, -1.6, 3.2, 3.8, 3.2)
-      volc('pole', '#222428', 0, 6.2, 0, 2.2, 1.2, 2.2)
-      volc('glow', lava, 0, 6.72, 0, 1.65, .36, 1.65)
-      volc('glow', '#ffb23c', 0, 6.95, 0, .95, .28, .95)
-      for (let i = 0; i < 4; i++) volc('leaf', steam, .3 * Math.sin(i * 2), 7.7 + i * .95, .3 * Math.cos(i * 2), .75 + i * .22, .65 + i * .15, .75 + i * .22, i)
-
-      // Three steaming turquoise thermal hot-spring pools with stone rims & timber boardwalks.
-      for (const [px, pz, r] of [[-186, 859, 3.1], [-192, 865, 3.6], [-186, 871, 2.9]] as const) {
-        const pool = resting(brush, px, pz)
-        pool('pole', basalt, 0, .14, 0, r + .45, .36, r + .45)
-        pool('pole', aqua, 0, .26, 0, r, .12, r)
-        pool('glow', '#7af4ee', 0, .32, 0, r * .68, .05, r * .68)
-        for (let s = 0; s < 3; s++) pool('leaf', steam, Math.sin(s * 2.1) * r * .35, .9 + s * .55, Math.cos(s * 2.1) * r * .35, .45, .35, .45, s)
+      volc('cone', basalt, 0, 2.8, 0, 6.8, 8.6, 6.8)
+      volc('cone', ash, 1.9, 1.4, -1.7, 3.6, 4.6, 3.6)
+      volc('pole', '#222428', 0, 6.45, 0, 2.15, 1.1, 2.15)
+      volc('pole', lava, 0, 6.95, 0, 1.68, .22, 1.68)
+      volc('pole', '#ff9e2c', 0, 7.09, 0, 1.05, .08, 1.05)
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3
+        volc('leaf', rimStone, Math.sin(a) * 1.9, 6.98, Math.cos(a) * 1.9, .48, .34, .48, i)
       }
-      // Wooden walkways between the hot-spring pools.
-      for (let i = 0; i < 12; i++) resting(brush, -184 - i * .35, 860 + i * .85, .38)('box', i % 2 ? plank : timber, 0, .06, 0, 2.2, .08, .62)
-      // Cozy timber bathhouse / thermal refuge hut + warm lanterns.
-      gabled(brush(-182, 854, .25), 4.4, 2.5, 3.6, '#7a5438', '#2e5d66', cream, 1.3)
-      pane(brush(-182, 854, .25), 0, 1.4, 1.84, 1.6, .9, false)
-      lamp(brush(-183, 860), 3.4)
-      bench(brush, -183, 866, -quarter)
-      barrel(brush(-180, 856), 0, .47, 0)
+
+      // Three level terraced basalt thermal pools (deep foundations prevent hillside floating; cleanly separated Y avoids z-fighting).
+      for (const [px, pz, r] of [[-186.5, 859.5, 2.85], [-192.5, 865.5, 3.3], [-186.5, 871.5, 2.7]] as const) {
+        const pool = brush(px, pz)
+        // Deep solid dark basalt terrace walls sunk into the hillside slope.
+        pool('pole', basalt, 0, -.55, 0, r + .55, 2.1, r + .55)
+        // Level turquoise mineral water cleanly above the basalt base (top at +0.58 vs basalt top at +0.50).
+        pool('pole', aqua, 0, .52, 0, r, .12, r)
+        // Round inner warm sunlit mineral centre (top at +0.605, cleanly above aqua, zero square glow box).
+        pool('pole', shallow, 0, .565, 0, r * .58, .08, r * .58)
+        // Natural ring of rounded volcanic basalt rim stones encircling each hot spring.
+        const rocks = 12
+        for (let k = 0; k < rocks; k++) {
+          const a = k * Math.PI * 2 / rocks + px
+          const size = .38 + (k % 3) * .1
+          pool('leaf', k % 2 ? basalt : rimStone, Math.sin(a) * (r + .18), .58 + (k % 2) * .05, Math.cos(a) * (r + .18), size, .28, size * .85, k)
+        }
+      }
+      // Clean stepped wooden boardwalk beside the pools (clear of the lamp and bench).
+      for (let i = 0; i < 11; i++) {
+        resting(brush, -182.6, 859.5 + i * 1.15, 0)('box', i % 2 ? plank : timber, 0, .06, 0, 1.85, .1, .72)
+      }
+      // Cozy timber bathhouse / thermal refuge hut with a solid stone foundation into the slope.
+      const hut = brush(-182, 854, .25)
+      hut('box', basalt, 0, -.55, 0, 4.6, 1.3, 3.8)
+      gabled(hut, 4.4, 2.5, 3.6, '#7a5438', '#2e5d66', cream, 1.3)
+      pane(hut, 0, 1.4, 1.84, 1.6, .9, false)
+      lamp(brush(-180.5, 860), 3.4)
+      bench(brush, -180.4, 866.5, -quarter)
+      barrel(brush(-179.8, 856), 0, .47, 0)
     },
     far(draw, ground) {
       const y = ground({ x: -198, z: 875 })
-      draw.cone(-198, y + 3.4, 875, 6.2, 7.2, 0, '#31343a', 8)
+      draw.cone(-198, y + 3.2, 875, 6.8, 8.6, 0, '#343840', 8)
       draw.box(-182, ground({ x: -182, z: 854 }) + 1.5, 854, 4.4, 3, 3.6, .25, '#7a5438')
     },
   },

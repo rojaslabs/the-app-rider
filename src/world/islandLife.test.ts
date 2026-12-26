@@ -75,3 +75,18 @@ it('sways market awnings and garlands with a fabric rustle when riding fast down
   expect(Math.abs(life.state.awningPitch - calmAwning)).toBeGreaterThan(.02)
   expect(Math.abs(life.state.garlandSwing - calmGarland)).toBeGreaterThan(.05)
 })
+
+it('volleys animated beach balls cleanly over both Playa Brisa nets during daytime', () => {
+  const life = createIslandLife(flat, true, () => .5)
+  const court = { x: 196, z: -265, yaw: 0, speed: 0 }
+  life.update(.05, 0, court, 12, 0, 0, false)
+  const atHands = life.state.volleyY
+  expect(life.state.volleyVisible).toBe(true)
+  life.update(.05, .7, court, 12, 0, 0, false)
+  const overNet = life.state.volleyY
+  expect(overNet).toBeGreaterThan(atHands + 2)
+  life.update(.05, 1.4, court, 12, 0, 0, false)
+  expect(life.state.volleyY).toBeCloseTo(atHands, 2)
+  life.update(.05, 1.4, court, 22, 1, 0, false)
+  expect(life.state.volleyVisible).toBe(false)
+})
