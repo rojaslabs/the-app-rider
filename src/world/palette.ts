@@ -1,8 +1,9 @@
-import { FoliageMaterial, GrassMaterial, lampGlow, masonry, windowGlass } from './materials'
+import { DetailMaterial, FoliageMaterial, GrassMaterial, lampGlow, masonry, windowGlass } from './materials'
+import { createSurfaceMaps } from './normals'
 import { height } from './relief'
 import {
   BoxGeometry, Color, ExtrudeGeometry, Shape, ConeGeometry, CylinderGeometry, DodecahedronGeometry, OctahedronGeometry,
-  Euler, Group, InstancedMesh, Matrix4, MeshLambertMaterial, IcosahedronGeometry, Quaternion, Vector3,
+  Euler, Group, InstancedMesh, Matrix4, MeshLambertMaterial, MeshStandardMaterial, IcosahedronGeometry, Quaternion, Vector2, Vector3,
 } from 'three'
 
 // Weathered block: a unit cube with worn edges and uneven faces.
@@ -57,9 +58,22 @@ export function createKit() {
     slab: boulder(1), crag: boulder(2),
   }
   const material = new MeshLambertMaterial({ flatShading: true })
+  const detail = new DetailMaterial()
+  const stoneMaps = createSurfaceMaps('stone', 128)
+  const rock = new MeshStandardMaterial({
+    roughness: .92, flatShading: true,
+    normalMap: stoneMaps.normalMap, normalScale: new Vector2(.65, .65), roughnessMap: stoneMaps.roughnessMap,
+  })
+  rock.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float rockRim = pow(1. - max(dot(normalize(normal), normalize(vViewPosition)), 0.), 3.2);
+      outgoingLight += vec3(.34, .36, .4) * rockRim * .2;
+      #include <opaque_fragment>
+    `)
+  }
   const finishes = {
     brick: masonry(), pane: windowGlass(), fir: new FoliageMaterial(), aspen: new FoliageMaterial(),
-    tuft: new GrassMaterial(), glow: lampGlow(),
+    tuft: new GrassMaterial(), bud: detail, litter: detail, glow: lampGlow(), slab: rock, crag: rock,
   }
   return { shapes, material, finishes }
 }

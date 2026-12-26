@@ -1,7 +1,7 @@
 import { dotAt } from './climate'
 import type { Point } from '../core/contracts'
 import { beds, headwaters, landing, pools, streams, type Bend } from './pools'
-import { lagoon, lagoonAt, mysticLagoon, mysticLagoonAt } from './country'
+import { botanicPond, canyonOasis, canyonOasisAt, gardenBridgeHeight, lagoon, lagoonAt, mysticLagoon, mysticLagoonAt, tulipCanal } from './country'
 import { forestBrookAt } from './mysticBrooks'
 import { basins, groundHeight, height, lakeLevel, levels } from './relief'
 import { ringSpot } from './ringline'
@@ -104,6 +104,18 @@ export function waterAt(p: Point, wet = 0): Water | undefined {
   if (mysticLagoonAt(p.x, p.z) < 1.1) {
     const depth = mysticLagoon.level - groundHeight(p)
     if (depth > .02) return { kind: 'pool', level: mysticLagoon.level, depth, drift: still }
+  }
+  if (canyonOasisAt(p.x, p.z) < 1.05) {
+    const depth = canyonOasis.level - groundHeight(p)
+    if (depth > .02) return { kind: 'pool', level: canyonOasis.level, depth, drift: still }
+  }
+  if (gardenBridgeHeight(p.x, p.z, -Infinity) === undefined) {
+    if (Math.abs(p.x - tulipCanal.x) < tulipCanal.halfW && Math.abs(p.z - tulipCanal.z) < tulipCanal.halfL) {
+      return { kind: 'pool', level: tulipCanal.level, depth: .22, drift: still }
+    }
+    if (Math.hypot((p.x - botanicPond.x) / botanicPond.w, (p.z - botanicPond.z) / botanicPond.d) < 1) {
+      return { kind: 'pool', level: botanicPond.level, depth: .24, drift: still }
+    }
   }
   const woodlandBrook = forestBrookAt(p)
   if (woodlandBrook) return woodlandBrook
