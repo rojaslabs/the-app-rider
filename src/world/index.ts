@@ -1,5 +1,6 @@
 import { parkedCars } from './cars'
 import { createCountryside } from './countryside'
+import { smooth } from './country'
 import { groundMesh } from './ground'
 import { inPlot } from './plot'
 import { DirectionalLight, Fog, Group, HemisphereLight, Vector3, type Scene } from 'three'
@@ -79,7 +80,8 @@ export function createWorld(scene: Scene, options: Options = {}): Scenery {
     mist.color.copy(sky.mist)
     mist.near = 34 - 24 * sky.haze
     // On a clear day the hills across the valley are as crisp as the mountains behind them.
-    mist.far = 190 + 3000 * (1 - sky.haze) ** 3
+    const altitude = smooth((focus.y - 18) / 65)
+    mist.far = 190 + 3000 * (1 - sky.haze) ** 3 / (1 + 2.4 * altitude)
     sun.color.copy(sky.key)
     sun.intensity = sky.keyPower
     fill.color.copy(sky.above)

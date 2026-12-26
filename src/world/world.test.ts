@@ -14,6 +14,10 @@ it('follows the hour and the weather with the sunlight, the fog and the wet grou
   const mist = scene.fog as Fog
   world.setSky(skyAt(12))
   const noon = { color: mist.color.clone(), far: mist.far, power: sun.intensity }
+  const near = mist.near
+  world.setSky(skyAt(12), { x: 0, y: 85, z: 0 })
+  expect(mist.far).toBeLessThan(noon.far / 2)
+  expect(mist.near).toBe(near)
   world.setSky(skyAt(18.7))
   expect(mist.color.b / mist.color.r).toBeLessThan(noon.color.b / noon.color.r)
   world.setSky(skyAt(12, 'rain'))

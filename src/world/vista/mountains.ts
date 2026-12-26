@@ -97,6 +97,7 @@ export function mountains(uniforms: Record<string, { value: unknown }>) {
       varying vec3 point;
       uniform vec3 sun;
       uniform vec3 mist;
+      uniform vec3 glowColor;
       uniform vec3 light;
       uniform vec3 shade;
       uniform float haze;
@@ -114,7 +115,11 @@ export function mountains(uniforms: Record<string, { value: unknown }>) {
         base=mix(base,mix(vec3(.42,.65,.94),vec3(1.,.98,.9),lit),snow);
         if(band<0.) base=mix(vec3(.009,.046,.051),vec3(.064,.159,.088),.44+band*.29+.65*lit);
         base*=mix(shade,light,lit*.8+.2);
+        // Low sunlight catches the upper slopes first, with cool shadows in the folds.
+        float lowSun=(1.-smoothstep(.05,.48,sun.y))*(1.-haze);
+        base+=glowColor*lowSun*lit*smoothstep(5.,42.,h)*.24;
         float veil=.08+.13*max(band,0.)+.12*exp(-max(h,0.)*.13);
+        veil+=.24*smoothstep(18.,83.,cameraPosition.y)*(1.-smoothstep(6.,48.,h));
         veil=mix(veil,1.,haze*(.62+.12*max(band,0.)+.3*exp(-max(h,0.)*.05)));
         gl_FragColor=vec4(mix(base,mist,min(veil,1.)),1.);
         #include <colorspace_fragment>
