@@ -12,7 +12,10 @@ it('reuses the same grass until crossing a cell and leaves wheel marks only on c
   expect(samples).toBeLessThanOrEqual(roots.count)
   expect(tracks.array.every(v => v === 0)).toBe(true)
   const before = samples
+  grass.update(p, 0, .016, false, .6)
+  expect(grass.mesh.geometry.drawRange.count).toBe(12)
   grass.update(p, 0, .016, true)
+  expect(grass.mesh.geometry.drawRange.count).toBe(21)
   expect(samples).toBe(before)
   expect(tracks.array.some(v => v !== 0)).toBe(true)
   for (let i = 0; i < roots.count; i++) if (tracks.getZ(i)) {

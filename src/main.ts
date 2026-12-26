@@ -448,7 +448,7 @@ function tick(now: number) {
     if (cargo?.cue) audio.cue(cargo.cue, Math.random())
     if (bump || skid) rumble(Math.max(bump, skid * .35), bump ? 90 : 40)
     for (const grass of meadow) grass.rider.set(focus.x, focus.z, aloft ? 0 : 1)
-    closeGrass?.update(focus, pose.yaw, dt, !aloft)
+    closeGrass?.update(focus, pose.yaw, dt, !aloft, sharpness.scale)
   }
   // Time, weather and everything that moves on its own stop with the menu open.
   if (!hud.paused) almanac.update(dt)

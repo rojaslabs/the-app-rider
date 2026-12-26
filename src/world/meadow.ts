@@ -68,7 +68,9 @@ export function createMeadow(terrain: Pick<Terrain, 'height' | 'surface' | 'wade
     }
   }
   let pending = 0, lastX = Infinity, lastZ = Infinity
-  function update(p: Point, yaw: number, dt: number, grounded: boolean) {
+  function update(p: Point, yaw: number, dt: number, grounded: boolean, scale = 1) {
+    // Keep the same roots and wheel marks under load. Drop only the shortest outer blades.
+    geometry.setDrawRange(0, scale < .7 ? 12 : 21)
     clock.value += dt
     center.set(p.x, p.z)
     const cx = Math.floor(p.x), cz = Math.floor(p.z)
