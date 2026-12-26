@@ -1,4 +1,4 @@
-import { gabled, pane } from '../carpentry'
+import { gabled, pane, roofSheet } from '../carpentry'
 import { resting, type Brush } from '../palette'
 import type { Site } from '../sites'
 import { barrel, bench, cream, glass, iron, lamp, paling, plank, quarter, stone, timber, type Nameplate } from './parts'
@@ -373,9 +373,14 @@ export const wildStops: readonly Site[] = [
       const snowCap = '#f1f6fa', pineWood = '#7d5436', copperRoof = '#2f5f68'
       // Refugio del Águila: timber-and-stone mountain shelter with steep snow-dusted gable roof & chimney.
       const cabin = brush(-328.5, 778, -.25)
-      cabin('box', stone, 0, .45, 0, 5.4, .95, 4.4)
-      gabled(cabin, 5.2, 2.7, 4.2, pineWood, copperRoof, cream, 1.8)
-      cabin('gable', snowCap, 0, 3.65, 0, 5.5, 1.35, 4.5)
+      cabin('box', stone, 0, -.85, 0, 5.4, 3.55, 4.4)
+      const w = 5.2, h = 2.7, d = 4.2, rise = 1.8
+      gabled(cabin, w, h, d, pineWood, copperRoof, cream, rise)
+      const panel = roofSheet(w, h, d, rise)
+      // Overlap the copper slightly, leaving a narrow strip visible at each eave.
+      for (const side of [-1, 1]) {
+        cabin('box', snowCap, 0, panel.y + .21, side * (panel.z - .04), panel.width - .08, .15, panel.length, 0, side * panel.pitch)
+      }
       cabin('box', '#4b3324', 0, 1.25, 2.16, 1.15, 2.2, .12)
       cabin('glow', '#ffd98c', 0, 2.55, 2.25, .26, .3, .24)
       for (const sx of [-1.55, 1.55]) {
@@ -383,6 +388,7 @@ export const wildStops: readonly Site[] = [
         cabin('glow', '#ffdf9a', sx, 1.75, 2.08, .92, .76, .08)
       }
       cabin('box', stone, -1.6, 4.3, -.8, .75, 2.6, .75)
+      cabin('box', stone, 2.85, -1.2, .4, .68, 2.56, 1.86)
       cabin('box', '#8c623d', 2.85, .5, .4, .65, .85, 1.8) // stacked firewood under eaves
       // Summit stone cairn, tall mast & fluttering colourful alpine prayer flags attached to the mast.
       const cairn = brush(-339.5, 778)
@@ -409,9 +415,9 @@ export const wildStops: readonly Site[] = [
       bench(brush, -333, 776.6, Math.PI)
     },
     far(draw, ground) {
-      const y = ground({ x: -335, z: 778 })
+      const y = ground({ x: -328.5, z: 778 })
       sketchHouse(draw, -328.5, y, 778, 5.2, 2.7, 4.2, -.25, '#7d5436', '#f1f6fa', 1.8)
-      draw.box(-339.5, y + 3.2, 778, .25, 6.2, .25, 0, '#ffe3a3')
+      draw.box(-339.5, ground({ x: -339.5, z: 778 }) + 3.2, 778, .25, 6.2, .25, 0, '#ffe3a3')
     },
   },
 ]

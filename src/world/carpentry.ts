@@ -4,16 +4,22 @@ import type { Brush } from './palette'
 export type Draw = ReturnType<Brush>
 const cream = '#f6ead0', stone = '#8f897f', glass = '#31505a'
 
+// Centre and pitch of each sheet, including the overhang beyond the walls.
+export function roofSheet(w: number, h: number, d: number, rise: number) {
+  return { width: w + .7, length: Math.hypot(rise, d / 2) * 1.14,
+    y: h + rise * .44, z: d * .28, pitch: Math.atan2(rise, d / 2) }
+}
+
 // Plain gabled building; the ridge runs along x.
 export function gabled(draw: Draw, w: number, h: number, d: number, wall: string, roof: string, trim: string, rise = d * .36) {
   draw('box', stone, 0, -.55, 0, w + .16, 1.5, d + .16)
   draw('box', wall, 0, h / 2, 0, w, h, d)
   draw('gable', wall, 0, h, 0, w, rise, d)
-  const angle = Math.atan2(rise, d / 2), sheet = Math.hypot(rise, d / 2) * 1.14
+  const panel = roofSheet(w, h, d, rise)
   for (const side of [-1, 1]) {
-    draw('box', roof, 0, h + rise * .44, side * d * .28, w + .7, .15, sheet, 0, side * angle)
+    draw('box', roof, 0, panel.y, side * panel.z, panel.width, .15, panel.length, 0, side * panel.pitch)
     for (let i = -Math.floor(w / 1.1); i <= w / 1.1; i++)
-      draw('box', roof, i * .55, h + rise * .44 + .09, side * d * .28, .05, .06, sheet, 0, side * angle)
+      draw('box', roof, i * .55, panel.y + .09, side * panel.z, .05, .06, panel.length, 0, side * panel.pitch)
     for (const end of [-1, 1]) draw('box', trim, end * w / 2, h / 2, side * d / 2, .2, h, .2)
   }
 }
