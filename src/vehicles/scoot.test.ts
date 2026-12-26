@@ -69,66 +69,80 @@ it('keeps one foot off the pedals while reversing', () => {
   expect(lowest).toBeLessThan(.11)
 })
 
-it('alternates both feet on the ground when pivoting in place, and returns to rest afterwards', () => {
+it('steps with one foot on the inside of a static turn and switches feet smoothly when reversing direction', () => {
   const pivot = createPivot()
-  let leftSteps = 0, rightSteps = 0, bothLifted = false
-  let prevL = 0, prevR = 0
+  let rightSteps = 0, prevLift = 0
+  // Turn right: swaps smoothly onto the right foot (+1) and steps repeatedly.
   for (let i = 0; i < 120; i++) {
-    pivot.step(1 / 60, true, 2.45, 0)
-    const [l, r] = pivot.feet
-    if (l.lift > .05 && r.lift > .05) bothLifted = true
-    if (prevL === 0 && l.lift > 0) leftSteps++
-    if (prevR === 0 && r.lift > 0) rightSteps++
-    prevL = l.lift
-    prevR = r.lift
+    pivot.step(1 / 60, true, 2.45, 1)
+    if (prevLift === 0 && pivot.pose.lift > 0) rightSteps++
+    prevLift = pivot.pose.lift
   }
-  expect(bothLifted).toBe(false)
-  expect(pivot.active).toBeGreaterThan(.95)
-  expect(leftSteps).toBeGreaterThanOrEqual(2)
+  expect(pivot.side).toBe(1)
+  expect(pivot.weights[1]).toBeGreaterThan(.95)
+  expect(pivot.weights[0]).toBeLessThan(.05)
   expect(rightSteps).toBeGreaterThanOrEqual(2)
 
-  // Releasing steering settles both feet and fades the pivot stance out.
-  for (let i = 0; i < 90; i++) pivot.step(1 / 60, false, 0, 0)
+  // Turn left: switches smoothly to the left foot (-1) and steps on that side instead.
+  let leftSteps = 0
+  prevLift = 0
+  for (let i = 0; i < 120; i++) {
+    pivot.step(1 / 60, true, -2.45, -1)
+    if (prevLift === 0 && pivot.pose.lift > 0) leftSteps++
+    prevLift = pivot.pose.lift
+  }
+  expect(pivot.side).toBe(-1)
+  expect(pivot.weights[0]).toBeGreaterThan(.95)
+  expect(pivot.weights[1]).toBeLessThan(.05)
+  expect(leftSteps).toBeGreaterThanOrEqual(2)
+
+  // Releasing steering settles the planted foot back to neutral on the same side.
+  for (let i = 0; i < 90; i++) pivot.step(1 / 60, false, 0, -1)
   expect(pivot.active).toBeLessThan(.05)
-  expect(Math.abs(pivot.feet[0].offset)).toBeLessThan(.02)
-  expect(Math.abs(pivot.feet[1].offset)).toBeLessThan(.02)
+  expect(Math.abs(pivot.pose.offset)).toBeLessThan(.02)
 })
 
-it('puts both shoes down while steering at a standstill and lifts the free foot back to the pedal on release', () => {
+it('keeps one shoe on the pedal while pivoting in place, switching planted foot with turn direction', () => {
   const flat: Terrain = {
     height: () => 0, surface: () => 'street',
     resolve: (_, position) => ({ position, blocked: false }),
   }
   const driver = createDriver({ x: 0, z: 0, yaw: 0, speed: 0 }, new Bus())
-  const feetY = () => {
+  const feetLocal = () => {
     driver.model.updateMatrixWorld(true)
-    const ys: number[] = []
+    const shoes: Vector3[] = []
     driver.model.traverse(node => {
-      if (node.name === 'foot') ys.push(node.getWorldPosition(new Vector3()).y)
+      if (node.name === 'foot') shoes.push(driver.model.worldToLocal(node.getWorldPosition(new Vector3())))
     })
-    return ys.sort((a, b) => a - b)
+    // In bicycle space, left is -X and right is +X.
+    return shoes.sort((a, b) => a.x - b.x) as [Vector3, Vector3]
   }
-  // At rest without steering: one shoe on the ground, one on the pedal.
-  driver.step(1 / 60, { throttle: 0, steer: 0, brake: false }, flat)
-  const atRest = feetY()
-  expect(atRest[0]).toBeLessThan(.11)
-  expect(atRest[1]).toBeGreaterThan(.22)
 
-  // Turning while stationary drops the second foot onto the ground and steps alternately.
-  let minSecond = Infinity, maxSecond = 0
+  // Turning right: right shoe steps on the ground, left shoe stays up on the pedal.
+  let minRightY = Infinity, maxRightY = 0, minLeftY = Infinity
   for (let i = 0; i < 90; i++) {
     driver.step(1 / 60, { throttle: 0, steer: 1, brake: false }, flat)
-    if (i < 25) continue
-    const [, high] = feetY()
-    minSecond = Math.min(minSecond, high!)
-    maxSecond = Math.max(maxSecond, high!)
+    if (i < 30) continue
+    const [left, right] = feetLocal()
+    minRightY = Math.min(minRightY, right.y)
+    maxRightY = Math.max(maxRightY, right.y)
+    minLeftY = Math.min(minLeftY, left.y)
   }
-  expect(minSecond).toBeLessThan(.12)
-  expect(maxSecond - minSecond).toBeGreaterThan(.04)
+  expect(minRightY).toBeLessThan(.11)
+  expect(maxRightY - minRightY).toBeGreaterThan(.04)
+  expect(minLeftY).toBeGreaterThan(.22)
 
-  // Releasing steer lifts the second shoe back onto its pedal.
-  for (let i = 0; i < 90; i++) driver.step(1 / 60, { throttle: 0, steer: 0, brake: false }, flat)
-  const settled = feetY()
-  expect(settled[0]).toBeLessThan(.11)
-  expect(settled[1]).toBeGreaterThan(.22)
+  // Turning left: swaps to the left shoe on the ground and lifts the right shoe back onto the pedal.
+  let minLeftGroundY = Infinity, maxLeftGroundY = 0, minRightPedalY = Infinity
+  for (let i = 0; i < 90; i++) {
+    driver.step(1 / 60, { throttle: 0, steer: -1, brake: false }, flat)
+    if (i < 30) continue
+    const [left, right] = feetLocal()
+    minLeftGroundY = Math.min(minLeftGroundY, left.y)
+    maxLeftGroundY = Math.max(maxLeftGroundY, left.y)
+    minRightPedalY = Math.min(minRightPedalY, right.y)
+  }
+  expect(minLeftGroundY).toBeLessThan(.11)
+  expect(maxLeftGroundY - minLeftGroundY).toBeGreaterThan(.04)
+  expect(minRightPedalY).toBeGreaterThan(.22)
 })

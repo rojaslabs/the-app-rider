@@ -255,13 +255,13 @@ export function createModel() {
     const riding = 1 - (feedback.crouch ?? 0)
     const tuck = riding * tucking, stand = riding * (1 - tucking) * standing
     const rock = .075 * stand * Math.sin(phase)
-    const primary: 0 | 1 = (balance?.side ?? -1) < 0 ? 0 : 1
+    const targetSide: -1 | 1 = (balance?.side ?? -1) < 0 ? -1 : 1
     const pivoting = !!balance && !!terrain && balance.foot > .5 && pace < .15 && Math.abs(steer) > .05
-    pivot.step(dt, pivoting, yawRate, primary)
+    if (balance) pivot.step(dt, pivoting, yawRate, targetSide)
+    const activeSupport = balance ? pivot.lean * balance.foot : support
     const p = pivot.active * (balance?.foot ?? 0)
-    const [leftStep, rightStep] = pivot.feet
-    const stepShift = (rightStep.lift - leftStep.lift) * p
-    body.rotation.z = Math.max(-.66, Math.min(.66, corner + wobble + rock)) - support * .145 * (1 - p * .68) + stepShift * .028
+    const stepPose = pivot.pose
+    body.rotation.z = Math.max(-.66, Math.min(.66, corner + wobble + rock)) - activeSupport * .145 - pivot.side * stepPose.lift * p * .022
     perch += (Number(feedback.air !== undefined) - perch) * (1 - Math.exp(-15 * dt))
     const stance = seated(phase, speed < 0 ? { ...feedback, effort: 0 } : feedback, fork.rotation.y, sag, time)
     // Shoulders move inside the corner, eyes stay level and look for the exit.
@@ -288,27 +288,26 @@ export function createModel() {
       // Take weight off the saddle and catch a fall with the shoulders.
       stance.hip.y -= .061 * foot + .04 * jolt
       stance.hip.z -= .108 * foot
-      stance.hip.x += .049 * support
-      stance.chest.x += .014 * support + wobble * .37
+      stance.hip.x += .049 * activeSupport
+      stance.chest.x += .014 * activeSupport + wobble * .37
       stance.chest.z -= .06 * foot + .16 * jolt
       stance.chest.y -= .038 * foot + .085 * jolt
       if (p > 0) {
         stance.look = [(stance.look?.[0] ?? 0) - steer * .35 * p, stance.look?.[1] ?? 0]
-        stance.hip.x -= support * .032 * p + stepShift * .016
-        stance.hip.y += .01 * (leftStep.lift + rightStep.lift) * p
-        stance.chest.x -= support * .01 * p + stepShift * .012
+        stance.hip.y += .012 * stepPose.lift * p
       }
       if (foot > 0) {
         const footRoll: [number, number] = [0, 0]
         const tread: [number, number] = [1, 1]
         const knees: [number, number] = [stance.knees?.[0] ?? 0, stance.knees?.[1] ?? 0]
+        const weights = pivot.weights
         for (const index of [0, 1] as const) {
-          const isPrimary = index === primary, w = isPrimary ? foot : p
+          const w = weights[index] * foot
           if (w <= 0) continue
-          const s = index === 0 ? -1 : 1, step = index === 0 ? leftStep : rightStep
-          const zOff = isPrimary ? offset + step.offset * p : step.offset
-          const liftY = isPrimary ? Math.max(.075 * lift, .068 * step.lift * p) : .068 * step.lift
-          const lat = s * (.43 + .032 * step.lift * (isPrimary ? p : 1))
+          const s = index === 0 ? -1 : 1, isActive = s === pivot.side
+          const zOff = isActive ? offset + stepPose.offset : 0
+          const liftY = isActive ? Math.max(.075 * lift, .072 * stepPose.lift) : 0
+          const lat = s * (.43 + (isActive ? .032 * stepPose.lift * p : 0))
           // Sample the actual sole position, including the kerb, in world space.
           const ankle = model.localToWorld(point(0, .04 + zOff, lat))
           ankle.y = terrain.height(ankle) + .079 + liftY
@@ -318,8 +317,8 @@ export function createModel() {
           shoe.x += s * .105 * Math.sin(Math.PI * w)
           shoe.y += .055 * Math.sin(Math.PI * w)
           footRoll[index] = -body.rotation.z * w
-          tread[index] = Math.min(1, 1 - w + .22 * step.lift * p)
-          if (p > 0) knees[index] = Math.max(knees[index]!, .12 * w * p)
+          tread[index] = Math.min(1, 1 - w + (isActive ? .24 * stepPose.lift * p : 0))
+          if (p > 0) knees[index] = Math.max(knees[index]!, .1 * w * p)
         }
         stance.footRoll = footRoll
         stance.tread = tread

@@ -27,6 +27,10 @@ export function createBalance(initialSpeed: number) {
       planted = true
       side = higherSide || -Math.sign(roll || rate) || -1
     } else if (speed > .32) planted = false
+    else if (planted && pace < .12 && Math.abs(steer) > .05) {
+      // Pivoting in place leans onto the inside foot matching the turn direction.
+      side = steer > 0 ? 1 : -1
+    }
     first = false
     // Speed steadies the bicycle: loose ground rocks it at walking pace, hardly at all when flying down.
     const steady = 1 / (1 + (Math.max(0, pace - 1.5) * .45) ** 2)

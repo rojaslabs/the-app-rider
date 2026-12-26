@@ -30,69 +30,71 @@ export function createScoot() {
 }
 export type Scoot = ReturnType<typeof createScoot>['pose']
 
-const pivotReach = .13, pivotSwing = .15, footRadius = .38, maxOffset = .18
-type FootStep = { offset: number, from: number, to: number, swing: number }
+const pivotReach = .15, pivotSwing = .16, footRadius = .38, maxOffset = .19
 
-// Alternating two-foot shuffle while pivoting the bicycle in place: each planted foot stays
-// anchored to the ground as the frame rotates above it, then lifts in turn to take the next step.
+// Single-foot pivot while turning the bicycle in place: smoothly switches to the inside foot
+// matching the turn direction (left foot for left turns, right foot for right turns), anchors
+// that shoe on the ground as the frame rotates, and lifts it in short steps to keep turning.
 export function createPivot() {
-  const feet: [FootStep, FootStep] = [
-    { offset: 0, from: 0, to: 0, swing: 1 },
-    { offset: 0, from: 0, to: 0, swing: 1 },
-  ]
-  let blend = 0, wasActive = false
+  let offset = 0, from = 0, to = 0, swing = 1
+  let active = 0
+  let weights: [number, number] = [1, 0]
+  let lean = -1
+  let started = false
+  let steppingSide: -1 | 1 = -1
 
-  function lift(foot: FootStep, target: number) {
-    foot.from = foot.offset
-    foot.to = target
-    foot.swing = 0
+  function lift(target: number) {
+    from = offset
+    to = target
+    swing = 0
   }
 
-  function step(dt: number, active: boolean, yawRate: number, primary: 0 | 1) {
+  function step(dt: number, turning: boolean, yawRate: number, side: -1 | 1) {
+    const targetIndex: 0 | 1 = side < 0 ? 0 : 1
+    if (!started) {
+      weights = targetIndex === 0 ? [1, 0] : [0, 1]
+      lean = side
+      steppingSide = side
+      started = true
+    }
     if (dt <= 0) return
-    if (active && !wasActive && blend < .2) {
-      // Pre-position the descending foot at the start of its stride so both feet alternate naturally.
-      const secondary: 0 | 1 = primary === 0 ? 1 : 0
-      const side = secondary === 0 ? -1 : 1, dir = Math.sign(yawRate)
-      if (dir) feet[secondary]!.offset = side * dir * pivotReach
+    if (side !== steppingSide) {
+      // Fresh foot coming down on the new side starts centred and ready to push.
+      steppingSide = side
+      offset = from = to = 0
+      swing = 1
     }
-    wasActive = active
-    blend += (Number(active) - blend) * (1 - Math.exp(-(active ? 10 : 7) * dt))
-    if (blend < .002 && !active) {
-      blend = 0
-      for (const f of feet) { f.offset = f.from = f.to = 0; f.swing = 1 }
-      return
-    }
-    const dYaw = active ? yawRate * dt : 0
-    const order: readonly (0 | 1)[] = primary === 0 ? [0, 1] : [1, 0]
-    for (const index of order) {
-      const f = feet[index]!, other = feet[1 - index]!, side = index === 0 ? -1 : 1
-      if (f.swing < 1) {
-        f.swing = Math.min(1, f.swing + dt / pivotSwing)
-        const s = f.swing * f.swing * (3 - 2 * f.swing)
-        f.offset = f.from + (f.to - f.from) * s
-      } else if (active && Math.abs(dYaw) > 1e-6) {
-        f.offset = Math.max(-maxOffset, Math.min(maxOffset, f.offset - side * dYaw * footRadius))
-        if (Math.abs(f.offset) >= pivotReach && other.swing === 1) {
-          lift(f, -Math.sign(f.offset) * pivotReach)
-        }
-      } else if (!active) {
-        if (Math.abs(f.offset) > .02 && other.swing === 1) lift(f, 0)
-        else f.offset *= Math.exp(-8 * dt)
-      }
-    }
-  }
+    const swap = 1 - Math.exp(-12 * dt)
+    weights[0] += ((targetIndex === 0 ? 1 : 0) - weights[0]) * swap
+    weights[1] += ((targetIndex === 1 ? 1 : 0) - weights[1]) * swap
+    if (weights[0] < .002) weights[0] = 0
+    if (weights[1] < .002) weights[1] = 0
+    if (weights[0] > .998) weights[0] = 1
+    if (weights[1] > .998) weights[1] = 1
+    lean += (side - lean) * (1 - Math.exp(-9 * dt))
+    active += (Number(turning) - active) * (1 - Math.exp(-(turning ? 10 : 7) * dt))
 
-  const pose = (index: 0 | 1) => {
-    const f = feet[index]!
-    return { offset: f.offset, lift: f.swing < 1 ? Math.sin(Math.PI * f.swing) : 0 }
+    const dYaw = turning ? yawRate * dt : 0
+    if (swing < 1) {
+      swing = Math.min(1, swing + dt / pivotSwing)
+      const s = swing * swing * (3 - 2 * swing)
+      offset = from + (to - from) * s
+    } else if (turning && weights[targetIndex] > .7 && Math.abs(dYaw) > 1e-6) {
+      // Keep the inside shoe anchored to the ground as the bicycle rotates around it.
+      offset = Math.max(-maxOffset, Math.min(maxOffset, offset - side * dYaw * footRadius))
+      if (Math.abs(offset) >= pivotReach) lift(-Math.sign(offset) * pivotReach)
+    } else if (!turning) {
+      if (Math.abs(offset) > .02) lift(0)
+      else offset *= Math.exp(-8 * dt)
+    }
   }
 
   return {
     step,
-    get active() { return blend },
-    get feet(): readonly [{ offset: number, lift: number }, { offset: number, lift: number }] {
-      return [pose(0), pose(1)]
-    },
+    get active() { return active },
+    get lean() { return lean },
+    get side() { return steppingSide },
+    get weights(): readonly [number, number] { return weights },
+    get pose() { return { offset, lift: swing < 1 ? Math.sin(Math.PI * swing) : 0 } },
   }
 }
