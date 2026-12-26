@@ -2,7 +2,7 @@
 // the time between frames, never at what the card is: a fast one stays at full sharpness for ever.
 export const steady = {
   levels: [1, .88, .77, .68, .6], // of the sharpness that the screen allows
-  window: 40, // frames looked at before deciding anything
+  window: 30, // frames looked at before deciding anything
   late: 17.9, early: 17.2, // milliseconds per frame, on average, to go down or to be fine
   calm: 6000, // that long without a late frame before trying to go up
   patience: 120_000, // the longest it waits to try again something that did not work
@@ -22,7 +22,9 @@ export function createSteady() {
       times.push(ms)
       if (times.length < steady.window) return false
       // A handful of slow frames belong to the scenery being built, not to the number of pixels.
-      const sorted = times.splice(0).sort((a, b) => a - b).slice(0, -Math.ceil(steady.window * .08)), mean = sorted.reduce((sum, v) => sum + v, 0) / sorted.length
+      // Ignore one isolated stall, but count repeated missed refreshes even on a 60 Hz screen.
+      const sorted = times.splice(0).sort((a, b) => a - b).slice(0, -1)
+      const mean = sorted.reduce((sum, v) => sum + Math.min(v, 50), 0) / sorted.length
       if (clock < rest) return false
       if (mean > steady.late) {
         good = 0

@@ -78,7 +78,8 @@ function softwareOnly() {
   return typeof name === 'string' && /swiftshader|llvmpipe|software/i.test(name)
 }
 const software = softwareOnly()
-const renderer = new T.WebGLRenderer({ canvas, antialias: !software })
+// The scene already gets MSAA in the HDR target. The canvas only receives a fullscreen pass.
+const renderer = new T.WebGLRenderer({ canvas, antialias: false })
 renderer.shadowMap.enabled = true
 // Asking about errors makes the page wait for each shader the first time that it is used.
 renderer.debug.checkShaderErrors = import.meta.env.DEV
@@ -309,7 +310,7 @@ function soften() {
   if (post.enabled) {
     renderer.setViewport(0, 0, innerWidth, innerHeight)
     canvas.style.transform = ''
-    post.resize(innerWidth * scale, innerHeight * scale, ratio)
+    post.resize(innerWidth, innerHeight, ratio, scale)
     return
   }
   renderer.setViewport(0, 0, innerWidth * scale, innerHeight * scale)
@@ -538,7 +539,8 @@ function tick(now: number) {
     const { position, rotation } = driver.model
     material.axle.set(position.x, position.z, Math.sin(rotation.y), Math.cos(rotation.y))
   }
-  if (software && frame++ % 6 === 0) renderer.shadowMap.needsUpdate = true
+  renderer.shadowMap.autoUpdate = !software && sharpness.scale === 1
+  if (frame++ % (software ? 6 : 2) === 0) renderer.shadowMap.needsUpdate = true
   puddles?.update(renderer, scene, rig.camera, { ...driver.focus, yaw: pose.yaw }, wet, dt)
   post.update(sky)
   post.render()

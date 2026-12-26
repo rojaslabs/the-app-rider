@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest'
 import { createSteady, steady } from './steady'
 
+it('reacts to a missed refresh every six frames', () => {
+  const o = createSteady()
+  for (let i = 0; i < steady.window; i++) o.frame(i % 6 ? 1000 / 60 : 1000 / 30)
+  expect(o.scale).toBeLessThan(1)
+})
+
 // A screen of 60 Hz and a card that needs `fixed` milliseconds plus `pixels` more at full sharpness.
 function play(cost: (scale: number, second: number) => number, seconds: number) {
   const o = createSteady(), scales: number[] = [], beat = 1000 / 60

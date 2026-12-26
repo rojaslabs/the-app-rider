@@ -106,9 +106,19 @@ export function createPost(renderer: WebGLRenderer, scene: Scene, camera: Perspe
 
   return {
     enabled: true,
-    resize(w: number, h: number, ratio: number) {
-      composer.setPixelRatio(ratio)
-      composer.setSize(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)))
+    resize(w: number, h: number, ratio: number, scale: number) {
+      // Keep the scene detailed while reducing the cost of the blur chain under load.
+      const width = Math.max(1, Math.round(w * ratio * scale))
+      const height = Math.max(1, Math.round(h * ratio * scale))
+      const samples = scale === 1 ? 4 : scale >= .88 ? 2 : 0
+      for (const buffer of [composer.readBuffer, composer.writeBuffer]) {
+        if (buffer.samples !== samples) {
+          buffer.dispose()
+          buffer.samples = samples
+        }
+      }
+      composer.setSize(width, height)
+      if (scale < 1) bloom.setSize(Math.ceil(width / 2), Math.ceil(height / 2))
     },
     update(sky: Pick<Sky, 'night' | 'rain' | 'cover' | 'sun'>) {
       const p = bloomParams(sky)
