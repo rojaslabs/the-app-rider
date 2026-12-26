@@ -2,7 +2,7 @@ import { halfWheelbase } from './contact'
 import type { Balance } from './balance'
 import { createLoads } from './loads'
 import { turnRate } from './motion'
-import type { Scoot } from './scoot'
+import { createPivot, type Scoot } from './scoot'
 import type { DriveFeedback, Point, Terrain } from '../core/contracts'
 import {
   AdditiveBlending, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry,
@@ -221,6 +221,7 @@ export function createModel() {
   let tucking = 0
   // How far off the saddle, 0..1.
   let perch = 0
+  const pivot = createPivot()
   function animate(dt: number, speed: number, steer: number, phase: number,
     feedback: DriveFeedback, distance: number, sag = 0, balance?: Balance & Partial<Scoot>, terrain?: Terrain,
     springs: readonly [number, number] = [0, 0], nimble = 1, arm?: Arm) {
@@ -254,7 +255,13 @@ export function createModel() {
     const riding = 1 - (feedback.crouch ?? 0)
     const tuck = riding * tucking, stand = riding * (1 - tucking) * standing
     const rock = .075 * stand * Math.sin(phase)
-    body.rotation.z = Math.max(-.66, Math.min(.66, corner + wobble + rock)) - support * .145
+    const primary: 0 | 1 = (balance?.side ?? -1) < 0 ? 0 : 1
+    const pivoting = !!balance && !!terrain && balance.foot > .5 && pace < .15 && Math.abs(steer) > .05
+    pivot.step(dt, pivoting, yawRate, primary)
+    const p = pivot.active * (balance?.foot ?? 0)
+    const [leftStep, rightStep] = pivot.feet
+    const stepShift = (rightStep.lift - leftStep.lift) * p
+    body.rotation.z = Math.max(-.66, Math.min(.66, corner + wobble + rock)) - support * .145 * (1 - p * .68) + stepShift * .028
     perch += (Number(feedback.air !== undefined) - perch) * (1 - Math.exp(-15 * dt))
     const stance = seated(phase, speed < 0 ? { ...feedback, effort: 0 } : feedback, fork.rotation.y, sag, time)
     // Shoulders move inside the corner, eyes stay level and look for the exit.
@@ -285,20 +292,38 @@ export function createModel() {
       stance.chest.x += .014 * support + wobble * .37
       stance.chest.z -= .06 * foot + .16 * jolt
       stance.chest.y -= .038 * foot + .085 * jolt
+      if (p > 0) {
+        stance.look = [(stance.look?.[0] ?? 0) - steer * .35 * p, stance.look?.[1] ?? 0]
+        stance.hip.x -= support * .032 * p + stepShift * .016
+        stance.hip.y += .01 * (leftStep.lift + rightStep.lift) * p
+        stance.chest.x -= support * .01 * p + stepShift * .012
+      }
       if (foot > 0) {
-        // Sample the actual sole position, including the kerb, in world space.
-        const index = side < 0 ? 0 : 1
-        const ankle = model.localToWorld(point(0, .04 + offset, side * .43))
-        ankle.y = terrain.height(ankle) + .079 + .075 * lift
-        rider.group.worldToLocal(ankle)
-        const shoe = stance.feet[index]!
-        shoe.lerp(ankle, foot)
-        shoe.x += side * .105 * Math.sin(Math.PI * foot)
-        shoe.y += .055 * Math.sin(Math.PI * foot)
-        stance.footRoll = [0, 0]
-        stance.footRoll[index] = -body.rotation.z * foot
-        stance.tread = [1, 1]
-        stance.tread[index] = 1 - foot
+        const footRoll: [number, number] = [0, 0]
+        const tread: [number, number] = [1, 1]
+        const knees: [number, number] = [stance.knees?.[0] ?? 0, stance.knees?.[1] ?? 0]
+        for (const index of [0, 1] as const) {
+          const isPrimary = index === primary, w = isPrimary ? foot : p
+          if (w <= 0) continue
+          const s = index === 0 ? -1 : 1, step = index === 0 ? leftStep : rightStep
+          const zOff = isPrimary ? offset + step.offset * p : step.offset
+          const liftY = isPrimary ? Math.max(.075 * lift, .068 * step.lift * p) : .068 * step.lift
+          const lat = s * (.43 + .032 * step.lift * (isPrimary ? p : 1))
+          // Sample the actual sole position, including the kerb, in world space.
+          const ankle = model.localToWorld(point(0, .04 + zOff, lat))
+          ankle.y = terrain.height(ankle) + .079 + liftY
+          rider.group.worldToLocal(ankle)
+          const shoe = stance.feet[index]!
+          shoe.lerp(ankle, w)
+          shoe.x += s * .105 * Math.sin(Math.PI * w)
+          shoe.y += .055 * Math.sin(Math.PI * w)
+          footRoll[index] = -body.rotation.z * w
+          tread[index] = Math.min(1, 1 - w + .22 * step.lift * p)
+          if (p > 0) knees[index] = Math.max(knees[index]!, .12 * w * p)
+        }
+        stance.footRoll = footRoll
+        stance.tread = tread
+        stance.knees = knees
       }
     }
     if (arm && terrain) {
