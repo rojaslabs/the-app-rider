@@ -15,6 +15,9 @@ export const teleportTexts = {
   arrived: 'Teletransportado a',
   groups: { island: 'Isla Brisa y Playa Brisa', valley: 'Valle del Junco' },
   quick: 'Pruebas rápidas de cielo',
+  golden: 'Hora dorada (17:24)',
+  pink: 'Hora rosa (19:12)',
+  blue: 'Hora azul (20:09)',
   comets: 'Noche estrellada (cometas)',
   rainbow: 'Tras la lluvia (arcoíris)',
 } as const

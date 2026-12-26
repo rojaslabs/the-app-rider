@@ -28,24 +28,28 @@ const morning: Tones = {
   key: '#ffdfa4', above: '#acc6fc', below: '#dfada0', keyPower: 3.5, fillPower: 1.5, night: 0, haze: .13,
 }
 const golden: Tones = {
-  horizon: '#ffb676', zenith: '#4a7fc0', glow: '#ffa552', mist: '#f7b888', light: '#ffd4a0', shade: '#a6a3c4',
-  key: '#ffab5c', above: '#b4b2ea', below: '#e0937c', keyPower: 3.7, fillPower: 1.7, night: 0, haze: .18,
+  horizon: '#ffb870', zenith: '#467ec2', glow: '#ffa44a', mist: '#f6b984', light: '#ffd49e', shade: '#a4a0c4',
+  key: '#ffab56', above: '#b4b2ea', below: '#e0937c', keyPower: 3.7, fillPower: 1.7, night: 0, haze: .18,
 }
 const sunset: Tones = {
   horizon: '#ff7f4a', zenith: '#4b4a92', glow: '#ff5f33', mist: '#d9786a', light: '#ff9c78', shade: '#65598f',
-  key: '#ff7a3d', above: '#cdb2d8', below: '#d98f78', keyPower: 3.6, fillPower: 2.3, night: .18, haze: .24,
+  key: '#ff7a3d', above: '#cdb2d8', below: '#d98f78', keyPower: 3.5, fillPower: 2.2, night: .16, haze: .23,
 }
-const dusk: Tones = {
-  horizon: '#a2587c', zenith: '#1b2456', glow: '#c2456a', mist: '#5d466f', light: '#76608f', shade: '#2d2f58',
-  key: '#a58ad0', above: '#6d72b8', below: '#54406a', keyPower: .7, fillPower: 1.55, night: .7, haze: .28,
+const pink: Tones = {
+  horizon: '#ff92b4', zenith: '#55529e', glow: '#ff729e', mist: '#e59cb8', light: '#ffb8ce', shade: '#6c5a94',
+  key: '#ff98b6', above: '#d6a8de', below: '#c8889e', keyPower: 2.1, fillPower: 2.05, night: .34, haze: .26,
+}
+const blueHour: Tones = {
+  horizon: '#3f6cc0', zenith: '#11255e', glow: '#5484db', mist: '#315494', light: '#5d86cc', shade: '#1c2d5c',
+  key: '#80aaf2', above: '#4f7acc', below: '#324a7d', keyPower: .95, fillPower: 1.65, night: .74, haze: .28,
 }
 const dawn: Tones = {
   horizon: '#ffae8c', zenith: '#4067a8', glow: '#ff9a72', mist: '#e0a796', light: '#ffc9ae', shade: '#7f86b2',
   key: '#ffab7c', above: '#9aa7dc', below: '#b98484', keyPower: 1.9, fillPower: 1.15, night: .25, haze: .3,
 }
 const track: readonly (readonly [hour: number, tones: Tones])[] = [
-  [0, night], [5, night], [6.4, dawn], [8.2, morning], [11.5, noon], [14.5, noon], [17.2, golden],
-  [18.9, sunset], [20.05, dusk], [21, night], [24, night],
+  [0, night], [5, night], [6.4, dawn], [8.2, morning], [11.5, noon], [14.5, noon], [17.4, golden],
+  [18.55, sunset], [19.2, pink], [20.15, blueHour], [21.1, night], [24, night],
 ]
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
