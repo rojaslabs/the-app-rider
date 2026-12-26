@@ -71,8 +71,8 @@ const skyFragment = atmosphere + `
         float tm=clockTime+offset;
         float id=floor(tm/period);
         float ph=fract(tm/period);
-        float active=smoothstep(0.,.06,ph)*smoothstep(.34,.24,ph);
-        if(active>.001){
+        float alive=smoothstep(0.,.06,ph)*smoothstep(.34,.24,ph);
+        if(alive>.001){
           float progress=clamp(ph/.34,0.,1.);
           float az=hash(vec3(id,float(k)*17.3,4.1))*6.2831853;
           float el=.36+hash(vec3(id,float(k)*9.7,8.3))*.44;
@@ -91,7 +91,7 @@ const skyFragment = atmosphere + `
           float streak=exp(-perp*280.)*pow(along,2.2)*smoothstep(0.,.14,along)*1.35;
           float shimmer=.82+.18*sin(clockTime*18.+along*32.+id*5.);
           vec3 cometCol=mix(vec3(.58,.86,1.),vec3(1.,.96,.84),pow(along,1.6));
-          color+=cometCol*(coma+streak*shimmer)*active*stars*smoothstep(.04,.22,ray.y)*(1.-cover);
+          color+=cometCol*(coma+streak*shimmer)*alive*stars*smoothstep(.04,.22,ray.y)*(1.-cover);
         }
       }
     }
