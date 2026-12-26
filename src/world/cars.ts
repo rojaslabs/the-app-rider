@@ -102,7 +102,8 @@ export function carKit() {
     body.lineTo(-1.5, 1.02)
     body.quadraticCurveTo(-2.04, 1.01, -2.1, .84)
     body.quadraticCurveTo(-2.18, .48, -2.06, .36)
-    hull(body, paint, 1.78, .13)
+    // Leave metal between the top of the arch and the hood on the inset side face.
+    hull(body, paint, 1.78, .035)
 
     const cabin = new Shape()
     cabin.moveTo(.92, .96)
@@ -110,31 +111,40 @@ export function carKit() {
     cabin.quadraticCurveTo(-.3, 1.54, -.9, 1.46)
     cabin.quadraticCurveTo(-1.2, 1.36, -1.55, .98)
     cabin.lineTo(.92, .96)
-    hull(cabin, glass, 1.56, .08)
+    hull(cabin, glass, 1.56, .035)
+    // The greenhouse narrows towards the roof. Keep the pillars on that same taper.
+    const windows = loose.at(-1)!.geometry.getAttribute('position')
+    for (let i = 0; i < windows.count; i++) {
+      windows.setX(i, windows.getX(i) * (1 - .24 * (windows.getY(i) - 1)))
+    }
     const roof = new Shape()
     roof.moveTo(.36, 1.43)
     roof.quadraticCurveTo(.3, 1.5, .18, 1.505)
     roof.quadraticCurveTo(-.3, 1.57, -.92, 1.48)
     roof.lineTo(-1.04, 1.42)
     roof.quadraticCurveTo(-.3, 1.49, .36, 1.43)
-    hull(roof, paint, 1.6, .03)
+    hull(roof, paint, 1.44, .018)
 
     // Underside and wheel wells.
     box(trim, 1.5, .28, 3.9, 0, .46, 0, .05)
     for (const side of [-1, 1]) {
       const edge = side * .775
-      bar(paint, new Vector3(edge, .98, .91), new Vector3(edge, 1.43, .37), .03)
-      bar(paint, new Vector3(side * .785, 1, -.3), new Vector3(side * .775, 1.47, -.32), .034)
-      bar(paint, new Vector3(edge, 1, -1.5), new Vector3(edge, 1.41, -.98), .055)
+      const top = side * .7
+      bar(paint, new Vector3(edge, .98, .91), new Vector3(top, 1.43, .37), .04)
+      bar(trim, new Vector3(side * .785, 1, -.3), new Vector3(top, 1.47, -.32), .034)
+      bar(paint, new Vector3(edge, 1, -1.5), new Vector3(top, 1.43, -.98), .055)
       bar(chrome, new Vector3(side * .8, .995, .92), new Vector3(side * .8, 1.02, -1.52), .014)
       // Door seams, handles, side strip and mirror.
-      for (const at of [.86, -.3, -.98]) box(trim, .008, .54, .014, side * .891, .72, at, .003)
+      for (const at of [.8, -.3, -.8]) box(trim, .008, .5, .014, side * .891, .72, at, .003)
       for (const at of [.02, -.72]) box(chrome, .022, .032, .15, side * .9, .87, at, .01)
       box(chrome, .016, .028, 1.55, side * .892, .57, 0, .007)
       bar(trim, new Vector3(side * .84, 1.02, .78), new Vector3(side * .97, 1.07, .74), .02)
       box(paint, .09, .12, .18, side * 1.0, 1.09, .73, .04)
 
-      for (const at of [-1.3, 1.3]) wheel(side, .8, at, .355)
+      for (const at of [-1.3, 1.3]) {
+        add(new CylinderGeometry(.453, .453, .04, 20, 1, false, 0, Math.PI), trim, side * .67, .34, at).rotation.z = Math.PI / 2
+        wheel(side, .8, at, .355)
+      }
 
       oval(lamps.front, .15, .1, .05, side * .6, .69, 2.105)
       add(new TorusGeometry(.125, .018, 8, 24), chrome, side * .6, .69, 2.125).scale.set(1.2, .82, 1)
