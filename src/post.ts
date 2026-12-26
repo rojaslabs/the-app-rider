@@ -2,7 +2,9 @@ import { HalfFloatType, ShaderChunk, Vector2, WebGLRenderTarget, type Perspectiv
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 import type { Sky } from './world/sky'
 
 let fogInstalled = false
@@ -97,20 +99,24 @@ export function createPost(renderer: WebGLRenderer, scene: Scene, camera: Perspe
 
   const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 })
   const composer = new EffectComposer(renderer, target)
+  composer.setPixelRatio(1)
   const renderPass = new RenderPass(scene, camera)
   const bloom = new UnrealBloomPass(new Vector2(1, 1), .22, .56, 1.0)
   const output = new OutputPass()
+  const fxaa = new ShaderPass(FXAAShader)
+  fxaa.enabled = false
   composer.addPass(renderPass)
   composer.addPass(bloom)
   composer.addPass(output)
+  composer.addPass(fxaa)
 
   return {
     enabled: true,
     resize(w: number, h: number, ratio: number, scale: number) {
-      // Keep the scene detailed while reducing the cost of the blur chain under load.
+      // Prefer crisp hardware MSAA 4x; only fall back to FXAA when dynamic scaling lowers MSAA.
       const width = Math.max(1, Math.round(w * ratio * scale))
       const height = Math.max(1, Math.round(h * ratio * scale))
-      const samples = scale === 1 ? 4 : scale >= .88 ? 2 : 0
+      const samples = scale >= .85 ? 4 : 2
       for (const buffer of [composer.readBuffer, composer.writeBuffer]) {
         if (buffer.samples !== samples) {
           buffer.dispose()
@@ -118,7 +124,11 @@ export function createPost(renderer: WebGLRenderer, scene: Scene, camera: Perspe
         }
       }
       composer.setSize(width, height)
-      if (scale < 1) bloom.setSize(Math.ceil(width / 2), Math.ceil(height / 2))
+      fxaa.enabled = samples < 4
+      fxaa.material.uniforms['resolution']!.value.set(1 / width, 1 / height)
+      // At sustained load, skip the blur chain while keeping HDR and tone mapping.
+      bloom.enabled = scale >= .77
+      if (bloom.enabled && scale < 1) bloom.setSize(Math.ceil(width / 2), Math.ceil(height / 2))
     },
     update(sky: Pick<Sky, 'night' | 'rain' | 'cover' | 'sun'>) {
       const p = bloomParams(sky)
@@ -127,10 +137,13 @@ export function createPost(renderer: WebGLRenderer, scene: Scene, camera: Perspe
       bloom.radius = p.radius
       renderer.toneMappingExposure = p.exposure
     },
-    render() { composer.render() },
+    render() {
+      composer.render()
+    },
     dispose() {
       bloom.dispose()
       output.dispose()
+      fxaa.dispose()
       target.dispose()
       composer.dispose()
     },

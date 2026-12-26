@@ -24,6 +24,9 @@ it('reuses the same grass until crossing a cell and leaves wheel marks only on c
   }
   grass.update({ x: 11, z: 8 }, 0, .016, true)
   expect(samples - before).toBeLessThanOrEqual(90)
+  let furthestAhead = 0
+  for (let i = 0; i < roots.count; i++) if (roots.getW(i)) furthestAhead = Math.max(furthestAhead, p.z - roots.getZ(i))
+  expect(furthestAhead).toBeGreaterThan(25)
 })
 
 it('skips roads, paths and submerged grass', () => {

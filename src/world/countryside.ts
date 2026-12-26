@@ -37,7 +37,7 @@ export function createCountryside({ kit, light = false, dress, dropped }: Option
   root.name = 'countryside'
   still(root)
   const { size } = plot
-  const reach = light ? { near: 34, low: 0, keep: 70 } : { near: 86, low: 58, keep: 40 }
+  const reach = light ? { near: 34, low: 0, keep: 70 } : { near: 112, low: 78, keep: 36 }
   // Everything far away in two draws: the land, and what stands on it.
   const land = createCrowd(paint(), 520, 102_000, 540_000), things = createCrowd(plain, 340, 450_000, 1_560_000)
   land.mesh.receiveShadow = true

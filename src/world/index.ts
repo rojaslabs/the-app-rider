@@ -51,11 +51,11 @@ export function createWorld(scene: Scene, options: Options = {}): Scenery {
   function thin(at: Point) {
     for (const { area, spot, nodes, rough } of areas) {
       const away = Math.hypot(at.x - spot.x, at.z - spot.z)
-      area.visible = away < 300
+      area.visible = away < 138
       rough?.show(!area.visible)
-      if (!options.light) for (const node of nodes) node.visible = away < 150
+      if (!options.light) for (const node of nodes) node.visible = away < 86
     }
-    const near = Math.hypot(Math.max(0, Math.abs(at.x - 22) - 50), Math.max(0, Math.abs(at.z - 14) - 45)) < 110
+    const near = Math.hypot(Math.max(0, Math.abs(at.x - 22) - 50), Math.max(0, Math.abs(at.z - 14) - 45)) < 88
     if (!options.light) for (const node of lawn) node.visible = near
   }
   if (typeof document !== 'undefined') root.add(shopSigns(), roadSigns())
@@ -70,11 +70,11 @@ export function createWorld(scene: Scene, options: Options = {}): Scenery {
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.normalBias = .055
   sun.shadow.bias = -.00045
-  sun.shadow.radius = 1.15
+  sun.shadow.radius = 2.2
   const fill = new HemisphereLight()
   root.add(groundMesh(), ...stretches.filter(inPlot).map(roadMesh), parkedCars(), sun, sun.target, fill)
 
-  const right = new Vector3(), above = new Vector3(), centre = new Vector3()
+  const right = new Vector3(), above = new Vector3(), centre = new Vector3(), shadowSun = new Vector3()
   // Light, fog and wet ground for one moment. Shadows are drawn around the rider.
   function setSky(sky: Sky, focus: { x: number, y: number, z: number } = { x: 22, y: 0, z: 8 }, wet = sky.rain) {
     mist.color.copy(sky.mist)
@@ -87,15 +87,20 @@ export function createWorld(scene: Scene, options: Options = {}): Scenery {
     fill.color.copy(sky.above)
     fill.groundColor.copy(sky.below)
     fill.intensity = sky.fillPower
-    // Move in whole shadow texels, or edges would crawl while riding.
+    // Hold the shadow frustum orientation steady until the sun has moved ~0.25 deg; otherwise
+    // tiny per-frame sun rotations cause texels to shimmer far from the world origin.
+    if (shadowSun.lengthSq() === 0 || shadowSun.dot(sky.sun) < .99999) shadowSun.copy(sky.sun).normalize()
+    // Move in whole shadow texels along the exact light-camera axes so edges never crawl while riding.
     const texel = 2 * reach / sun.shadow.mapSize.x
-    right.set(-sky.sun.z, 0, sky.sun.x).normalize()
-    above.crossVectors(sky.sun, right)
+    right.set(shadowSun.z, 0, -shadowSun.x).normalize()
+    above.crossVectors(shadowSun, right)
     centre.set(focus.x, focus.y, focus.z)
-    const u = Math.round(centre.dot(right) / texel) * texel, v = Math.round(centre.dot(above) / texel) * texel
-    centre.copy(sky.sun).multiplyScalar(new Vector3(focus.x, focus.y, focus.z).dot(sky.sun)).addScaledVector(right, u).addScaledVector(above, v)
+    const u = Math.round(centre.dot(right) / texel) * texel
+    const v = Math.round(centre.dot(above) / texel) * texel
+    const w = Math.round(centre.dot(shadowSun) / texel) * texel
+    centre.copy(shadowSun).multiplyScalar(w).addScaledVector(right, u).addScaledVector(above, v)
     sun.target.position.copy(centre)
-    sun.position.copy(centre).addScaledVector(sky.sun, 95)
+    sun.position.copy(centre).addScaledVector(shadowSun, 95)
     climate.wet.value = wet
     climate.rain.value = sky.rain
     climate.night.value = sky.night
