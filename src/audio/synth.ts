@@ -214,8 +214,8 @@ export function createSynth(context: BaseAudioContext) {
       }
       else if (kind === 'gravel') {
         // Stones clicking against each other and against the rim.
-        for (let i = 0; i < Math.min(4, 1 + strength); i++) blip(1400 + Math.random() * 1500, .02 + .025 * Math.random(), .02, Math.random() * .07)
-        hiss(1700 + Math.random() * 600, Math.min(.09, .025 + .014 * strength), .06)
+        for (let i = 0; i < Math.min(3, 1 + strength); i++) blip(1400 + Math.random() * 1400, .014 + .018 * Math.random(), .02, Math.random() * .07)
+        hiss(1650 + Math.random() * 550, Math.min(.055, .018 + .009 * strength), .055)
       }
       // A bleat is one note that trembles.
       else if (kind === 'bleat') for (let i = 0; i < 9; i++) blip(395 + 36 * (i % 2) + 40 * strength - i * 5, .1 * (1 - i / 11), .07, i * .052)

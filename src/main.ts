@@ -417,7 +417,7 @@ function tick(now: number) {
     const stones = gravel?.update(dt, { x: focus.x, z: focus.z, yaw: -rotation.y, speed, skid }) ?? 0
     if (stones && now > nextStone) {
       audio.cue('gravel', stones)
-      nextStone = now + 60
+      nextStone = now + 130
     }
     const struck = props.update(dt, { x: position.x, z: position.z, yaw: -rotation.y, speed })
     if (struck) {

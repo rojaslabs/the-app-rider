@@ -10,8 +10,9 @@ export function crackle(length: number, rate: number, grain: number, random = Ma
   }
   let power = 0
   for (const v of samples) power += v * v
-  const level = .5 / Math.sqrt(power / length)
-  for (let i = 0; i < length; i++) samples[i]! *= level
+  const level = .42 / Math.sqrt(power / length)
+  // Softly tame impulsive crackle peaks so coarse dirt/gravel never clips or saturates.
+  for (let i = 0; i < length; i++) samples[i] = Math.tanh(samples[i]! * level * 1.15) * .85
   return samples
 }
 

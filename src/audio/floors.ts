@@ -41,28 +41,28 @@ export const floorSounds: Readonly<Record<Exclude<Floor, 'crop'> | `crop:${Crop}
     level: 5.5, pace: 6, seams: { every: 1.2, hit: { tones: [[172, 118, .17, .05]], noise: [1250, 1.2, .15, .022] } }, wet: { hiss: .15, hush: 0 },
     skid: { grain: .2, shape: 'bandpass', hz: 1500, q: 1.4, gain: .5 }, brake: { grain: .1, shape: 'bandpass', hz: 1100, q: 1, gain: .08 },
   },
-  // Fine crunch with a pebble now and then.
+  // Fine crunch with a pebble now and then (kept warm and smooth so dirt trails never saturate).
   trail: {
-    roll: [{ grain: .55, shape: 'lowpass', hz: 640, rise: 22, q: .5, gain: .3 }, { grain: .8, shape: 'bandpass', hz: 1700, rise: 25, q: .9, gain: .075 }],
-    level: 2.2, pace: 5, loose: [{ every: 2.6, hit: pebble }], corner: .3, wet: { hiss: .035, hush: .45 },
-    skid: { grain: .6, shape: 'bandpass', hz: 820, q: .7, gain: .5 }, brake: { grain: .5, shape: 'bandpass', hz: 900, q: .7, gain: .1 },
+    roll: [{ grain: .42, shape: 'lowpass', hz: 540, rise: 18, q: .5, gain: .23 }, { grain: .62, shape: 'bandpass', hz: 1500, rise: 22, q: .8, gain: .045 }],
+    level: 1.05, pace: 5, loose: [{ every: 3.2, hit: pebble }], corner: .25, wet: { hiss: .035, hush: .45 },
+    skid: { grain: .55, shape: 'bandpass', hz: 760, q: .7, gain: .36 }, brake: { grain: .45, shape: 'bandpass', hz: 840, q: .7, gain: .08 },
   },
   // Coarse and loose: it gives way in every turn.
   gravel: {
-    roll: [{ grain: .85, shape: 'bandpass', hz: 800, rise: 22, q: .6, gain: .6 }, { grain: .9, shape: 'bandpass', hz: 1900, rise: 20, q: 1, gain: .11 }, { grain: .4, shape: 'lowpass', hz: 280, gain: .16 }],
-    level: 0.94, pace: 4.2, loose: [{ every: 1.1, hit: pebble }, { every: 1.9, hit: { tones: [[980, 700, .09, .035]], noise: [1350, 1.2, .16, .04] } }], corner: .7, wet: { hiss: .035, hush: .22 },
-    skid: { grain: .85, shape: 'bandpass', hz: 760, q: .6, gain: .62 }, brake: { grain: .8, shape: 'bandpass', hz: 950, q: .7, gain: .16 },
+    roll: [{ grain: .68, shape: 'bandpass', hz: 740, rise: 20, q: .6, gain: .4 }, { grain: .75, shape: 'bandpass', hz: 1750, rise: 18, q: .9, gain: .07 }, { grain: .35, shape: 'lowpass', hz: 260, gain: .13 }],
+    level: .58, pace: 4.2, loose: [{ every: 1.5, hit: pebble }, { every: 2.4, hit: { tones: [[980, 700, .06, .035]], noise: [1300, 1.2, .11, .038] } }], corner: .65, wet: { hiss: .035, hush: .22 },
+    skid: { grain: .7, shape: 'bandpass', hz: 720, q: .6, gain: .44 }, brake: { grain: .65, shape: 'bandpass', hz: 900, q: .7, gain: .12 },
   },
   // A soft, muffled brush.
   grass: {
-    roll: [{ grain: .35, shape: 'bandpass', hz: 430, rise: 22, q: .5, gain: .3 }, { grain: .5, shape: 'bandpass', hz: 1700, rise: 40, q: .6, gain: .035 }],
-    level: 1.7, pace: 5.5, corner: .3, wet: { hiss: .03, hush: .1 },
+    roll: [{ grain: .35, shape: 'bandpass', hz: 430, rise: 22, q: .5, gain: .26 }, { grain: .5, shape: 'bandpass', hz: 1700, rise: 40, q: .6, gain: .03 }],
+    level: .72, pace: 5.5, corner: .3, wet: { hiss: .03, hush: .1 },
     skid: { grain: .5, shape: 'bandpass', hz: 560, q: .7, gain: .42 }, brake: { grain: .3, shape: 'bandpass', hz: 520, q: .7, gain: .12 },
   },
   // Dry leaves, and twigs that snap every so often.
   forest: {
-    roll: [{ grain: .82, shape: 'bandpass', hz: 1750, rise: 22, q: .8, gain: .3 }, { grain: .35, shape: 'lowpass', hz: 420, rise: 12, gain: .2 }],
-    level: 1.1, pace: 4.8, corner: .4, wet: { hiss: .03, hush: .55 },
+    roll: [{ grain: .68, shape: 'bandpass', hz: 1650, rise: 20, q: .8, gain: .24 }, { grain: .32, shape: 'lowpass', hz: 400, rise: 12, gain: .17 }],
+    level: .82, pace: 4.8, corner: .35, wet: { hiss: .03, hush: .55 },
     loose: [
       { every: 1.1, leafy: true, hit: { noise: [2100, .9, .13, .08] } },
       { every: 8.5, leafy: true, hit: { tones: [[1050, 420, .16, .03], [1700, 1150, .06, .014]], noise: [1900, 1.3, .24, .03], echo: [.022, .5] } },
