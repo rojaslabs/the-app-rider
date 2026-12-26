@@ -3,6 +3,7 @@ import { createBike } from './bike'
 import { createGround } from './ground'
 import { createDirector, type Scene } from './music/director'
 import { createPlayer } from './music/player'
+import { createAlbum } from './music/album'
 import { createNoise, createScatter } from './noise'
 import { performers } from './performers'
 import { createPlaces } from './places'
@@ -52,7 +53,10 @@ export function createSynth(context: BaseAudioContext) {
   for (const part of [parts.ground, parts.bike]) part.connect(effects)
   for (const part of [parts.weather, parts.places]) part.connect(ambient)
   parts.music.connect(music)
-  const player = createPlayer(context, parts.music), director = createDirector(player)
+  const player = createPlayer(context, parts.music)
+  const album = 'createMediaElementSource' in context && typeof Audio !== 'undefined'
+    ? createAlbum(context as AudioContext, parts.music, player) : undefined
+  const director = createDirector(album ?? player)
   const voices = createVoices(context, buffer, effects), { blip, hiss, pool } = voices, noise = createNoise(context), scatter = createScatter(context)
   // Lush stereo valley reverb for the bicycle bell.
   const bellDry = context.createGain(), bellWet = context.createGain(), bellTone = context.createBiquadFilter(), bellRoom = context.createConvolver()
@@ -119,6 +123,7 @@ export function createSynth(context: BaseAudioContext) {
   let under = still, flying = false
   return {
     pool, ground,
+    dispose() { album?.dispose() },
     // Leaves nothing but one part.
     solo(only: Part) {
       for (const [name, { gain }] of Object.entries(parts)) gain.value = name === only ? 1 : 0

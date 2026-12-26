@@ -32,7 +32,8 @@ Autoría del equipo de App Rider. Derechos reservados por sus autores. Los archi
 | Marcador de objetivo | `src/waypoint.ts` |
 | Mapa, iconos SVG, interfaz y controles táctiles | `src/ui/`, `src/input/` |
 | Ambiente: olas, arroyos, cascadas, árboles, aves, grillos, ranas, lluvia, molino, campanas, botes, ovejas, feria y autos, sintetizados con Web Audio | `src/audio/water.ts`, `trees.ts`, `birds.ts`, `night.ts`, `rain.ts`, `landmarks.ts`, `passing.ts` |
-| Música del valle: seis canciones originales del proyecto sobre una misma melodía, con instrumentos sintetizados con Web Audio | `src/audio/music/` |
+| Música del valle, seis arreglos sintetizados con Web Audio | `src/audio/music/` |
+| Mañana en Villa Junco, Lluvia en el embarcadero y Subida al mirador. Grabaciones instrumentales originales generadas para App Rider con OpenAI Sound a partir de las muestras A, C y D del proyecto. Mismos derechos reservados que los demás recursos originales del equipo | `public/music/folk.mp3`, `public/music/rain.mp3`, `public/music/summit.mp3` |
 | Vals del carrusel, melodía original del proyecto | `src/audio/carousel.ts` |
 | Bicicleta y carga: cadena, piñón, frenos, marco, viento y golpes de la parrilla, sintetizados con Web Audio | `src/audio/bike.ts`, `src/audio/loads.ts` |
 | Brisa, timbre, bocinas, motor, cuerda, portones y señales de entrega y choque sintetizados con Web Audio | `src/audio/synth.ts`, `src/audio/mix.ts` |

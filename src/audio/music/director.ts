@@ -7,6 +7,8 @@ export type Scene = {
   speed: number // m/s
   orders: number // deliveries made
   party: number // metres to the nearest place where people dance
+  altitude?: number
+  forest?: boolean
 }
 
 const parties = 220 // metres from which a party calls for the waltz
@@ -17,9 +19,10 @@ const first = 5, fair = 110, brief = 45, rest = [35, 75] as const, soon = [12, 2
 const other: Record<SongId, SongId> = { return: 'waltz', bossa: 'return', dusk: 'bossa', lamps: 'dusk', rain: 'lamps', waltz: 'bossa' }
 
 // The song of each moment. `now` is the one before, so that a drizzle does not change its mind.
-export function songFor({ hour, rain, party }: Scene, now?: SongId): SongId {
+export function songFor({ hour, rain, party, altitude = 0, forest }: Scene, now?: SongId): SongId {
   if (rain > (now === 'rain' ? .12 : .4)) return 'rain'
   if (party < parties * (now === 'waltz' ? 1.2 : 1)) return 'waltz'
+  if (forest || altitude > (now === 'waltz' ? 38 : 45)) return 'waltz'
   return hour < 6 || hour >= 20.5 ? 'lamps' : hour < 11 ? 'return' : hour < 17 ? 'bossa' : 'dusk'
 }
 

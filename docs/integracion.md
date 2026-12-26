@@ -20,7 +20,7 @@ Origen en el centro del pueblo. Una unidad equivale a un metro. +X este, +Z sur,
 
 Los autos estacionados y los que circulan también activan el aviso de frenado obligatorio de `ahead`. El cálculo usa el contorno del auto estacionado o la posición prevista de los círculos del vehículo en movimiento hasta 0,55 segundos después. Cada conductor reserva espacio para que la bici frene si viene de frente.
 
-En equipos con GPU, `src/world/meadow.ts` añade pasto en un radio de 9 m. Reutiliza celdas de un metro y actualiza hasta diez por cuadro. Las ruedas dejan marcas solo en contacto con el suelo. El shader inclina las hojas y las devuelve a su posición en 3,5 segundos. Al subir de 18 a 83 m de altura, la niebla acorta la vista lejana de forma gradual y mantiene despejado el primer plano.
+En equipos con GPU, `src/world/meadow.ts` añade pasto en un radio de 32 m centrado 6 m por delante del ciclista, con desvanecimiento lejano entre 20 y 31 m. Reutiliza celdas de 2 m y actualiza hasta 48 por cuadro. Las ruedas dejan marcas solo en contacto con el suelo. El shader inclina las hojas y las devuelve a su posición en 3,5 segundos. Al subir de 18 a 83 m de altura, la niebla acorta la vista lejana de forma gradual y mantiene despejado el primer plano.
 
 ### Isla Brisa
 
@@ -110,7 +110,7 @@ La lluvia (`src/audio/rain.ts`) son cuatro capas continuas que `rainMix` mezcla 
 
 `src/audio/volumes.ts` guarda los volúmenes de efectos, de ambiente y de música bajo `app-rider-volumen`. En 70 % el sonido es el de las mediciones; al máximo sube 6 dB. Silenciar manda sobre todos.
 
-La música vive en `src/audio/music/`. `band.ts` tiene los instrumentos; `songs.ts`, las seis canciones como datos y una función por compás; `player.ts` escribe los compases un poco antes de que suenen, y `director.ts` elige. main.ts le entrega cada cuadro `audio.score({ hour, night, rain, speed, orders, party })`; `party` son los metros a la feria o al quiosco.
+La música vive en `src/audio/music/`. En cada cuadro, `main.ts` entrega a `audio.score` la hora, la oscuridad, la lluvia, la velocidad, las entregas, la distancia a la fiesta, la altura y si el piso es bosque. `director.ts` elige el momento y `album.ts` reproduce una pista de `public/music/` por vez. El volumen responde al pedaleo. El folk acompaña el día, el lo-fi suena desde el atardecer y la orquesta acompaña la exploración y los festejos. La lluvia tiene prioridad.
 
 | Canción | Momento |
 | --- | --- |
@@ -119,9 +119,9 @@ La música vive en `src/audio/music/`. `band.ts` tiene los instrumentos; `songs.
 | `dusk` | 17 a 20:30 h |
 | `lamps` | 20:30 a 6 h |
 | `rain` | con lluvia, a cualquier hora |
-| `waltz` | a menos de 220 m de la feria o del quiosco, y después de una entrega |
+| `waltz` | bosque, altura sobre 45 m, a menos de 220 m de la feria o del quiosco y después de una entrega |
 
-Cada canción dura cerca de dos minutos y deja entre 35 y 75 segundos de silencio; si cambia el momento, termina su frase y la siguiente llega antes. Las capas (`from`, `order`, `dark`) entran con el ritmo del pedaleo, las entregas y la hora. Junto al carrusel, al trío o al camión de helados se calla: suena la música de ellos. Con el menú abierto baja a la mitad. Para sumar una canción basta una fila en `songs.ts` y su momento en `songFor`.
+Cada canción dura cerca de dos minutos y deja entre 35 y 75 segundos de silencio. Si cambia el momento, la siguiente puede llegar antes. La música cede el espacio al carrusel, al trío y al camión de helados. Con el menú abierto baja a la mitad. Para evitar repeticiones consecutivas, previsualizar el volumen, trabajar en el laboratorio o cubrir un error de reproducción, se usan los arreglos de `songs.ts`, con los instrumentos de `band.ts` y el secuenciador de `player.ts`.
 
 Con `npm run dev`, la tecla O abre un panel para oír cada piso a 2, 5 y 10 m/s, seco y mojado, y guardarlo como WAV. `render` de `src/audio/lab.ts` hace lo mismo con un `OfflineAudioContext` y lo usan las pruebas de `tests/e2e/sound.spec.ts`. El panel no llega al juego compilado.
 

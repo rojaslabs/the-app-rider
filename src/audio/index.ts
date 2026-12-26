@@ -20,6 +20,19 @@ export function createAudio(bus: Bus): AudioPort & {
 } {
   let context: AudioContext | undefined
   let sound: ReturnType<typeof createSynth> | undefined
+  let prepared: ReturnType<typeof createSynth> | undefined
+  // Build the filters, impulses and noise loops during loading. Do not feed the
+  // score or start the audio clock until a real interaction resumes it.
+  if (window.AudioContext) {
+    try {
+      context = new AudioContext()
+      void context.suspend().catch(() => {})
+      prepared = createSynth(context)
+    } catch {
+      void context?.close()
+      context = undefined
+    }
+  }
   let muted = false
   const { now, set } = createVolumes()
   let disposed = false
@@ -38,13 +51,14 @@ export function createAudio(bus: Bus): AudioPort & {
   return {
     async unlock() {
       if (disposed || !window.AudioContext) return
-      if (!context) {
-        context = new AudioContext()
-        sound = createSynth(context)
+      if (!sound) {
+        context ??= new AudioContext()
+        sound = prepared ?? createSynth(context)
+        prepared = undefined
         sound.mute(muted)
         sound.volume(now)
       }
-      if (context.state === 'suspended') await context.resume()
+      await context?.resume()
     },
     update(state, feedback, wet) { sound?.update(state, feedback, wet) },
     ambience(shower) { sound?.ambience(shower) },
@@ -58,6 +72,9 @@ export function createAudio(bus: Bus): AudioPort & {
       off.forEach(remove => remove())
       document.removeEventListener('rider-mute', mute)
       document.removeEventListener('visibilitychange', hush)
+      sound?.dispose()
+      prepared?.dispose()
+      prepared = undefined
       sound = undefined
       void context?.close()
       context = undefined
