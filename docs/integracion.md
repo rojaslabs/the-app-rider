@@ -18,7 +18,9 @@ Origen en el centro del pueblo. Una unidad equivale a un metro. +X este, +Z sur,
 
 `ahead` de Terrain es opcional: dice a qué distancia hay un borde largo (muro, pretil, cerco, orilla o límite del mapa) siguiendo la curva actual y cuánto girar para correr junto a él. Las personas son cuerpos de `movers` con `alive`; `ahead` las avisa con esa misma marca, y ante ellas la bici frena siempre, aunque sea un roce o vaya al paso. Con eso `brace` de `src/vehicles/index.ts` derrapa antes de tocar, y `touch` resuelve el roce: se pierde la velocidad que iba contra el borde y el resto sigue a lo largo. Árboles, postes y autos no cuentan como bordes.
 
-En equipos con GPU, `src/world/meadow.ts` a?ade pasto en un radio de 9 m. Reutiliza celdas de un metro y actualiza hasta diez por cuadro. Las ruedas dejan marcas solo en contacto con el suelo. El shader inclina las hojas y las devuelve a su posici?n en 3,5 segundos. Al subir de 18 a 83 m de altura, la niebla acorta la vista lejana de forma gradual y mantiene despejado el primer plano.
+Los autos estacionados y los que circulan también activan el aviso de frenado obligatorio de `ahead`. El cálculo usa el contorno del auto estacionado o la posición prevista de los círculos del vehículo en movimiento hasta 0,55 segundos después. Cada conductor reserva espacio para que la bici frene si viene de frente.
+
+En equipos con GPU, `src/world/meadow.ts` añade pasto en un radio de 9 m. Reutiliza celdas de un metro y actualiza hasta diez por cuadro. Las ruedas dejan marcas solo en contacto con el suelo. El shader inclina las hojas y las devuelve a su posición en 3,5 segundos. Al subir de 18 a 83 m de altura, la niebla acorta la vista lejana de forma gradual y mantiene despejado el primer plano.
 
 ### Isla Brisa
 
