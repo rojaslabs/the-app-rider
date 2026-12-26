@@ -60,6 +60,8 @@ import { teleportTexts } from './data/teleports'
 import { shortcuts as passages, shortcutTexts, workshop } from './data/shortcuts'
 import { createDiscoveries } from './gameplay/discoveries'
 import { breaking, createShortcuts, meet, slowed } from './gameplay/shortcuts'
+import { createPost, installAtmosphericFog } from './post'
+import { createAtmosphere } from './world/atmosphere'
 import { parkingPose } from './parking'
 import { riderSightline } from './sightline'
 import './style.css'
@@ -81,6 +83,9 @@ renderer.shadowMap.enabled = true
 // Asking about errors makes the page wait for each shader the first time that it is used.
 renderer.debug.checkShaderErrors = import.meta.env.DEV
 renderer.shadowMap.type = T.PCFShadowMap
+renderer.toneMapping = T.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.02
+installAtmosphericFog()
 const scene = new T.Scene()
 // The country around the villa comes and goes with the rider: every new piece gets what the rest has.
 const sight: { clear?: ReturnType<typeof riderSightline> } = {}
@@ -125,6 +130,7 @@ const splash = createSplash()
 // Two of them are special: they do something for the rider. Yellow taxis cruise Isla Brisa.
 const traffic = createTraffic(software ? 1 : 6, software ? 0 : 5, Math.random, software ? 1 : 2, software ? 2 : 6)
 const rainfall = createRainfall(software ? 500 : 2600)
+const atmosphere = createAtmosphere(world, software ? 40 : 160)
 const rides = createRides(), animals = createAnimals(world), soundscape = createSoundscape(traffic, animals)
 // Loose leaves, cones and flowers around the rider; fewer without a graphics card.
 const fallen = createLitter(world, software ? .25 : 1), critters = createCritters(world, software ? 6 : 22, software ? 10 : 46)
@@ -133,7 +139,7 @@ if (!software) scene.add(lighting.root)
 // What the deliveries have changed, and whoever is waiting for the next one.
 const tailor = createTailor(), changes = createChanges(world, look => tailor.order(look)), encounter = createEncounter({ ...world, resolve: sweepView })
 const almanac = createAlmanac()
-scene.add(changes.root, encounter.root, attractions.root, islandLife.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, wake.root, props.root, rides.root, animals.root, fallen.root, critters.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
+scene.add(changes.root, encounter.root, attractions.root, islandLife.root, waterfalls.root, splash.root, traffic.root, rainfall.mesh, atmosphere.root, wake.root, props.root, rides.root, animals.root, fallen.root, critters.root, pigeons.root, gulls.flock, world.root, vista.root, marker.root)
 // The lake mirrors the north shore, the bridge and whatever moves near them. The lagoon, its own shores.
 const extent = new T.Box3()
 function mirrored(part: T.Object3D) {
@@ -152,6 +158,8 @@ const gravel = software ? undefined : createGravel(world)
 if (gravel) scene.add(gravel.mesh)
 const puddles = software ? undefined : createPuddles()
 const rig = createCamera()
+const bloomEnabled = !software || new URLSearchParams(location.search).has('bloom')
+const post = createPost(renderer, scene, rig.camera, bloomEnabled)
 const view = { ...world, resolve: sweepView }
 const bus = new Bus()
 const storage = createStorage()
@@ -287,16 +295,23 @@ window.addEventListener('pointerdown', unlock)
 
 const sharpness = createSteady()
 function resize() {
+  const ratio = Math.min(devicePixelRatio, software ? 1 : 1.5)
   rig.camera.aspect = innerWidth / innerHeight
   rig.camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio, software ? 1 : 1.5))
+  renderer.setPixelRatio(ratio)
   renderer.setSize(innerWidth, innerHeight)
   soften()
 }
 // Fewer pixels without a new canvas, which would stop everything for some frames: the picture takes
 // only a corner of it, and the page stretches that corner over the whole window.
 function soften() {
-  const { scale } = sharpness
+  const { scale } = sharpness, ratio = Math.min(devicePixelRatio, software ? 1 : 1.5)
+  if (post.enabled) {
+    renderer.setViewport(0, 0, innerWidth, innerHeight)
+    canvas.style.transform = ''
+    post.resize(innerWidth * scale, innerHeight * scale, ratio)
+    return
+  }
   renderer.setViewport(0, 0, innerWidth * scale, innerHeight * scale)
   canvas.style.transformOrigin = '0 100%'
   canvas.style.transform = scale < 1 ? `scale(${1 / scale})` : ''
@@ -514,6 +529,7 @@ function tick(now: number) {
   } : undefined)
   velocity.set(Math.sin(pose.yaw) * pose.speed, 0, -Math.cos(pose.yaw) * pose.speed)
   rainfall.update(rig.camera, velocity)
+  atmosphere.update(hud.paused ? 0 : dt, now / 1000, driver.focus, sky)
   clearSight(rig.camera, driver.focus, dt)
   marker.face(rig.camera, now / 1000)
   gulls.fly(now / 1000)
@@ -524,7 +540,8 @@ function tick(now: number) {
   }
   if (software && frame++ % 6 === 0) renderer.shadowMap.needsUpdate = true
   puddles?.update(renderer, scene, rig.camera, { ...driver.focus, yaw: pose.yaw }, wet, dt)
-  renderer.render(scene, rig.camera)
+  post.update(sky)
+  post.render()
   busy += (Math.min(20, performance.now() - began - built) - busy) * .05
   if (import.meta.env.DEV) {
     canvas.dataset.pose = JSON.stringify(pose)
